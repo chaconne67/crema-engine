@@ -1008,7 +1008,7 @@ def _assistant_prompt_parts(
     agent: Any, system_message: Optional[str], ctx_len: Optional[int], service: str
 ) -> Dict[str, str]:
     """``agent.prompt_mode: assistant`` (FC-CRM ADR 0026): only what a narrow assistant uses — SOUL.md (who it
-    is and its work rules), CREMA.md instructions, guidance for the tools actually loaded, memory (this user) and the date. None of
+    is and its work rules), KREMA.md instructions, guidance for the tools actually loaded, memory (this user) and the date. None of
     Crema's working method, coding posture, skills index, profile line or runtime environment:
     they cost tokens and turns on every call and steer a customer-facing assistant toward developer habits.
     Same three tiers, so everything shared across profiles stays in the cacheable prefix."""

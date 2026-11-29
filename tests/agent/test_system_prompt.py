@@ -95,7 +95,7 @@ def test_cron_without_a_workdir_keeps_service_and_personal_instructions(monkeypa
     home.mkdir()
     project.mkdir()
     (home / ".service-instructions.md").write_text("Service rule.")
-    (home / "CREMA.md").write_text("Personal rule.")
+    (home / "KREMA.md").write_text("Personal rule.")
     (project / "CREMA.md").write_text("Project rule.")
     monkeypatch.setattr("agent.system_prompt._agent_home", lambda _agent: home)
     monkeypatch.setenv("TERMINAL_CWD", str(project))

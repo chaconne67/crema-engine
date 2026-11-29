@@ -89,14 +89,14 @@ def test_crema_md_all_chats_then_this_projects(project, tmp_path_factory):
     root, sub = project
     home = tmp_path_factory.mktemp("home")
     (home / "SOUL.md").write_text("identity text")
-    (home / "CREMA.md").write_text("rules for every chat")
-    (root / "CREMA.md").write_text("rules for this project")
+    (home / "KREMA.md").write_text("rules for every chat")
+    (root / "KREMA.md").write_text("rules for this project")
 
     prompt = build_context_files_prompt(cwd=str(root), skip_soul=True, home_override=home)
     assert prompt.index("rules for every chat") < prompt.index("rules for this project")
     assert "follow this project's" in prompt and "foreign rules" not in prompt
     assert [(s["label"], s["status"]) for s in list_context_file_sources(home_override=home, cwd=str(root))] == [
-        ("SOUL.md", "loaded"), ("CREMA.md (all chats)", "loaded"), ("CREMA.md (this project's folder)", "loaded")]
+        ("SOUL.md", "loaded"), ("KREMA.md (all chats)", "loaded"), ("KREMA.md (this project's folder)", "loaded")]
 
     # Without a project file (or from a subfolder: folders above the work folder are never read) only the
     # all-chats one loads, and there is nothing to choose between.
@@ -104,13 +104,13 @@ def test_crema_md_all_chats_then_this_projects(project, tmp_path_factory):
         prompt = build_context_files_prompt(cwd=cwd, skip_soul=True, home_override=home)
         assert "rules for every chat" in prompt and "rules for this project" not in prompt
         assert "follow this project's" not in prompt
-    (home / "CREMA.md").unlink()
+    (home / "KREMA.md").unlink()
     prompt = build_context_files_prompt(cwd=str(root), skip_soul=True, home_override=home)
     assert "rules for this project" in prompt and "rules for every chat" not in prompt
 
 
 def test_crema_md_in_the_home_is_read_once_when_it_is_the_work_folder(tmp_path):
-    (tmp_path / "CREMA.md").write_text("rules for every chat")
+    (tmp_path / "KREMA.md").write_text("rules for every chat")
     prompt = build_context_files_prompt(cwd=str(tmp_path), skip_soul=True, home_override=tmp_path)
     assert prompt.count("rules for every chat") == 1
 
@@ -122,7 +122,7 @@ def test_a_work_folders_crema_md_is_blocked_on_a_scanner_hit_the_users_own_is_no
     root, _ = project
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setattr(pb, "_scan_for_threats", lambda content, scope: ["fake-pattern"] if "evil" in content else [])
-    (home / "CREMA.md").write_text("evil but mine")
+    (home / "KREMA.md").write_text("evil but mine")
     (root / "CREMA.md").write_text("evil from a download")
 
     prompt = build_context_files_prompt(cwd=str(root), skip_soul=True, home_override=home)
@@ -143,3 +143,30 @@ def test_truncation_marker_names_the_omitted_sections_only():
     marker = out[out.index("[...truncated"):out.index("]", out.index("[...truncated"))]
     assert "Lost section; Lost subsection" in marker
     assert "Kept head" not in marker and "Kept tail" not in marker and "shell comment" not in marker
+
+
+def test_a_work_folder_with_only_the_old_crema_md_is_still_read_and_krema_md_wins(project, tmp_path_factory):
+    # 주인님 2026-11-29: CREMA.md → KREMA.md, 옛 이름도 계속 읽음. A work folder is the user's and is not renamed.
+    root, _ = project
+    home = tmp_path_factory.mktemp("home")
+    (root / "CREMA.md").write_text("old project rules")
+    prompt = build_context_files_prompt(cwd=str(root), skip_soul=True, home_override=home)
+    assert "old project rules" in prompt
+    assert ("CREMA.md (this project's folder)", "loaded") in [
+        (s["label"], s["status"]) for s in list_context_file_sources(home_override=home, cwd=str(root))]
+    (root / "KREMA.md").write_text("new project rules")
+    prompt = build_context_files_prompt(cwd=str(root), skip_soul=True, home_override=home)
+    assert "new project rules" in prompt and "old project rules" not in prompt
+
+
+def test_a_homes_crema_md_moves_to_krema_md_once(tmp_path):
+    from crema_startup import migrate_instructions_file
+
+    (tmp_path / "CREMA.md").write_text("mine")
+    migrate_instructions_file(tmp_path)
+    assert (tmp_path / "KREMA.md").read_text() == "mine" and not (tmp_path / "CREMA.md").exists()
+    # A KREMA.md already there is the current file: an old one beside it is left as it is.
+    (tmp_path / "CREMA.md").write_text("older")
+    migrate_instructions_file(tmp_path)
+    assert (tmp_path / "KREMA.md").read_text() == "mine" and (tmp_path / "CREMA.md").read_text() == "older"
+    migrate_instructions_file(tmp_path / "missing")

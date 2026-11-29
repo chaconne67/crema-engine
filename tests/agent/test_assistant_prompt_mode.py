@@ -35,7 +35,7 @@ def test_assistant_reads_service_own_and_project_instructions_once(tmp_path):
     home.mkdir()
     project.mkdir()
     (home / ".service-instructions.md").write_text("SERVICE_SENTINEL")
-    (home / "CREMA.md").write_text("OWN_SENTINEL")
+    (home / "KREMA.md").write_text("OWN_SENTINEL")
     (project / "CREMA.md").write_text("PROJECT_SENTINEL")
     # Real context loader and prompt builder. Only environment/identity probes are isolated.
     with patch.object(sp, "_agent_home", return_value=home), patch.object(sp, "resolve_context_cwd", return_value=str(project)):
@@ -54,8 +54,8 @@ def test_common_instructions_are_profile_scoped_and_use_existing_truncation(tmp_
     b.mkdir()
     # More than the plugin-section limit: the native context-file limit applies instead.
     (a / ".service-instructions.md").write_text("공통 지침\n" * 900 + "COMMON_END")
-    (a / "CREMA.md").write_text("PRIVATE_A")
-    (b / "CREMA.md").write_text("PRIVATE_B")
+    (a / "KREMA.md").write_text("PRIVATE_A")
+    (b / "KREMA.md").write_text("PRIVATE_B")
     first = build_context_files_prompt(skip_soul=True, home_override=a)
     second = build_context_files_prompt(skip_soul=True, home_override=b)
     assert "COMMON_END" in first and "PRIVATE_A" in first and "PRIVATE_B" not in first

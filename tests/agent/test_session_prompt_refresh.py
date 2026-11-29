@@ -143,7 +143,7 @@ def test_without_the_verb_a_continuing_session_keeps_its_stored_prompt(profile):
 def test_service_change_replaces_only_saved_service_instructions(profile, warm):
     srv, home, project = profile
     service_path = home / ".service-instructions.md"
-    personal_path = home / "CREMA.md"
+    personal_path = home / "KREMA.md"
     project_path = project / "CREMA.md"
     service_path.write_text("Old service rule.", encoding="utf-8")
     personal_path.write_text("Old personal rule.", encoding="utf-8")

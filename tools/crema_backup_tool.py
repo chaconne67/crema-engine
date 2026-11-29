@@ -18,7 +18,7 @@ from tools.registry import registry, tool_error
 from crema_startup import product_name
 
 DOCUMENTS = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"  # FOLDERID_Documents
-INCLUDED = {"SOUL.md", "CREMA.md", "knowledge.db", "memory", "memories", "knowledge",
+INCLUDED = {"SOUL.md", "KREMA.md", "CREMA.md", "knowledge.db", "memory", "memories", "knowledge",
             "sessions", "state.db", "skills", "cron", "config.yaml"}
 LEFT_OUT = "API keys and sign-in tokens (connect them again after a restore)"
 

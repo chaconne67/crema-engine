@@ -1,10 +1,10 @@
 """Per-file manifest of the context/instruction files behind the ``/context`` "Rules" figure.
 
-Crema's context files are SOUL.md from the profile home and the CREMA.md files of
+Crema's context files are SOUL.md from the profile home and the KREMA.md files of
 ``prompt_builder.crema_md_paths``: it never loads other agent programs' instruction files (AGENTS.md,
 CLAUDE.md, .cursorrules, .hermes.md, ...), so the manifest never lists them. Read-only: reports each file's
 size and whether it was loaded, truncated over the context-file cap, flagged by the injection scan (still
-loaded — the user's own file), blocked by it (a work folder's CREMA.md) or empty/unreadable. Nothing here
+loaded — the user's own file), blocked by it (a work folder's KREMA.md or old CREMA.md) or empty/unreadable. Nothing here
 builds a prompt or touches the truncation-warning ContextVar, so it is free of cache impact.
 """
 
@@ -52,7 +52,7 @@ def _loaded_status(content: str, max_chars: int, user_authored: bool) -> str:
 def list_context_file_sources(
     context_length: Optional[int] = None, home_override: "Path | None" = None, cwd: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Manifest rows for SOUL.md and the CREMA.md files that exist, in prompt order. Keys: ``label``,
+    """Manifest rows for SOUL.md and the KREMA.md files that exist, in prompt order. Keys: ``label``,
     ``path``, ``chars``, ``est_tokens``, ``loaded`` and ``status`` ∈ loaded / truncated / flagged / blocked /
     empty / unreadable."""
     home = Path(home_override) if home_override is not None else _pb.get_hermes_home()

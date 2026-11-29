@@ -7,6 +7,20 @@ from functools import lru_cache, wraps
 from pathlib import Path
 
 
+# The user's standing instructions in a home and at the top of a work folder (주인님 2026-11-29: CREMA.md →
+# KREMA.md, 옛 이름도 계속 읽음). A home's old file is moved once by ``migrate_instructions_file``.
+INSTRUCTIONS_FILE = "KREMA.md"
+LEGACY_INSTRUCTIONS_FILE = "CREMA.md"
+
+
+def migrate_instructions_file(home):
+    """Move a home's CREMA.md to KREMA.md once. A KREMA.md already there is the user's current file, so both are
+    then left as they are."""
+    old, new = Path(home) / LEGACY_INSTRUCTIONS_FILE, Path(home) / INSTRUCTIONS_FILE
+    if old.is_file() and not new.exists() and not new.is_symlink():
+        os.replace(old, new)
+
+
 @lru_cache(maxsize=1)
 def _deployment(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -188,6 +202,16 @@ def initialize(*, api=None):
     from hermes_cli.config import load_config
     from hermes_cli.plugins import discover_plugins, get_plugin_manager
 
+    from hermes_constants import get_hermes_home
+
+    # The PC engine's home; a server writes each profile's home in engine_home.write_home, which moves it there.
+    # A move that fails (a locked or read-only file) leaves the old rules unread until the next start; it must not
+    # stop the hooks below from registering, so it is logged and startup goes on.
+    try:
+        migrate_instructions_file(get_hermes_home())
+    except OSError:
+        import logging
+        logging.getLogger(__name__).warning("moving CREMA.md to KREMA.md failed", exc_info=True)
     config = load_config()
     startup = engine_input(config)
     if config.get("crema_profile_hooks"):

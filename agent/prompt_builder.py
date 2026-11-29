@@ -117,7 +117,7 @@ def _exists_or_denied(path: Path) -> bool:
 
 # Crema: the identity used when SOUL.md is missing or empty is the one SOUL.md is seeded with.
 from hermes_cli.default_soul import DEFAULT_SOUL_MD as DEFAULT_AGENT_IDENTITY  # noqa: E402
-from crema_startup import product_name  # noqa: E402
+from crema_startup import INSTRUCTIONS_FILE, LEGACY_INSTRUCTIONS_FILE, product_name  # noqa: E402
 
 # Keep the every-session memory scope even when task knowledge cannot be saved as a skill.
 def build_memory_guidance(
@@ -1664,15 +1664,20 @@ def _read_context_file(path: Path) -> str:
 
 
 def crema_md_paths(cwd: Optional[str] = None, home_override: "Path | None" = None) -> List[Tuple[str, Path, bool]]:
-    """The CREMA.md files a chat reads, in prompt order, as ``(label, path, user_authored)``: the one in
-    HERMES_HOME (every chat; the user writes it in Crema's settings), then the one at the top of the chat's
-    work folder *cwd* (that project only; it may have come with a downloaded folder, so a scanner hit blocks it)."""
-    home_file = (Path(home_override) if home_override is not None else get_hermes_home()) / "CREMA.md"
+    """The KREMA.md files a chat reads, in prompt order, as ``(label, path, user_authored)``: the one in
+    HERMES_HOME (every chat; the user writes it in the app's settings; a home's old CREMA.md was moved to it by
+    ``migrate_instructions_file``), then the one at the top of the chat's work folder *cwd* (that project only;
+    it may have come with a downloaded folder, so a scanner hit blocks it). A work folder is the user's own and
+    is not renamed, so one with only the old CREMA.md (주인님 2026-11-29: 옛 이름도 계속 읽음) is read under that name."""
+    home_file = (Path(home_override) if home_override is not None else get_hermes_home()) / INSTRUCTIONS_FILE
     common = home_file.parent / ".service-instructions.md"
-    paths = [("CREMA.md (service)", common, True)] if common.is_file() else []
-    paths.append(("CREMA.md (all chats)", home_file, True))
-    if cwd and (Path(cwd) / "CREMA.md").resolve() != home_file.resolve():
-        paths.append(("CREMA.md (this project's folder)", Path(cwd) / "CREMA.md", False))
+    paths = [(f"{INSTRUCTIONS_FILE} (service)", common, True)] if common.is_file() else []
+    paths.append((f"{INSTRUCTIONS_FILE} (all chats)", home_file, True))
+    if cwd:
+        folder = next((Path(cwd) / name for name in (INSTRUCTIONS_FILE, LEGACY_INSTRUCTIONS_FILE)
+                       if (Path(cwd) / name).is_file()), Path(cwd) / INSTRUCTIONS_FILE)
+        if folder.resolve() != home_file.resolve():
+            paths.append((f"{folder.name} (this project's folder)", folder, False))
     return paths
 
 
@@ -1700,7 +1705,7 @@ def build_service_instructions_prompt(
         "Follow these administrator instructions over conflicting project and personal instructions. "
         "When a service instruction explicitly sets a default, use the applicable project or personal "
         "preference. Access and approval still depend on the tools and the account's permissions.\n\n"
-        + _context_file_block("CREMA.md (service)", path, content, True, context_length, queue_warning=queue_warning)
+        + _context_file_block(f"{INSTRUCTIONS_FILE} (service)", path, content, True, context_length, queue_warning=queue_warning)
     )
 
 
@@ -1710,10 +1715,10 @@ def build_context_files_prompt(
     *, include_service: bool = True,
 ) -> str:
     """Context files for the system prompt: SOUL.md from HERMES_HOME unless *skip_soul* (already the identity
-    slot), then the user's CREMA.md instructions (``crema_md_paths``).
+    slot), then the user's KREMA.md instructions (``crema_md_paths``).
 
     Crema does not depend on other agent programs, so it never loads their instruction files from any folder
-    (.hermes.md/HERMES.md, AGENTS.md chain, CLAUDE.md, .cursorrules, .cursor/rules/*.mdc), and reads CREMA.md
+    (.hermes.md/HERMES.md, AGENTS.md chain, CLAUDE.md, .cursorrules, .cursor/rules/*.mdc), and reads KREMA.md
     from the work folder itself only, never from the folders above it. *allow_install_tree_fallback* stays in
     the signature for existing callers and selects nothing.
     """
@@ -1724,7 +1729,7 @@ def build_context_files_prompt(
                      "followed:\n\n" + soul)
     sections = []
     for label, path, user_authored in crema_md_paths(cwd, home_override):
-        if label == "CREMA.md (service)":
+        if label == f"{INSTRUCTIONS_FILE} (service)":
             if include_service:
                 parts.append(build_service_instructions_prompt(home_override, context_length))
             continue
@@ -1736,6 +1741,6 @@ def build_context_files_prompt(
             " When they disagree, follow this project's instructions over personal instructions."
             if len(sections) > 1 else ""
         )
-        parts.append(f"# CREMA.md\n\nThe user's standing instructions for working in {product_name()}. Follow them in this "
+        parts.append(f"# {INSTRUCTIONS_FILE}\n\nThe user's standing instructions for working in {product_name()}. Follow them in this "
                      f"chat.{precedence}\n\n" + "\n\n".join(sections))
     return "\n\n".join(part for part in parts if part)

@@ -2,7 +2,7 @@
 
 Krema Local 안에서 에이전트를 돌리는 부분이 "엔진"이다.
 
-- Krema Local 설치 폴더(`%LOCALAPPDATA%\Crema\engine`)에 들어 있고, 데이터는 Krema Local 전용 엔진 폴더에 둔다.
+- Krema Local 설치 폴더(`%LOCALAPPDATA%\Krema Local\engine`)에 들어 있고, 데이터는 Krema Local 전용 엔진 폴더에 둔다.
 - Krema Local을 켜면 함께 켜지고, Krema Local을 닫으면 함께 꺼진다. 이 PC 안(127.0.0.1)에서만 연결을 받는다.
 - PC에 설치된 다른 에이전트 프로그램의 설정·로그인·대화는 읽거나 바꾸지 않는다.
 - 다른 에이전트 프로그램용 지침 파일(`AGENTS.md`, `CLAUDE.md`, `.cursorrules` 등)은 작업 폴더에 있어도 저절로 읽지 않는다. Krema Local의 지침 파일은 `SOUL.md`와 `KREMA.md`다: [작업 방식과 지침](#작업-방식과-지침). 사용자가 다른 프로그램의 지침 파일을 읽어 따르라고 하면 파일 도구로 읽는다.

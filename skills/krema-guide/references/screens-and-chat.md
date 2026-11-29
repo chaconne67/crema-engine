@@ -202,7 +202,7 @@
 - 한글 문서 `.hwp`는 읽을 수 있다. 변환하거나 고친 결과는 한글 문서의 새 형식인 `.hwpx`로 저장한다.
 - 엑셀, Word, PowerPoint, 한글 문서를 새로 만들 수 있다. 엑셀 파일을 만들거나 고친 뒤에는 수식을 다시 계산했는지 대화의 답에 표시한다. PC에 LibreOffice라는 문서 프로그램이 없으면 수식을 그대로 저장한다. Excel에서 파일을 열면 수식을 다시 계산한다.
 - PDF는 PC에 설치된 Microsoft Edge로 만든다.
-- 새 문서와 PDF를 찾으려면 탐색기 주소창에 `%LOCALAPPDATA%\local.agentclient.prototype\engine\documents`를 입력한다. 대화의 답에도 저장한 파일 경로가 나온다.
+- 새 문서와 PDF를 찾으려면 탐색기 주소창에 `%LOCALAPPDATA%\site.krema.local\engine\documents`를 입력한다. 대화의 답에도 저장한 파일 경로가 나온다.
 
 Krema Local의 오픈소스 고지는 **설정 › 계정 › 오픈소스 고지**에서 확인한다.
 

@@ -70,20 +70,21 @@
 | 0.2.50 | 새 대화의 모델은 설정 › AI 연결 › **대표 모델 선택**에서 고름(사용 가능한 Provider 줄을 눌러도 바뀌지 않음), 설정 창이 더 커짐, 답 속 그림과 입력창에 올린 그림을 누르면 크게 보기, 접힌 프로젝트 줄에 그 안 대화의 질문·완료·작업 중 표시, 작업 계획 줄의 숫자는 끝낸 개수/전체, `/clear` 뒤 첫 요청에 새 제목, `/clear` 뒤 스크롤하면 같은 답이 두 번 보이던 문제 수정, 흐린 글자를 더 진하게·한글은 낱말 단위로 줄바꿈 |
 | 0.2.51 | 대화에서 선택·확인 카드로 고르고 **확인**(고른 결과가 같은 대화의 다음 말로 이어짐), 입력창에 붙인 그림의 **그림 주석**으로 궁금한 곳을 표시해 묻기, 설정 › **스킬**에서 이 PC의 내 스킬 보기·만들기·고치기·지우기, 에이전트가 질문의 답을 기다리는 동안 화면을 다시 읽어도 그 질문에 이어 답하기, 설정 › 지침의 **변경 원칙**(처음엔 꺼짐, 켜면 변경을 시작할 때와 커밋 전에 원칙 확인) |
 | 0.2.52 | 새 판이 기존 대화를 열기 전에 이전 판의 대화 DB 사본을 남김 |
+| 0.3.0 | 앱 이름·시작 메뉴·제거 목록이 Crema에서 **Krema Local**로 바뀜. 설치 폴더와 앱 데이터 폴더 이름도 바뀌고, 업데이트하면 옛 폴더의 내용이 새 폴더로 옮겨짐(대화·설정·로그인은 그대로) |
 
 ## 설치와 제거
 - 홈페이지의 **Download** → 설치 안내 → `Crema-setup-x64.exe` 받기 순서다. 다운로드에는 로그인이 필요 없다. 설치 후 앱에서 **Google로 시작하기**로 가입·로그인한다.
 - 설치 파일: `https://crema-agent.site/download/`의 `Crema-setup-x64.exe`. Windows만 지원한다.
 - 코드 서명이 없어서 "Windows의 PC 보호" 경고가 뜬다. **추가 정보 → 실행**을 누른다.
 - 설치하는 동안 Krema Local이 켜져 있으면 문제가 생길 수 있다. Krema Local을 끈 뒤 다시 설치한다.
-- 설치 위치는 `%LOCALAPPDATA%\Crema`이다. 그 안에 앱과 엔진(`engine\`)이 들어 있다.
+- 설치 위치는 `%LOCALAPPDATA%\Krema Local`이다. 그 안에 앱과 엔진(`engine\`)이 들어 있다. 0.2.53까지는 `%LOCALAPPDATA%\Crema`였고, 0.3.0으로 업데이트하면 옛 폴더와 시작 메뉴·제거 목록의 Crema 항목이 지워져 Krema Local 하나만 남는다.
 - 제거는 Windows 설정의 앱 목록에서 한다.
 
 ## 데이터 저장 위치
 
 | 무엇 | 위치 |
 |---|---|
-| 앱 데이터 | `%LOCALAPPDATA%\local.agentclient.prototype\` |
+| 앱 데이터 | `%LOCALAPPDATA%\site.krema.local\`(0.2.53까지는 `%LOCALAPPDATA%\local.agentclient.prototype\`. 0.3.0을 처음 켤 때 새 폴더로 옮겨진다) |
 | 엔진 폴더 | 위 폴더의 `engine\` |
 | 대화 기록(엔진 쪽) | `engine\state.db` |
 | 지식 노트 | `engine\knowledge.db` |
@@ -114,7 +115,7 @@
 새 판이 처음 대화 기록을 열기 전에 엔진 폴더의 `backups` 폴더에 `state.db.before-이전판.bak`을 만듭니다. 예를 들어 0.2.51에서 올렸으면 `state.db.before-0.2.51.bak`입니다. 가장 최근 사본 한 벌을 남깁니다. 복구하면 대화 원문이 사본을 만든 시점으로 돌아갑니다.
 
 1. Krema Local을 종료합니다. 작업 관리자에서 Krema Local에 포함된 엔진도 종료됐는지 확인합니다.
-2. 파일 탐색기의 주소창에 `%LOCALAPPDATA%\local.agentclient.prototype\engine`을 넣고 엽니다.
+2. 파일 탐색기의 주소창에 `%LOCALAPPDATA%\site.krema.local\engine`을 넣고 엽니다.
 3. `state.db`, `state.db-wal`, `state.db-shm` 가운데 있는 파일을 다른 폴더로 옮깁니다.
 4. `backups` 폴더에서 `state.db.before-이전판.bak`을 엔진 폴더로 복사합니다. 복사본 이름을 `state.db`로 바꿉니다.
 5. Krema Local을 켜서 찾던 대화와 답을 엽니다.

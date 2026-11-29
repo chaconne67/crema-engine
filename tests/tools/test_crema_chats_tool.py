@@ -52,7 +52,7 @@ def test_work_action_dispatches_request_ids_without_exposing_grant_actions(monke
                                          "request_id": "r1", "attempt_id": "a1", "message_id": "m1",
                                          "mode": "steer", "kind": "question"}, session_id=A))
     assert reply == {"ok": True, "work": {"request_id": "r1", "message_id": "m1"}}
-    assert seen == {"session_id": A, "to": "b", "message": "확인", "mode": "steer", "kind": "question",
+    assert seen == {"session_id": A, "to": "b", "message": "확인", "mode": "steer", "kind": "question", "reply_by_message": True,
                     "request_id": "r1", "attempt_id": "a1", "message_id": "m1", "model": "", "revision": None,
                     "requirements": "", "parent_request_id": "", "target_request_id": "",
                     "target_attempt_id": "", "target_message_id": ""}

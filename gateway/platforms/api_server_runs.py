@@ -480,7 +480,7 @@ def work_run_receipt(api, work) -> dict[str, Any] | None:
         return None
     key = f"krema-work:{work['attempt_id']}:{work['message_id']}"
     scope = _local_work_scope(api) or _credential_scope(api, api_server)
-    record = api._run_idempotency_store.status_for_key(scope, key, include_steer=work.get("mode") == "steer")
+    record = api._run_idempotency_store.status_for_key(scope, key, include_steer=work.get("mode") == "steer" or work.get("kind") in {"message", "result"})
     if not record or record["status"].get("session_id") != work["recipient"]:
         return None
     status = dict(record["status"])
@@ -695,6 +695,7 @@ class _RunLaunch:
     walked_from: Optional[str] = None  # the swept stored session the chain moved past (``bind_api_steps``)
     cwd: str = ""  # Crema: the folder this run works in ("" = the engine's TERMINAL_CWD)
     scheduled: Optional[dict] = None
+    direct_text: str = ""
     heartbeat: Optional[dict] = None
     requested_session: Optional[str] = None
 
@@ -817,7 +818,7 @@ def _run_idempotency_identity(self, request, body, gateway_session_key, idempote
     if not idempotency_key:
         return "", ""
     scope = self._run_idempotency_scope(request)
-    if idempotency_key.startswith("krema-work:") and not self._room_grant_token(request):
+    if idempotency_key.startswith(("krema-work:", "krema-run:")) and not self._room_grant_token(request):
         scope = _local_work_scope(self) or scope
     return scope, hashlib.sha256(json.dumps(
         {"body": body, "gateway_session_key": gateway_session_key or ""},
@@ -852,7 +853,7 @@ async def _admit_run_to_authority(
                 conversation_history=launch.conversation_history, active_run_id=run_id,
                 run_owner_scope=self._run_owners[run_id],
                 turn_author=launch.turn_author,
-                crema_scheduled=launch.scheduled is not None,
+                crema_scheduled=launch.scheduled is not None, krema_direct_text=launch.direct_text,
                 history_from_session=session_history_delivery,
                 session_history_delivery='1' if session_history_delivery else '',
                 bind_declared_conversation=_declared_selected, walked_from=launch.walked_from, cwd=launch.cwd,
@@ -897,6 +898,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             (body.get("hosted_room_dispatch"), body.get("_room_execution_policy"))
             if isinstance(body, dict) else (None, None)))
     idempotency_key = request.headers.get("Idempotency-Key", "").strip()
+    client_keyed = bool(idempotency_key)
     if len(idempotency_key) > 255 or any(ord(ch) < 33 or ord(ch) > 126 for ch in idempotency_key):
         return _json_error(
             _openai_error, "Idempotency-Key must be 1-255 visible ASCII characters",
@@ -1007,6 +1009,14 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
         if (other.get("session_id") == session_id and other.get("status") not in TERMINAL_STATUSES
                 and self._run_owners.get(other_id) == run_owner and (schedule is not None or other.get("scheduled"))):
             return _json_error(_openai_error, "The conversation is already replying", code="conversation_busy", status=409)
+    from agent.crema_file_turns import CHAT_PREFIX
+    if (not client_keyed and self._run_idempotency_store.durable and session_id.startswith(CHAT_PREFIX)
+            and (request_profile or _local_work_scope(self)) and not self._room_grant_token(request)):
+        # A peer can steer even a human-started run. Give the receipt the same
+        # durable home as tracked work without giving an unkeyed client replay semantics.
+        idempotency_key = f"krema-run:{run_id}"
+        idempotency_scope, idempotency_fingerprint = _run_idempotency_identity(
+            self, request, body, gateway_session_key, idempotency_key)
     self._run_owners[run_id] = run_owner
     q = self._run_streams[run_id] = _RunStream()
     created_at = self._run_streams_created[run_id] = time.time()
@@ -1036,6 +1046,11 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")}),
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
+        direct_text=(body["krema_direct_text"] if isinstance(body.get("krema_direct_text"), str)
+                     and not client_keyed and schedule is None and not heartbeat
+                     and any(body["krema_direct_text"] in part for part in (
+                         [user_message] if isinstance(user_message, str) else
+                         [p["text"] for p in user_message if isinstance(p, dict) and isinstance(p.get("text"), str)])) else ""),
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its
@@ -1489,6 +1504,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
                     interim_assistant_callback=_interim_cb,
                     reasoning_callback=lambda text: _reasoning_cb(text, provider=getattr(agent, "provider", None)),
                     status_callback=_status_cb, **run.agent_kwargs)
+            agent._krema_child_consent = {"text": run.direct_text}
             self._active_run_agents[run_id] = agent
             approval_notify = _make_approval_notify(self, run, _api_server=_api_server)
             if run.scheduled is None:
@@ -1881,6 +1897,9 @@ async def _handle_steer_run(self, request: web.Request, *, _api_server) -> web.R
             _openai_error, "Missing non-empty steer text; expected 'input', 'message', or 'text'.",
             code="invalid_steer_input", status=400)
     delivery_key = body.get("delivery_key")
+    if body.get("peer") is True and delivery_key is None:
+        from agent.interrupt_control import PeerSteerText
+        steer_text = PeerSteerText(steer_text)
     if delivery_key is not None:
         if not isinstance(delivery_key, str) or not re.fullmatch(r"krema-work:[A-Za-z0-9_-]{1,120}:[A-Za-z0-9_-]{1,120}", delivery_key):
             return _json_error(_openai_error, "Invalid work delivery key", status=400)

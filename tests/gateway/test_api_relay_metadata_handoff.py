@@ -50,3 +50,22 @@ def test_turn_runner_hands_relay_metadata_to_run_conversation(api, owner):
         finally:
             api_execution.reset(token)
     assert seen == [metadata, None]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("direct", ["별도 대화에 검증을 맡겨", ""])
+async def test_executing_turn_only_receives_declared_human_delegation_source(api, owner, direct):
+    from gateway.session_api_turn import api_execution
+    from gateway.session_results import execution_result
+
+    kwargs = {"krema_direct_text": direct} if direct else {}
+    _, ref, row = admit_api_turn(api, session_id="delegation-origin", user_message=direct or "동료 메시지",
+                                 conversation_history=[], **kwargs)
+    seen = []
+    async def handle(event):
+        seen.append(api_execution.get()["child_consent"]["text"])
+        execution_result.get()["result"] = {"final_response": "ok"}
+        return "ok"
+    owner.runner._handle_message = handle
+    await execute_admission(owner, ref, claim(owner, ref, row))
+    assert seen == [direct]

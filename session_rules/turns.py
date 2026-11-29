@@ -92,6 +92,8 @@ def drop_stale_api_content(msg: dict[str, Any]) -> None:
 
 
 STEER_DISPLAY_KIND = "steer"
+PEER_MESSAGE_DISPLAY_KIND = "peer_message"
+MIDTURN_DISPLAY_KINDS = frozenset((STEER_DISPLAY_KIND, PEER_MESSAGE_DISPLAY_KIND))
 
 
 PARTIAL_FAILED_TURN_NOTICE = (
@@ -1319,7 +1321,8 @@ def _merge_consecutive_users(messages: list[dict]) -> tuple[list[dict], int]:
             and split_user_originated_turn(prev)[0] is None
             # A /steer row that ended the previous run is already persisted; merging the next
             # prompt into it would rewrite it in place and re-break replay parity.
-            and prev.get("display_kind") != STEER_DISPLAY_KIND
+            and prev.get("display_kind") not in MIDTURN_DISPLAY_KINDS
+            and msg.get("display_kind") != PEER_MESSAGE_DISPLAY_KIND
             # Plain-text only, and never a passive (``observed``) row into an addressed turn: the merged
             # row keeps observed=True, so replay would fold the addressed text into the group context.
             and _plain_text(prev.get("content", "")) and _plain_text(msg.get("content", ""))

@@ -1844,6 +1844,50 @@ def _use_idempotency_db(adapter, path):
     adapter._run_idempotency_store = RunIdempotencyStore(str(path))
 
 
+@pytest.mark.asyncio
+async def test_ordinary_krema_run_confirms_durable_peer_steer(adapter, tmp_path, monkeypatch):
+    from gateway.platforms import api_server_runs as runs
+
+    _use_idempotency_db(adapter, tmp_path / "idem.db")
+    adapter._crema_local_work_home = str(tmp_path)
+    running, finish = asyncio.Event(), asyncio.Event()
+    agent = MagicMock()
+    agent.steer.return_value = True
+    started = []
+
+    async def execute(owner, launch, *, _api_server):
+        started.append(launch)
+        owner._active_run_agents[launch.run_id] = agent
+        owner._set_run_status(launch.run_id, "running")
+        running.set()
+        await finish.wait()
+
+    monkeypatch.setattr(runs, "_execute_run", execute)
+    session = "agent-client-direct"
+    text = "직접 맡긴 일"
+    key = "krema-work:attempt:message"
+    async with TestClient(TestServer(_create_runs_app(adapter))) as client:
+        response = await client.post("/v1/runs", json={
+            "input": text, "session_id": session, "krema_direct_text": text,
+        })
+        assert response.status == 202
+        run = (await response.json())["run_id"]
+        try:
+            await asyncio.wait_for(running.wait(), 2)
+            assert started[0].direct_text == text
+            for _ in range(2):
+                response = await client.post(f"/v1/runs/{run}/steer", json={
+                    "input": "동료 메시지", "delivery_key": key, "peer": True,
+                })
+                assert response.status == 200
+            work = dict(attempt_id="attempt", message_id="message", recipient=session, mode="steer")
+            assert runs.work_run_receipt(adapter, work)["run_id"] == run
+            assert runs.work_run_receipt(adapter, {**work, "recipient": "agent-client-another"}) is None
+            agent.steer.assert_called_once_with("동료 메시지", ticket=key)
+        finally:
+            finish.set()
+
+
 class TestRunIdempotency:
     @pytest.mark.asyncio
     async def test_invalid_body_does_not_consume_idempotency_key(

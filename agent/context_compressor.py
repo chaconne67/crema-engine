@@ -48,7 +48,7 @@ from agent.context_compressor_tail import (
 from agent.context_compressor_telemetry import CompressionTelemetryMixin
 from agent.error_classifier import ClassifiedError, FailoverReason, classify_api_error
 from agent.micro_compaction import MicroCompactionMixin
-from agent.prompt_builder import STEER_DISPLAY_KIND
+from session_rules.turns import MIDTURN_DISPLAY_KINDS
 from agent.model_metadata import (
     CHARS_PER_TOKEN, MINIMUM_CONTEXT_LENGTH, get_model_context_length, estimate_messages_tokens_rough, estimate_tokens_rough,
 )
@@ -1427,7 +1427,7 @@ def _pending_tool_round(messages: list[dict[str, Any]]) -> range:
     after the newest tool result before the next API call, and two can land in one iteration (one when the tool
     batch ends, one before the request), so every contiguous trailing steer row is skipped."""
     end = len(messages)
-    while end and messages[end - 1].get("display_kind") == STEER_DISPLAY_KIND:
+    while end and messages[end - 1].get("display_kind") in MIDTURN_DISPLAY_KINDS:
         end -= 1
     start = end
     while start > 0 and messages[start - 1].get("role") == "tool":

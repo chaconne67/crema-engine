@@ -787,3 +787,21 @@ def test_steer_tickets_separate_identical_words_and_preserve_user_leftovers():
     agent.open_work_delivery()
     assert agent.steer("다음 차례", ticket=unread)
     assert agent.take_unread_work() == [unread]
+
+
+def test_one_final_message_for_explicit_reply_and_completed_run(collaboration_board):
+    from agent.crema_collaboration import send_compatible
+    job = create(A, "b", "확인 부탁", reply_by_message=True)["work"]
+    key = _key(job)
+    assert turns.collaborate({**key, "action": "claim"})["claimed"]
+    collaboration_board.receipts[(job["attempt_id"], job["message_id"])] = {
+        "session_id": B, "run_id": "run-worker", "status": "completed", "output": "검증을 끝냈습니다."}
+    def reply(msg_id):
+        return send_compatible(B, "a", "검증 완료", kind="result", reply_to=job["message_id"], message_id=msg_id)
+    first = reply("report")["work"]
+    assert first["mode"] == "steer"
+    assert reply("report")["duplicate"] and reply("another-call")["duplicate"]
+    assert turns.collaborate({**key, "action": "report", "status": "completed", "run_id": "run-worker"})["ok"]
+    inbox = [item["work"] for row in turns.state()["messages"] if row["session_id"] == A for item in row["items"]
+             if item.get("work", {}).get("direction") == "inbound"]
+    assert [item["message_id"] for item in inbox] == [first["message_id"]]

@@ -87,6 +87,24 @@ def _ic_slot(agent, lock_attr: str, slot: str):
     return getattr(agent, slot)
 
 
+class PeerSteerText(str):
+    """Peer text without a durable work ticket (older Krema mailboxes)."""
+
+
+def drained_steer_rows(agent, text):
+    """Preserve each sender at the model boundary, including simultaneous human and peer input."""
+    from agent.prompt_builder import steer_user_row
+    from session_rules.turns import PEER_MESSAGE_DISPLAY_KIND
+    drained, parts = vars(agent).get("_steer_last_drain", (None, []))
+    if drained != text or not any(_crema_work_ticket(key) or isinstance(part, PeerSteerText) for key, part in parts):
+        return [steer_user_row(text)]
+    return [
+        {"role": "user", "content": str(part), "display_kind": PEER_MESSAGE_DISPLAY_KIND}
+        if _crema_work_ticket(key) or isinstance(part, PeerSteerText) else steer_user_row(part)
+        for key, part in parts
+    ]
+
+
 def _crema_work_ticket(ticket):
     return isinstance(ticket, str) and ticket.startswith("krema-work:")
 
@@ -317,13 +335,16 @@ class InterruptControlMixin:
         names the submission, so ``withdraw_steer`` can settle exactly it, whatever text others carry."""
         if not text or not text.strip():
             return False
-        cleaned = text.strip()
+        cleaned = PeerSteerText(text.strip()) if isinstance(text, PeerSteerText) else text.strip()
         with _ic_lock(self, "_pending_steer_lock"):
             if _crema_work_ticket(ticket) and getattr(self, "_crema_work_closed", False) is True:
                 return False
             _set_steer_parts(self, _steer_parts(self) + [(ticket, cleaned)])
-        # The turn no longer ran on its own (first-task-done detection reads this off the result).
-        self._turn_user_intervened = True
+            consent = vars(self).get("_krema_child_consent")
+            if isinstance(consent, dict) and ticket is None and not isinstance(cleaned, PeerSteerText):
+                consent.update(text=cleaned, grants=[])
+        if not _crema_work_ticket(ticket) and not isinstance(cleaned, PeerSteerText):
+            self._turn_user_intervened = True
         return True
 
     def redirect(self, text: str) -> bool:

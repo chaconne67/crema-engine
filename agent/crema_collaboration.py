@@ -156,7 +156,7 @@ def _refresh_one_parent(conn, request_id: str, child: dict) -> dict | None:
     to_task = turns._task_for(conn, parent["sender"])
     parent_authorized = _authorized(parent["recipient"], parent, conn)
     _append_locked(conn, from_task, to_task, updated)
-    if not parent_authorized:
+    if not parent_authorized or (parent.get("reply_by_message") and new_status == "completed"):
         return
     digest = hashlib.sha256(str(child.get("result") or "").encode()).hexdigest()
     message_id = uuid.uuid5(uuid.NAMESPACE_URL,
@@ -164,7 +164,7 @@ def _refresh_one_parent(conn, request_id: str, child: dict) -> dict | None:
     delivery_text, review_result = _result_payload(updated)
     response = {"request_id": request_id, "attempt_id": parent["attempt_id"], "message_id": message_id,
                 "project_id": parent["project_id"], "sender": parent["recipient"],
-                "recipient": parent["sender"], "mode": "queue", "kind": "result", "status": "queued",
+                "recipient": parent["sender"], "mode": "steer", "kind": "result", "status": "queued",
                 "text": delivery_text, "result": delivery_text,
                 "source_message_id": parent["message_id"], "source_run_id": parent.get("run_id"),
                 "source_status": new_status, "children": child_rows,
@@ -286,6 +286,7 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
            request_id: str = "", attempt_id: str = "", message_id: str = "",
            model: str = "", revision: Any = None, requirements: str = "",
            parent_request_id: str = "", start: dict | None = None, reply_to: str = "",
+           reply_by_message: bool = False,
            target_request_id: str = "", target_attempt_id: str = "", target_message_id: str = "") -> dict:
     """Persist a work message after the existing addressed-chat check."""
     from agent import crema_file_turns as turns
@@ -401,9 +402,11 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
             "sender": me, "recipient": target["session"], "mode": mode, "kind": kind,
             "status": "queued", "text": text,
             **({"source_message_id": source["message_id"]} if source else {}),
+            **({"explicit_result_for": source["attempt_id"]} if source and kind == "result" else {}),
             **({"parent_request_id": parent_request_id} if parent_request_id else {}),
             **({"model": model} if model else {}), **({"revision": revision} if revision is not None else {}),
             **({"start": start} if start else {}),
+            **({"reply_by_message": True} if reply_by_message and kind not in {"review", "message", "result"} else {}),
             **({"target_request_id": target_request_id, "target_attempt_id": target_attempt_id,
                 "target_message_id": target_message_id, "target_run_id": target_work["run_id"]}
                if target_work else {}),
@@ -427,6 +430,15 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
                         or any(original.get(field) != work.get(field) for field in identity)):
                     return {"error": "message_id is already used by another work attempt"}
                 return {"ok": True, "work": existing[-1], "duplicate": True}
+            if kind == "result" and source:
+                previous = next((p["work"] for p in _events(conn, target["session"])
+                                 if p["work"].get("kind") == "result"
+                                 and p["work"].get("source_message_id") == source["message_id"]
+                                 and (p["work"].get("explicit_result_for") == source["attempt_id"]
+                                      or p["work"].get("source_status") == "completed"
+                                      and p["work"]["attempt_id"] == source["attempt_id"])), None)
+                if previous:
+                    return {"ok": True, "work": previous, "duplicate": True}
             if not _authorized(target["session"], work, conn):
                 return {"error": "this message is no longer authorized for the receiving chat"}
             payload = {"text": text, "message": text, "sender": me,
@@ -462,7 +474,7 @@ def _interrupt_target(conn, sender: str, recipient: str, request_id: str,
     return {**target, "run_id": receipt["run_id"]}, None
 
 
-def send_compatible(session_id: str, to: str, text: str, *, mode: str = "queue", kind: str = "message", reply_to: str = "",
+def send_compatible(session_id: str, to: str, text: str, *, mode: str = "steer", kind: str = "message", reply_to: str = "",
                     request_id: str = "", attempt_id: str = "", message_id: str = "",
                     target_request_id: str = "", target_attempt_id: str = "", target_message_id: str = "") -> dict:
     """Use request work only when both chats advertise the new protocol; preserve legacy callers."""
@@ -485,7 +497,7 @@ def send_compatible(session_id: str, to: str, text: str, *, mode: str = "queue",
         return turns.send(session_id, to, text)
     if sender_project != target_project:
         return {"error": "the chats belong to different projects; no new work was started"}
-    if kind == "message" and message_id:
+    if kind in {"message", "result"} and message_id:
         seed = f"crema-message:{me}:{target['session']}:{message_id}"
         attempt_id = attempt_id or uuid.uuid5(uuid.NAMESPACE_URL, seed).hex
     return create(session_id, to, text, mode=mode, kind=kind, reply_to=reply_to, request_id=request_id,
@@ -765,8 +777,12 @@ def _update_attempt(conn, session: str, request_id: str, attempt_id: str, messag
         _append_locked(conn, recipient_task, sender_task, updated)
         if updated.get("status") == "cancelled" and work.get("kind") not in {"message", "result"}:
             _cancel_descendants(conn, request_id)
-        if action == "report" and status != "stopping" and work.get("kind") not in {"message", "result"} \
-                and delivery_authorized:
+        if (action == "report" and status != "stopping" and work.get("kind") not in {"message", "result"}
+                and delivery_authorized and not (
+                    updated["status"] == "completed" and (work.get("reply_by_message") or any(
+                        item["work"].get("explicit_result_for") == attempt_id
+                        and item["work"].get("source_message_id") == message_id
+                        for item in _events(conn, work["sender"]))))):
             delivery_id = uuid.uuid5(uuid.NAMESPACE_URL,
                                      f"crema-work:{request_id}:{attempt_id}:{message_id}:{status}:"
                                      f"{hashlib.sha256(updated['result'].encode()).hexdigest()}").hex
@@ -776,7 +792,7 @@ def _update_attempt(conn, session: str, request_id: str, attempt_id: str, messag
                     f"\n\n[Result shortened. Read request {request_id} for the full saved result.] ")
             response = {"request_id": request_id, "attempt_id": attempt_id, "message_id": delivery_id,
                         "project_id": work["project_id"], "sender": session, "recipient": work["sender"],
-                        "mode": "queue", "kind": "result", "status": "queued", "text": result_text,
+                        "mode": "steer", "kind": "result", "status": "queued", "text": result_text,
                         "result": result_text, "source_message_id": message_id,
                         "source_run_id": updated.get("run_id"), "source_status": updated.get("status"),
                         **({"parent_request_id": work["parent_request_id"]}

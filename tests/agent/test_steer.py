@@ -956,3 +956,27 @@ class TestLegacyHiddenPlaceholderWireSubstitution:
         wire = agent.client.chat.completions.create.call_args.kwargs["messages"]
         wire_assistants = [m for m in wire if m.get("role") == "assistant"]
         assert wire_assistants[0]["content"] == "visible text"
+
+
+def test_human_and_peer_steers_keep_distinct_authors_and_arrival_order():
+    from agent.interrupt_control import PeerSteerText, drained_steer_rows
+    agent = _bare_agent()
+    agent._krema_child_consent = {"text": "이전 지시"}
+    assert agent.steer("사람 지시")
+    assert agent.steer("검토 대화에서 보낸 결과", ticket="krema-work:a:b")
+    assert agent.steer(PeerSteerText("옛 대화에서 온 메시지"))
+    rows = drained_steer_rows(agent, agent._drain_pending_steer())
+    assert "a direct message from the user" in rows[0]["content"]
+    assert [(r["display_kind"], r["content"]) for r in rows[1:]] == [
+        ("peer_message", "검토 대화에서 보낸 결과"), ("peer_message", "옛 대화에서 온 메시지")]
+    assert agent._krema_child_consent["text"] == "사람 지시"
+
+
+def test_peer_row_survives_user_row_repair_and_keeps_pending_tool_batch():
+    from agent.context_compressor import _pending_tool_round
+    from session_rules.turns import _merge_consecutive_users, user_originated_turn_view
+    peer = {"role": "user", "content": "검토 대화의 결과", "display_kind": "peer_message"}
+    messages = [{"role": "user", "content": "사람 1"}, peer, {"role": "user", "content": "사람 2"}]
+    assert _merge_consecutive_users(messages) == (messages, 0)
+    assert user_originated_turn_view(peer) is None
+    assert list(_pending_tool_round([{"role": "tool", "content": "ok"}, peer])) == [0]

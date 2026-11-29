@@ -8,6 +8,8 @@ import unicodedata
 import json
 from typing import Any
 
+from crema_startup import product_name
+
 
 def _events(conn, session_id: str) -> list[dict]:
     from agent import crema_file_turns as turns
@@ -988,7 +990,7 @@ def _resolve_target(session_id: str, to: str):
     from agent import crema_file_turns as turns
     me = turns._chat(session_id)
     if not me:
-        return None, None, "Only a Crema chat can send to or read another chat."
+        return None, None, f"Only a {product_name()} chat can send to or read another chat."
     rows = turns._directory()
     found = [row for row in rows if str(to or "").strip()
              and row["id"].startswith(str(to).strip())]

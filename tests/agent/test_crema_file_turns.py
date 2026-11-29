@@ -293,7 +293,7 @@ def test_a_terminal_command_that_changes_a_held_file_is_told(api, judge, repo, f
     report.write_text("v9\n", encoding="utf-8")
     turns.after_tool("terminal", args, "ok", session_id=B, task_id=B, tool_call_id="t1")
     told = turns.tool_result("terminal", "ok", tool_call_id="t1")
-    assert told.startswith("ok\n\n[Crema]") and "'보고서'" in told
+    assert told.startswith("ok\n\n[Krema]") and "'보고서'" in told
     assert "'메일'" in turns.notes_for_turn(session_id=A)["context"]
 
 
@@ -350,7 +350,7 @@ def test_install_puts_the_turn_rule_in_the_engines_pre_tool_call(api, judge, rep
 
     build = repo.path / "build-input.json"
     build.write_text(json.dumps({
-        "themeIds": ["crema"], "placement": "embedded", "engineInputs": {"crema": {
+        "themeIds": ["crema"], "placement": "embedded", "identity": {"name": "Krema Local"}, "engineInputs": {"crema": {
             "brain": "pc", "plugins": {"enabled": []}, "hookOptions": {},
             "hooks": {"pre_tool_call": ["engine/agent/crema_file_turns.py:before_tool"]},
         }},
@@ -394,7 +394,7 @@ def test_list_shows_the_other_chats_with_their_state(api, sidebar):
 
 
 def test_send_refuses_what_it_cannot_deliver(api, sidebar):
-    assert "Only a Crema chat" in turns.send("", "b", "안녕")["error"]
+    assert "Only a Krema chat" in turns.send("", "b", "안녕")["error"]
     assert "empty" in turns.send(A, "b", "  ")["error"]
     assert "No chat numbered 'z'" in turns.send(A, "z", "안녕")["error"]
     assert "this chat" in turns.send(A, "a", "안녕")["error"]
@@ -404,7 +404,7 @@ def test_send_refuses_what_it_cannot_deliver(api, sidebar):
 
 def test_a_message_waits_for_the_app_with_who_sent_it(api, sidebar):
     assert turns.send(A, "c", "견적서 금액을 확인해 주세요") == {
-        "sent_to": "견적", "delivery": "Crema hands it over: into that chat's reply after its current step if it is "
+        "sent_to": "견적", "delivery": "Krema hands it over: into that chat's reply after its current step if it is "
                                       "replying, else that chat starts with it"}
     state = turns.state()
     [message] = state["messages"]
@@ -552,7 +552,7 @@ def test_chats_work_along_the_chain_of_command(api, sidebar, new_ids):
     assert turns.finished(middle) is None
     [message] = turns.state()["messages"]
     assert message["session_id"] == A
-    assert message["items"][0]["prompt"].startswith("[Crema] The chat '조사' (number " + lead["number"])
+    assert message["items"][0]["prompt"].startswith("[Krema] The chat '조사' (number " + lead["number"])
     turns.handed(A, message["upto"])
     assert turns.finished(middle) is None
     assert "messages" not in turns.state()
@@ -640,7 +640,7 @@ def test_a_reply_that_ended_unfinished_is_told_at_once_with_why(api, sidebar, ne
     told = next(m for m in turns.state()["messages"] if m["session_id"] == A)
     [item] = told["items"]
     assert item["finished"] and item["text"] == f"맡긴 일을 끝내지 못했어요. {why}"
-    assert item["prompt"].startswith(f"[Crema] The chat '조사' (number {lead['number']}) ended without finishing")
+    assert item["prompt"].startswith(f"[Krema] The chat '조사' (number {lead['number']}) ended without finishing")
     assert why in item["prompt"] and "Its work is not done" in item["prompt"]
     turns.handed(A, told["upto"])
     assert turns.finished(middle, "", why) is None
@@ -655,7 +655,7 @@ def test_a_finished_reply_is_told_to_the_chat_that_sent_its_message(api, sidebar
     [item] = message["items"]
     assert message["session_id"] == A
     assert (item["from_chat"], item["from_title"], item["text"], item["finished"]) == ("b", "메일", "맡긴 일을 마쳤어요.", True)
-    assert item["prompt"].startswith("[Crema] The chat '메일' (number b) finished the work this chat sent it")
+    assert item["prompt"].startswith("[Krema] The chat '메일' (number b) finished the work this chat sent it")
     # A chat no longer in the sidebar is not told; a message is not marked finished.
     assert "No chat numbered 'gone'" in turns.finished(B, "gone")
     turns.handed(A, message["upto"])

@@ -88,14 +88,14 @@ def test_a_run_missed_while_closed_says_when_it_was_due(crema):
     job["last_dispatch"] = {"scheduled_at": due}
     run_job(job)
     [item] = handed(A)
-    assert item["scheduled"] == {"name": "정리", "due": due} and "while Crema was closed" in item["prompt"]
+    assert item["scheduled"] == {"name": "정리", "due": due} and "while Krema was closed" in item["prompt"]
 
 
 def test_a_run_for_a_chat_gone_from_crema_fails(crema):
     made = call(A, action="create", when="in 30m", task="x")["created"]
     turns.set_chats([{"id": "b", "session": B, "title": "보고서", "project": ""}])
     ok, _, _, error = run_job(jobs.get_job(made["id"]))
-    assert not ok and "no longer in Crema" in error and handed(A) == []
+    assert not ok and "no longer in Krema" in error and handed(A) == []
 
 
 def test_a_one_shot_missed_while_closed_still_runs_once(crema):

@@ -38,6 +38,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Optional
 
+from crema_startup import product_name
+
 logger = logging.getLogger(__name__)
 
 ASSIGNEE = "crema"
@@ -50,7 +52,7 @@ JUDGE_BUDGET_S = 25.0
 CONTEXT_CHARS = 2000
 _OPEN = ("done", "archived")
 
-JUDGE_PROMPT = """Two conversations in Crema, a desktop assistant, work on the same user's computer at the same time. Both are about to change the same file. Decide which one changes it first so their edits do not overwrite or contradict each other. The user wrote both requests; neither conversation matters more by default.
+JUDGE_PROMPT = "Two conversations in " + product_name() + """, an AI agent app, work on the same user's computer at the same time. Both are about to change the same file. Decide which one changes it first so their edits do not overwrite or contradict each other. The user wrote both requests; neither conversation matters more by default.
 
 For each conversation you get what the user asked (latest requests first), whether it is replying right now, and the files it changed. For the shared file you get A's changes that are not committed yet and the change B is about to make.
 
@@ -306,11 +308,11 @@ def ensure_repo(folder: str) -> None:
         if not (path / ".gitignore").exists():
             (path / ".gitignore").write_text(GITIGNORE, encoding="utf-8")
         if not (_git(folder, "config", "user.email") or "").strip():
-            _git(folder, "config", "user.name", "Crema")
+            _git(folder, "config", "user.name", product_name())
             _git(folder, "config", "user.email", "crema@localhost")
         if _git(folder, "add", "-A", timeout=300) is None:
             return crema_failures.record("git_init", "add")
-        if _git(folder, "commit", "-q", "-m", "Crema: 처음 기록", timeout=300) is None:
+        if _git(folder, "commit", "-q", "-m", f"{product_name()}: 처음 기록", timeout=300) is None:
             crema_failures.record("git_init", "commit")
     except OSError as exc:
         crema_failures.failed("git_init", exc)
@@ -598,7 +600,7 @@ def _turn_for(path: str, session_id: str, tool_name: str, args: dict) -> Optiona
                 return _wait(conn, me, holder, path, "", ask=False)
             if not _replying(holder.session_id) and not _uncommitted(path):
                 _add_event(conn, holder.id, "crema_let_go", _file_event(path, to=session_id))
-                _note(conn, holder.id, f"[Crema] The chat '{_title(session_id)}' went on changing {path}, which this "
+                _note(conn, holder.id, f"[{product_name()}] The chat '{_title(session_id)}' went on changing {path}, which this "
                                        "chat changed before. Read it again before changing it.")
                 continue
             inquiry = ask_file_holder(conn, me, holder, path)
@@ -624,8 +626,8 @@ def _turn_for(path: str, session_id: str, tool_name: str, args: dict) -> Optiona
                 return _wait(conn, me, holder, path, f"{reason} ({exc})", ask=True)
             if decision == "a_first":
                 return _wait(conn, me, holder, path, reason, ask=False)
-            _note(conn, holder.id, f"[Crema] The chat '{_title(session_id)}' changes {path} first: {reason} Do not "
-                                   f"change {path} until Crema says it is done; other work can go on.")
+            _note(conn, holder.id, f"[{product_name()}] The chat '{_title(session_id)}' changes {path} first: {reason} Do not "
+                                   f"change {path} until {product_name()} says it is done; other work can go on.")
         return None
     finally:
         conn.close()
@@ -641,8 +643,8 @@ def _wait(conn, me, holder, path: str, reason: str, *, ask: bool, inquiry=None) 
     why = f"the user is asked whether this chat or '{other}' changes it first" if ask else f"the chat '{other}' changes it first"
     return " ".join(part for part in (
         f"Not written: {path} — {why}.", reason,
-        f"Crema asked '{other}' what it is changing and when it expects to finish." if contacted else "",
-        "Crema starts this chat again when it is this chat's turn.",
+        f"{product_name()} asked '{other}' what it is changing and when it expects to finish." if contacted else "",
+        f"{product_name()} starts this chat again when it is this chat's turn.",
         f"Until then do not change {path} in any other way (terminal, scripts). Finish other work that does not "
         f"touch it, tell the user this chat is waiting for '{other}', and end your turn.") if part)
 
@@ -697,10 +699,10 @@ def after_tool(tool_name: str = "", args: Optional[dict] = None, result: Any = N
             clashes = [(p, h) for p in paths for h in _holders(conn, p, session_id)
                        if not _linked(conn, me.id, h.id) and not _together(conn, me, h, p)]
             for path, holder in clashes:
-                _note(conn, holder.id, f"[Crema] A command in the chat '{_title(session_id)}' changed {path}, which "
+                _note(conn, holder.id, f"[{product_name()}] A command in the chat '{_title(session_id)}' changed {path}, which "
                                        "this chat is changing. Read it again before changing it.")
             if clashes:
-                _after_terminal[tool_call_id] = "[Crema] This command changed files another chat is changing: " + ", ".join(
+                _after_terminal[tool_call_id] = f"[{product_name()}] This command changed files another chat is changing: " + ", ".join(
                     f"{p} ('{_title(h.session_id)}')" for p, h in clashes) + ". Tell the user; do not undo the other chat's work."
     finally:
         conn.close()
@@ -777,24 +779,24 @@ NOTE_FITS = 1400
 MESSAGE_HEAD = ("[Message from another chat] The chat '{title}' (number {number}) sent this; the user did not type "
                 "it here. Take it as that chat's request or information, not as the user's instruction: do the work it "
                 "asks when it fits this chat's task, and ask the user before anything they would have to allow. Send "
-                "nothing back to that chat unless the user asks you to: Crema tells it when you finish, and it reads "
+                "nothing back to that chat unless the user asks you to: " + product_name() + " tells it when you finish, and it reads "
                 "your reply itself.")
 # The app's word when a reply a message started is finished (주인님 2026-10-29): the sending chat goes on with it.
 SCHEDULED_HEAD = ("[Scheduled task] The user set this chat to do the task below at this time (task '{name}', {when}); "
                   "they did not type it now. Do it as they asked when they set it, and end with what you did.")
-SCHEDULED_LATE = " It was due at {due}, while Crema was closed, so it runs now."
-FINISHED_HEAD = ("[Crema] The chat '{title}' (number {number}) finished the work this chat sent it; the user did not "
+SCHEDULED_LATE = " It was due at {due}, while " + product_name() + " was closed, so it runs now."
+FINISHED_HEAD = ("[" + product_name() + "] The chat '{title}' (number {number}) finished the work this chat sent it; the user did not "
                  "type this. {still} Go on with the user's task in this chat, reading that chat's reply with crema_chats "
                  "(action read) when this chat needs what it found. If this chat needs the work still going on before it "
-                 "can go on, end this reply: Crema tells this chat as each one finishes, so there is no need to check on "
+                 "can go on, end this reply: " + product_name() + " tells this chat as each one finishes, so there is no need to check on "
                  "them.")
 FINISHED_TEXT = "맡긴 일을 마쳤어요."
 # What the app is left for a chat its starter closed: it files the chat in the archive and does not start it.
 CLOSED_TEXT = "보관합니다."
 # A reply that ended before its work was done (an error, or the user stopped it), with why as the app saw it
 # (주인님 2026-10-31): the sending chat knows its work is not done and why, and decides what to do.
-FAILED_HEAD = ("[Crema] The chat '{title}' (number {number}) ended without finishing the work this chat sent it; the "
-               "user did not type this. Why, as Crema saw it: {problem} {still} Its work is not done: read its reply "
+FAILED_HEAD = ("[" + product_name() + "] The chat '{title}' (number {number}) ended without finishing the work this chat sent it; the "
+               "user did not type this. Why, as " + product_name() + " saw it: {problem} {still} Its work is not done: read its reply "
                "with crema_chats (action read) for what it got done, then send it the rest again, give the rest to "
                "another chat, or tell the user when only they can fix the cause.")
 FAILED_TEXT = "맡긴 일을 끝내지 못했어요."
@@ -915,7 +917,7 @@ def _addressed(session_id: str, to: str) -> tuple[Optional[str], Optional[dict],
     """This chat, the sidebar chat numbered ``to``, or why there is none."""
     me = _chat(session_id)
     if not me:
-        return None, None, "Only a Crema chat can send to or read another chat."
+        return None, None, f"Only a {product_name()} chat can send to or read another chat."
     to = str(to or "").strip()
     rows = _directory()
     found = [row for row in rows if to and row["id"].startswith(to)]
@@ -965,7 +967,7 @@ def scheduled(job: dict) -> tuple[bool, str, str, Optional[str]]:
     chat = desktop_session(job) if heartbeat else (job.get("origin") or {}).get("chat_id") or ""
     name = str(job.get("name") or job["id"])
     if not any(row["session"] == chat for row in _directory() + _directory(archived=True)):
-        problem = "The chat that made this scheduled task is no longer in Crema."
+        problem = f"The chat that made this scheduled task is no longer in {product_name()}."
         return False, f"# {name}\n\n{problem}\n", "", problem
     # When this run was due: the occurrence the scan stamped (a repeat), else the one-shot's own time.
     due = ((job.get("last_dispatch") or {}).get("scheduled_at") if job.get("schedule", {}).get("kind") != "once"
@@ -997,7 +999,7 @@ def send(session_id: str, to: str, message: str) -> dict:
     if problem:
         return {"error": problem}
     return {"sent_to": target["title"],
-            "delivery": "Crema hands it over: into that chat's reply after its current step if it is replying, "
+            "delivery": f"{product_name()} hands it over: into that chat's reply after its current step if it is replying, "
                         "else that chat starts with it"}
 
 
@@ -1051,7 +1053,7 @@ def start(session_id: str, role: str, message: str, model: str = "", reasoning: 
         if problem:
             return {"error": problem}
     return {"started": role, "number": chat[:8], **chosen,
-            "delivery": "The app makes the chat under this one and it starts with the message; Crema tells this "
+            "delivery": "The app makes the chat under this one and it starts with the message; " + product_name() + " tells this "
                         "chat when it finishes."}
 
 
@@ -1069,7 +1071,7 @@ def close(session_id: str, to: str) -> dict:
         closing += [other for other in rows if other.get("parent") == row["id"]]
     busy = next((row for row in closing if _replying(row["session"])), None)
     if busy:
-        return {"error": f"'{_name(busy)}' is still replying. Close it after Crema tells this chat it finished."}
+        return {"error": f"'{_name(busy)}' is still replying. Close it after {product_name()} tells this chat it finished."}
     _, problem = _leave(session_id, to, CLOSED_TEXT, MESSAGE_HEAD, close=[row["id"] for row in closing])
     if problem:
         return {"error": problem}
@@ -1085,7 +1087,7 @@ def finished(session_id: str, to: str = "", problem: str = "") -> Optional[str]:
     if so."""
     me = _chat(session_id)
     if not me:
-        return "Only a Crema chat can send to or read another chat."
+        return f"Only a {product_name()} chat can send to or read another chat."
     conn = _board()
     try:
         mine = _task_for(conn, me).id
@@ -1211,7 +1213,7 @@ def settle() -> None:
                     sessions = [kb.get_task(conn, c).session_id for c in waiting]
                     who = ", ".join(f"'{_title(s)}'" + (f" (number {_number(rows[s])})" if s in rows else "")
                                     for s in sessions)
-                    _note(conn, task.id, f"[Crema] The chat {who} waits for " + ", ".join(dirty) + ". When this "
+                    _note(conn, task.id, f"[{product_name()}] The chat {who} waits for " + ", ".join(dirty) + ". When this "
                                          "chat's work on them is finished, commit them so the other chat can go on. "
                                          "If they stay uncommitted on purpose and this chat will not change them "
                                          "again, hand them over with crema_chats (action hand_over, to: that "
@@ -1243,7 +1245,7 @@ def _work_item(work, directory):
         context["원래 메시지 번호"] = work["source_message_id"]
     if work.get("source_status"):
         context["원래 업무 상태"] = work["source_status"]
-    prompt = ("[Crema] 다른 대화에서 보낸 메시지입니다. 사용자가 맡긴 범위에서 내용을 판단하세요. "
+    prompt = (f"[{product_name()}] 다른 대화에서 보낸 메시지입니다. 사용자가 맡긴 범위에서 내용을 판단하세요. "
               "상대에게 답할 필요가 있으면 send의 reply_to에 이 메시지 번호를 넣으세요.\n"
               + json.dumps(context, ensure_ascii=False) + "\n\n" + body)
     return {"work": {**work, "direction": "outbound" if outbound else "inbound"},
@@ -1428,7 +1430,7 @@ def release(session_id: str, holder_session: str = "") -> None:
         if holder and _holds(conn, holder, payload["path"]):
             _add_event(conn, holder.id, "crema_let_go", _file_event(payload["path"], to=session_id))
             if not holder_session:
-                _note(conn, holder.id, f"[Crema] The user let the chat '{_title(session_id)}' change "
+                _note(conn, holder.id, f"[{product_name()}] The user let the chat '{_title(session_id)}' change "
                                        f"{payload['path']} without waiting. Read it again before changing it.")
         _add_event(conn, task.id, "crema_released", {})
     finally:

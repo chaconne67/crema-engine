@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from tools.environments.local import build_subprocess_env
+from crema_startup import product_name
 
 # The Windows installer ego lite links from its README (github.com/citrolabs/ego-lite); the same address carries each
 # new version. It is run only when Windows says this company signed it.
@@ -204,7 +205,7 @@ def _work_path(session_id: str) -> Path:
     from hermes_constants import get_hermes_home
 
     if not session_id:
-        raise ValueError("A Crema conversation is required for browser ownership")
+        raise ValueError(f"A {product_name()} conversation is required for browser ownership")
     return get_hermes_home() / "cache" / "ego-work" / (hashlib.sha256(session_id.encode()).hexdigest() + ".json")
 
 
@@ -266,7 +267,7 @@ def browser(action: str, session_id: str, *, page: str = "", confirmed: bool = F
     with _browser_lock:
         work = _load_work(session_id)
         if action == "start" and (not _enabled() or _pending().exists() or not cli()):
-            raise ValueError("Enable 웹 브라우저 조작 in Crema settings before starting browser work")
+            raise ValueError(f"Enable 웹 브라우저 조작 in {product_name()} settings before starting browser work")
         # Ego as it is (주인님 2026-11-14): not started with Crema; ego-browser starts it, with its own window, when
         # browser work needs it and it is not running.
         fresh = action == "start" and not work and not _windows("inspect")["roots"]
@@ -284,7 +285,7 @@ def browser(action: str, session_id: str, *, page: str = "", confirmed: bool = F
                 if work["phase"] != "working" or space["ownership"] != "agent":
                     raise ValueError("The browser is with the user; wait for confirmation and resume it")
                 return _summary(work)
-            name = "Crema " + uuid.uuid4().hex[:12]
+            name = product_name() + " " + uuid.uuid4().hex[:12]
             made = _sdk("const t=await taskSpace(" + json.dumps(name) + ");"
                         "console.log(JSON.stringify({id:t.spaceId}))", timeout=20)
             work = {"id": made["id"], "name": name, "phase": "working", "window": None}
@@ -385,18 +386,18 @@ from tools.registry import registry
 registry.register(
     name="crema_ego", toolset="crema_ego", emoji="🌐",
     schema={"name": "crema_ego",
-            "description": "Crema's Ego browser lifecycle. start creates or returns this conversation's hidden "
+            "description": f"{product_name()}'s Ego browser lifecycle. start creates or returns this conversation's hidden "
                            "Space; use its numeric space_id with the installed ego-browser SDK for page work. "
                            "handoff shows the named existing page in that Space and gives control to the user "
                            "for login or verification. Then end your response and wait for the user's reply. "
                            "resume returns control of this conversation's Space. When an ego-browser command stops "
                            "because control is with the user and this conversation did not hand it off, call resume "
                            "without confirmed: "
-                           "if a page's own prompt made Ego hand the Space over, Crema takes it back and returns that "
+                           f"if a page's own prompt made Ego hand the Space over, {product_name()} takes it back and returns that "
                            "reason; if a person took it over, resume refuses and you ask the user. After a handoff or "
                            "such a refusal, resume only once the user says they finished or authorizes taking control "
                            "back; confirmed must reflect that reply, never a timer or guess. It hides only a window "
-                           "Crema recorded for this Space. Inspect the page after resuming to check its actual state; "
+                           f"{product_name()} recorded for this Space. Inspect the page after resuming to check its actual state; "
                            "control returning does not establish successful authentication. "
                            "finish releases this conversation's completed Space. Never use raw window handles, "
                            "SDK handOff/takeOver/finish or a different browser instead of these transitions.",

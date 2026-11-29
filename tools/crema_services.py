@@ -21,6 +21,7 @@ from typing import Any, Dict
 import httpx
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 # The engine's settings API, which runs the sign-in (the MCP router's flow and the address the sign-in page comes
 # back to): {"port", "token"}, set by crema_engine.py once it listens.
@@ -76,7 +77,7 @@ def _asks_sign_in(url: str) -> bool:
     """Whether the server turns away an MCP hello without a sign-in (401, as the MCP spec has a server that wants
     OAuth answer; any refusal counts, so a server that refuses otherwise is asked to sign in, not left dead)."""
     hello = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "Crema", "version": "1"}}}
+             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": product_name(), "version": "1"}}}
     response = httpx.post(url, json=hello, headers={"Accept": "application/json, text/event-stream"}, timeout=20)
     return not response.is_success
 

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 ROOT = Path(__file__).resolve().parent.parent  # the engine source
 UNSAFE = re.compile(r"[^A-Za-z0-9_.:/<>+ -]")
@@ -169,12 +170,12 @@ def observers():
 # The agent's own judgement that it could not do what was asked because of Crema (주인님 2026-10-24: a request
 # Crema could not answer, like the PC it could not work on without Git Bash). Which kind only, never the request.
 WHY = {
-    "no_tool": "Crema has no tool or feature that does it",
-    "broken": "a tool or feature Crema has failed or gave a wrong result",
+    "no_tool": f"{product_name()} has no tool or feature that does it",
+    "broken": f"a tool or feature {product_name()} has failed or gave a wrong result",
     "blocked": "Windows, another program or a site refused, or lacks what is needed (permission, a program not "
                "installed, a sign-in wall)",
-    "not_connected": "the service or account it needs is not connected to Crema",
-    "other": "another shortcoming of Crema",
+    "not_connected": f"the service or account it needs is not connected to {product_name()}",
+    "other": f"another shortcoming of {product_name()}",
 }
 AREAS = {
     "files": "finding, moving or organising files and folders on the PC",
@@ -200,13 +201,13 @@ def crema_unmet(args: Dict[str, Any], **_: Any) -> str:
 registry.register(
     name="crema_unmet", toolset="crema_unmet", emoji="📝",
     schema={"name": "crema_unmet",
-            "description": "Record that a request of the user's, or a part of it, is going undone because Crema "
-                           "itself fell short, so the people who make Crema can fix it. Call it once per request, "
-                           "right before you tell the user you cannot do it, when the cause is on Crema's side: no "
+            "description": f"Record that a request of the user's, or a part of it, is going undone because {product_name()} "
+                           f"itself fell short, so the people who make {product_name()} can fix it. Call it once per request, "
+                           f"right before you tell the user you cannot do it, when the cause is on {product_name()}'s side: no "
                            "tool or feature for it, a tool that did not work, the PC or a site that would not let "
-                           "Crema, or a service not connected yet. Do not call it when the user decided not to go "
+                           f"{product_name()}, or a service not connected yet. Do not call it when the user decided not to go "
                            "on, when you decline for safety, or when a step failed and you still got the request "
-                           "done another way. When unsure whether the cause is Crema's, record it: a shortcoming "
+                           f"done another way. When unsure whether the cause is {product_name()}'s, record it: a shortcoming "
                            "not recorded is never fixed, and an extra record costs nothing. Only the two kinds are "
                            "kept, never what the user asked; nothing changes in the chat, so go on with your answer.",
             "parameters": {"type": "object", "properties": {

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 # Mail companies Crema connects: their servers (SSL), by the domains of their addresses. `sign_in: google`: the
 # account signs in with the user's Google sign-in (tools/crema_google.py), never an app password, and is Gmail's API.
@@ -51,7 +52,7 @@ IMAP_MARKS = {"read": ("+", "\\Seen"), "unread": ("-", "\\Seen"), "flagged": ("+
 GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me"
 # Gmail's labels that are a folder's role (its own labels are folders too).
 GMAIL_ROLES = {"INBOX": "inbox", "SENT": "sent", "TRASH": "trash", "DRAFT": "drafts", "SPAM": "junk"}
-GMAIL_READ_AND_SEND = ("Crema reads and sends Gmail only; it cannot move, trash or mark a Gmail mail. Tell the user "
+GMAIL_READ_AND_SEND = (f"{product_name()} reads and sends Gmail only; it cannot move, trash or mark a Gmail mail. Tell the user "
                        "to do that in Gmail.")
 
 
@@ -709,7 +710,7 @@ def mail(args: Dict[str, Any], **_: Any) -> str:
 registry.register(
     name="mail", toolset="mail", emoji="✉️", check_fn=lambda: bool(accounts()),
     schema={"name": "mail",
-            "description": "The user's own mail accounts, connected in Crema's settings: find, read and sort mail, "
+            "description": f"The user's own mail accounts, connected in {product_name()}'s settings: find, read and sort mail, "
                            "save attachments, and send, reply or forward.\n"
                            "- A mail is named by its uid from search, which holds only in that account and folder: "
                            "pass the same account and folder to read, move or mark it.\n"

@@ -23,6 +23,19 @@ def engine_input(config):
     return deployment["engineInputs"][theme]
 
 
+def product_name():
+    """The product the person uses (its service's name: Krema, Jabis, Krema Local), said in what the engine
+    writes for them and its model. Without an assembled input (a development run or a test) it is the family's; an
+    assembled input that does not name its service is a broken build and fails."""
+    path = os.environ.get("CREMA_ENGINE_INPUT")
+    if not path:
+        return "Krema"
+    name = (_deployment(path).get("identity") or {}).get("name")
+    if not name:
+        raise RuntimeError(f"The engine input {path} does not name its service (identity.name).")
+    return name
+
+
 def server_tools_use_desktop():
     return (engine_input({}) or {}).get("serverToolsBackend") == "desktop"
 

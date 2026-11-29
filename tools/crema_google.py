@@ -37,6 +37,7 @@ from typing import Any, Dict, List, Optional
 
 from tools import crema_mail_tool as mail
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
@@ -388,7 +389,7 @@ def access_token(address: str) -> str:
                                            "refresh_token": grant["refresh_token"], "grant_type": "refresh_token"})
     except GoogleError as error:
         if error.reason == "invalid_grant":
-            raise LookupError(f"Google no longer lets Crema into {address}; connect it again in Settings → 부가 기능 연동") from None
+            raise LookupError(f"Google no longer lets {product_name()} into {address}; connect it again in Settings → 부가 기능 연동") from None
         raise
     with _lock:
         _tokens[cache_key] = (found["access_token"], time.time() + int(found.get("expires_in") or 3600))
@@ -592,7 +593,7 @@ _ACCOUNT = {"type": "string", "description": "the Google address; may be left ou
 registry.register(
     name="calendar", toolset="google", emoji="📅", check_fn=lambda: connected("calendar"),
     schema={"name": "calendar",
-            "description": "The user's Google Calendar, connected in Crema's settings: list calendars, find events, "
+            "description": f"The user's Google Calendar, connected in {product_name()}'s settings: list calendars, find events, "
                            "and create, change or delete them.\n"
                            "- Times are the user's local time: YYYY-MM-DD (all day) or YYYY-MM-DDTHH:MM.\n"
                            "- An event with other attendees: creating, changing or deleting it tells them, so it "
@@ -620,7 +621,7 @@ registry.register(
 registry.register(
     name="drive", toolset="google", emoji="🗂️", check_fn=lambda: connected("drive"),
     schema={"name": "drive",
-            "description": "The user's Google Drive, connected in Crema's settings: find files, read them as text, "
+            "description": f"The user's Google Drive, connected in {product_name()}'s settings: find files, read them as text, "
                            "download them, and upload files from this PC. Nothing is deleted or shared.\n"
                            "- read gives Google Docs and Slides as text and Sheets as CSV; other files are "
                            "downloaded (Google files as .docx, .xlsx, .pptx) and read from the saved file.\n"

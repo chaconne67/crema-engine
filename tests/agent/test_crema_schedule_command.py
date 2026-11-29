@@ -72,7 +72,7 @@ def crema(tmp_path, monkeypatch):
     monkeypatch.delenv("SERVICE_DIR", raising=False)
     build_input = tmp_path / "engine-input.json"
     tools = {"chat": ["crema_schedule"]}
-    build_input.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded",
+    build_input.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded", "identity": {"name": "Krema Local"},
                                        "engineInputs": {"test": {"tools": tools, "schedules": {}}}}))
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(build_input))
     monkeypatch.setattr(turns, "_api", FakeApi())
@@ -106,7 +106,7 @@ def test_commands_refuse_bad_input_a_foreign_session_and_a_theme_without_tasks(c
     assert jobs.list_jobs(include_disabled=True) == []
 
     without = jobs.CRON_DIR.parent / "engine-input-without-tasks.json"
-    without.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded",
+    without.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded", "identity": {"name": "Krema Local"},
                                    "engineInputs": {"test": {"tools": {"chat": []}, "schedules": {}}}}))
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(without))
     assert command(session=A, kind="once", arg="30m 할 일") == {"error": "이 대화에서 예약을 사용할 수 없습니다."}

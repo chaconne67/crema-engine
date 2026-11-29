@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 DOCUMENTS = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"  # FOLDERID_Documents
 INCLUDED = {"SOUL.md", "CREMA.md", "knowledge.db", "memory", "memories", "knowledge",
@@ -130,7 +131,7 @@ def _write_server_zip(home, output):
 registry.register(
     name="crema_backup", toolset="backup", emoji="💾",
     schema={"name": "crema_backup",
-            "description": "Back up everything Crema keeps on this computer — chats, memory, the knowledge notebook, "
+            "description": f"Back up everything {product_name()} keeps on this computer — chats, memory, the knowledge notebook, "
                            "skills and settings — into one .zip, without API keys and sign-in tokens. Use it when the "
                            "user asks for a backup. Tell them the file's path; complete=false means some files could "
                            "not be read and the zip holds the rest.",

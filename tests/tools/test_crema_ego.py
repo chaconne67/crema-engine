@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from tools import crema_ego
+from crema_startup import product_name
 
 
 @pytest.fixture(autouse=True)
@@ -278,7 +279,7 @@ class _Browser:
         self.calls.append(script)
         if "listTaskSpaces" in script and ".handOff()" not in script:
             return {"spaces": list(self.spaces.values())}
-        if "const t=await taskSpace(\"Crema " in script:
+        if f"const t=await taskSpace(\"{product_name()} " in script:
             name = json.loads(script.split("taskSpace(", 1)[1].split(");", 1)[0])
             self.spaces[1] = {"id": 1, "name": name, "createdBy": "agent", "ownership": "agent"}
             return {"id": 1}

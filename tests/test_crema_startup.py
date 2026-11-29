@@ -316,3 +316,22 @@ def test_gateway_profile_preserves_tools_hooks_and_schedules(app, tmp_path, monk
             assert hashlib.sha256(source.read_bytes()).hexdigest() == item["promptSha256"]
             assert job["prompt"] == source.read_text(encoding="utf-8").strip()
             assert job["schedule"]["expr"] == item["installedSchedule"]
+
+
+def test_product_name_is_the_assembled_services_the_familys_without_one_and_fails_unnamed(monkeypatch, tmp_path):
+    import crema_startup
+    from hermes_cli.default_soul import _CREMA_SOUL_MD, is_legacy_template_soul
+
+    monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
+    assert crema_startup.product_name() == "Krema"
+    # The input is read once per path, so each case gets its own file.
+    named, unnamed = tmp_path / "named.json", tmp_path / "unnamed.json"
+    named.write_text(json.dumps({"identity": {"name": "Krema Local"}}), encoding="utf-8")
+    unnamed.write_text(json.dumps({}), encoding="utf-8")
+    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(named))
+    assert crema_startup.product_name() == "Krema Local"
+    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unnamed))
+    with pytest.raises(RuntimeError, match="identity.name"):
+        crema_startup.product_name()
+    # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
+    assert is_legacy_template_soul(_CREMA_SOUL_MD)

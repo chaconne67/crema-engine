@@ -117,6 +117,7 @@ def _exists_or_denied(path: Path) -> bool:
 
 # Crema: the identity used when SOUL.md is missing or empty is the one SOUL.md is seeded with.
 from hermes_cli.default_soul import DEFAULT_SOUL_MD as DEFAULT_AGENT_IDENTITY  # noqa: E402
+from crema_startup import product_name  # noqa: E402
 
 # Keep the every-session memory scope even when task knowledge cannot be saved as a skill.
 def build_memory_guidance(
@@ -314,7 +315,7 @@ EXECUTION_GUIDANCE_MODELS = (
 # prompt — keep it tight.
 CREMA_METHOD_GUIDANCE = (
     "# How you work\n"
-    "These are Crema's working rules for every task. The persona decides how you speak; these decide how "
+    f"These are {product_name()}'s working rules for every task. The persona decides how you speak; these decide how "
     "you work. Follow them without reciting them to the user.\n"
     "\n"
     "Honesty\n"
@@ -539,7 +540,7 @@ def crema_method_guidance(tool_names) -> str:
         )
     if browser:
         browser += (
-            " In the Crema desktop app, the user can check Settings → 부가 기능 연동 → 웹 브라우저 조작. "
+            f" In {product_name()}, the user can check Settings → 부가 기능 연동 → 웹 브라우저 조작. "
             "Open the user's own browser only on an explicit request."
         )
         if "web_extract" in names:
@@ -1735,6 +1736,6 @@ def build_context_files_prompt(
             " When they disagree, follow this project's instructions over personal instructions."
             if len(sections) > 1 else ""
         )
-        parts.append("# CREMA.md\n\nThe user's standing instructions for working in Crema. Follow them in this "
+        parts.append(f"# CREMA.md\n\nThe user's standing instructions for working in {product_name()}. Follow them in this "
                      f"chat.{precedence}\n\n" + "\n\n".join(sections))
     return "\n\n".join(part for part in parts if part)

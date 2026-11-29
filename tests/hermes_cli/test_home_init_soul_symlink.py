@@ -11,6 +11,7 @@ import pytest
 
 from hermes_cli.config import DEFAULT_SOUL_MD, _ensure_default_soul_md
 from hermes_cli.config_home import initialize_home
+from crema_startup import product_name
 
 _SUBDIRS = ("cron", "sessions", "logs", "memories")
 
@@ -57,5 +58,5 @@ def test_hermes_default_soul_becomes_cremas_and_a_written_one_stays(tmp_path):
         _ensure_default_soul_md(home)
 
     assert (seeded / "SOUL.md").read_text(encoding="utf-8") == DEFAULT_SOUL_MD
-    assert "Hermes" not in DEFAULT_SOUL_MD and "Crema" in DEFAULT_SOUL_MD
+    assert "Hermes" not in DEFAULT_SOUL_MD and f"당신은 {product_name()}의" in DEFAULT_SOUL_MD
     assert (written / "SOUL.md").read_text(encoding="utf-8") == "당신은 JUDY입니다.\n"

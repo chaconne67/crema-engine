@@ -13,6 +13,8 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter
 
+from crema_startup import product_name
+
 PROVIDERS = {
     "openrouter": {
         "name": "OpenRouter", "env": "OPENROUTER_API_KEY",
@@ -191,7 +193,7 @@ class FreeWizard:
         nonce = secrets.token_urlsafe(24)
         verifier = _pkce_code_verifier()
         path = "/callback/" + nonce
-        handler, result = _make_loopback_callback_handler(path, display_name="Crema / OpenRouter")
+        handler, result = _make_loopback_callback_handler(path, display_name=f"{product_name()} / OpenRouter")
         server = _bind_loopback_callback_server("127.0.0.1", 0, handler,
             err=_openrouter_err, bind_failed_code="bind")
         state = {"id": nonce, "result": result, "status": "pending", "key": ""}
@@ -219,7 +221,7 @@ class FreeWizard:
         return {"session_id": nonce, "auth_url": OPENROUTER_AUTH_URL + "?" + urlencode({
             "callback_url": f"http://127.0.0.1:{server.server_address[1]}{path}",
             "code_challenge": _pkce_code_challenge(verifier), "code_challenge_method": "S256",
-            "key_label": "Crema"})}
+            "key_label": product_name()})}
 
     async def verify(self, body):
         provider, model = body.get("provider"), body.get("model")

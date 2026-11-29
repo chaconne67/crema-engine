@@ -12,6 +12,7 @@ from typing import Any, Dict
 from urllib.parse import urlencode
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 PLATFORM = "crema"
 SCHEDULED_HEADER = "X-Crema-Scheduled-Turn"
@@ -277,7 +278,7 @@ def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
     # A chat in the sidebar: the app's throwaway sessions (agent-client-aux-…, the first title) are Crema sessions
     # too, and a model there that ran the request anyway made the user's task twice (2026-11-05 PC check).
     if not chat or not any(row["session"] == chat for row in crema_file_turns._directory()):
-        return tool_error("Only a Crema chat can schedule tasks.")
+        return tool_error(f"Only a {product_name()} chat can schedule tasks.")
     action = args.get("action")
     try:
         if action == "create":
@@ -321,12 +322,12 @@ def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
 registry.register(
     name="crema_schedule", toolset="crema_schedule", emoji="⏰",
     schema={"name": "crema_schedule",
-            "description": "Scheduled tasks: work Crema hands to THIS chat at a set time, once or again and again, as "
+            "description": f"Scheduled tasks: work {product_name()} hands to THIS chat at a set time, once or again and again, as "
                            "if the user sent the task then; this chat does it with what it knows, and the user sees the "
                            "task and your reply here. Make one only when the user asks for work at a time or on a "
                            "repeat ('매일 아침 9시에 메일 정리해 줘', '30분 뒤에 알려 줘'); then tell them in one line what "
-                           "runs when. It runs only while Crema is open; a time missed while Crema was closed runs once "
-                           "when Crema opens again. Each run uses the user's model usage. create: when and task "
+                           f"runs when. It runs only while {product_name()} is open; a time missed while {product_name()} was closed runs once "
+                           f"when {product_name()} opens again. Each run uses the user's model usage. create: when and task "
                            "(written so it makes sense on its own later), name optional. list: every scheduled task "
                            "(this_chat marks this chat's; done marks a one-time task that already ran). update: id and what changes (when, task, name). "
                            "pause, resume, remove: id.",

@@ -7,6 +7,7 @@ import json
 from typing import Any, Dict
 
 from tools.registry import registry, tool_error
+from crema_startup import product_name
 
 
 def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = "", **_: Any) -> str:
@@ -63,7 +64,7 @@ def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = 
 registry.register(
     name="crema_chats", toolset="crema_chats", emoji="💬",
     schema={"name": "crema_chats",
-            "description": "The user's other Crema chats. Before editing a file another chat may be changing or making a decision in another chat's area, use contacts with the path or topic to find the responsible chat. Looking up a contact grants no permission. list: the chats this chat works with (number, name, "
+            "description": f"The user's other {product_name()} chats. Before editing a file another chat may be changing or making a decision in another chat's area, use contacts with the path or topic to find the responsible chat. Looking up a contact grants no permission. list: the chats this chat works with (number, name, "
                            "project, replying, idle or archived, and the chat that started it: 'this chat' for the "
                            "chats this chat started; archived ones are those this chat closed). models: the models the user connected, which start may give a new chat. "
                            "send: give the destination and the message. The recipient decides how to use it and can reply with send, identifying the original message with reply_to. "
@@ -71,7 +72,7 @@ registry.register(
                            "needs a compatible recipient in an identified project. "
                            "start: a new chat under this one in the "
                            "sidebar, named by its role, that starts working on the message at once; the user can open "
-                           "it, follow it and talk to it, and Crema tells this chat when it finishes, so do not wait "
+                           f"it, follow it and talk to it, and {product_name()} tells this chat when it finishes, so do not wait "
                            "for it or read it before then; do your own part and end your reply. Give each new chat the "
                            "model its piece needs (action models lists them): the one the user names; else a lighter, "
                            "cheaper one for work that follows clear steps (collecting, checking items against a stated "

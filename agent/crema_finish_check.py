@@ -12,7 +12,7 @@ one note only the model sees. The user sees one answer, never the held one and t
   goes in as a synthetic user row, and the turn continues.
 - The next response decides: tool calls drop the held answer (``note_tool_round``); exactly
   ``KEEP`` sends the held answer out as the final; any other answer is the final (``resolve``). A stop
-  while the model answers the note shows the held answer (``show_held_on_stop``).
+  while the model answers the note leaves the held answer hidden (주인님 2026-12-01).
 
 Once per user turn (state is keyed by ``_current_turn_id``). ``agent.finish_check: false`` in
 config turns it off. Not for subagents or the codex app-server runtime (its own turn loop).
@@ -145,22 +145,6 @@ def resolve(agent: Any, final_msg: dict[str, Any], final_response: Any) -> Any:
     final_msg["content"] = held_text
     _deliver(agent, held_parts)
     return held_text
-
-
-def show_held_on_stop(agent: Any, messages: list[dict[str, Any]]) -> None:
-    """The user stopped the turn while the model answered the note: the held answer is their reply. Its row
-    shows and its text streams; the partial answer to the note is dropped (주인님 2026-12-01)."""
-    check = _check(agent)
-    if check is None or check.phase != "asked":
-        return
-    held_parts, held_text = check.held_parts, check.held_text
-    check.phase, check.pending, check.held_parts, check.held_text = "done", [], [], ""
-    row = next((m for m in reversed(messages) if isinstance(m, dict) and m.get("role") == "assistant"
-                and m.get("display_kind") == "hidden" and m.get("content") == held_text), None)
-    if row is None or not held_text:
-        return
-    del row["display_kind"]
-    _deliver(agent, held_parts)
 
 
 def is_held_answer(agent: Any, text: Any) -> bool:

@@ -244,8 +244,8 @@ def test_budget_exhaustion_after_the_note_publishes_the_held_answer():
     assert tail["role"] == "assistant" and tail["content"] == ANSWER and not tail.get("display_kind")
 
 
-def test_a_stop_while_the_model_answers_the_note_shows_the_held_answer(monkeypatch):
-    """The user stops the turn after the answer was held: the held answer is the reply they get."""
+def test_a_stop_while_the_model_answers_the_note_keeps_the_held_answer_hidden(monkeypatch):
+    """The user stops the turn after the answer was held: the held answer stays off screen (주인님 2026-12-01)."""
     from agent import turn_stop_gates
     from run_agent import AIAgent
 
@@ -267,6 +267,7 @@ def test_a_stop_while_the_model_answers_the_note_shows_the_held_answer(monkeypat
         assert len(srv.main_requests()) == 2
 
     assert result["interrupted"]
-    assert "".join(d for d in deltas if d).strip() == ANSWER
+    assert not "".join(d for d in deltas if d).strip()
     rows = [m for m in result["messages"] if m.get("role") == "assistant" and m.get("content") == ANSWER]
-    assert len(rows) == 1 and not rows[0].get("display_kind")
+    assert len(rows) == 1 and rows[0].get("display_kind") == "hidden"
+    assert not any("not shown to the user" in str(m.get("content")) for m in result["messages"])

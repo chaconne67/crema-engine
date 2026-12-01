@@ -615,6 +615,26 @@ class TestPerResponseSessionWritePath:
             assert "is null" not in caplog.text
 
 
+def test_a_layout_saved_before_the_tools_record_takes_the_pinned_tools():
+    """Prompts saved before the layout recorded their tools were built with the tools the session pinned."""
+    from agent.system_prompt import PROMPT_LAYOUT_KEY, _prompt_digest
+
+    stored = "GUIDANCE\n\nREST OF THE PROMPT"
+    tool = lambda name: {"type": "function", "function": {"name": name, "parameters": {}}}
+    db = MagicMock()
+    db.get_session.return_value = {
+        "system_prompt": stored,
+        "tool_names": json.dumps({"version": "old", "tools": [tool("terminal"), tool("read_file")]}),
+        "model_config": json.dumps({PROMPT_LAYOUT_KEY: {"digest": _prompt_digest(stored), "guidance": [0, 8]}}),
+    }
+    agent = _make_agent(session_db=db)
+    agent.tools = []
+    with patch("tools.mcp_tool_agent.restore_agent_tool_prefix"):
+        _restore_or_build_system_prompt(agent, None, [{"role": "user", "content": "hi"}])
+    assert agent._cached_system_prompt == stored
+    assert agent._crema_prompt_layout["tools"] == ["read_file", "terminal"]
+
+
 def test_null_stored_prompt_does_not_take_the_stale_probe_path(tmp_path):
     """A NULL system_prompt row already rebuilds. The capability probe must not gate it."""
     from agent.conversation_loop import _bot_chat_prompt_stale

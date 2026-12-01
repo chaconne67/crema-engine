@@ -695,7 +695,6 @@ class _RunLaunch:
     walked_from: Optional[str] = None  # the swept stored session the chain moved past (``bind_api_steps``)
     cwd: str = ""  # Crema: the folder this run works in ("" = the engine's TERMINAL_CWD)
     scheduled: Optional[dict] = None
-    direct_text: str = ""
     heartbeat: Optional[dict] = None
     requested_session: Optional[str] = None
 
@@ -853,7 +852,7 @@ async def _admit_run_to_authority(
                 conversation_history=launch.conversation_history, active_run_id=run_id,
                 run_owner_scope=self._run_owners[run_id],
                 turn_author=launch.turn_author,
-                crema_scheduled=launch.scheduled is not None, krema_direct_text=launch.direct_text,
+                crema_scheduled=launch.scheduled is not None,
                 history_from_session=session_history_delivery,
                 session_history_delivery='1' if session_history_delivery else '',
                 bind_declared_conversation=_declared_selected, walked_from=launch.walked_from, cwd=launch.cwd,
@@ -1046,11 +1045,6 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")}),
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
-        direct_text=(body["krema_direct_text"] if isinstance(body.get("krema_direct_text"), str)
-                     and not client_keyed and schedule is None and not heartbeat
-                     and any(body["krema_direct_text"] in part for part in (
-                         [user_message] if isinstance(user_message, str) else
-                         [p["text"] for p in user_message if isinstance(p, dict) and isinstance(p.get("text"), str)])) else ""),
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its
@@ -1504,7 +1498,6 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
                     interim_assistant_callback=_interim_cb,
                     reasoning_callback=lambda text: _reasoning_cb(text, provider=getattr(agent, "provider", None)),
                     status_callback=_status_cb, **run.agent_kwargs)
-            agent._krema_child_consent = {"text": run.direct_text}
             self._active_run_agents[run_id] = agent
             approval_notify = _make_approval_notify(self, run, _api_server=_api_server)
             if run.scheduled is None:

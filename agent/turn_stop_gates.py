@@ -3,7 +3,10 @@
 When the model stops with a text answer, four gates may instead append the answer as an
 interim row plus a user-role nudge and continue the turn: late language-server verdicts on this
 turn's edits (a durable row, see ``_late_lsp_verdicts``), verify-on-stop (#65919),
-the ``pre_verify`` plugin hook after code edits, and the kanban worker terminal-tool guard.
+the ``pre_verify`` plugin hook after code edits, and the kanban worker terminal-tool guard. A fifth,
+the Krema finish check (``agent.crema_finish_check``), runs last and does not show the answer: it
+holds it hidden and asks the model once whether work it can do now remains; the next answer
+decides (``KEEP`` publishes the held one).
 Each keeps the candidate answer as a budget-exhaustion fallback
 (``pending_verification_response``) and clears ``final_response`` so the finalizer can tell
 this gate from error exits (#61631). Nothing here imports ``agent.conversation_loop`` at
@@ -17,6 +20,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from agent import crema_finish_check
 from agent.message_metadata import append_message
 
 logger = logging.getLogger("agent.conversation_loop")
@@ -136,7 +140,7 @@ def apply_stop_gates(
     conversation_history: Any, pending_verification_response: Any,
     pending_verification_response_previewed: Any,
 ) -> StopGateVerdict:
-    """Run verify-on-stop → pre_verify hook → kanban stop guard, in that order. Nudges
+    """Run verify-on-stop → pre_verify hook → kanban stop guard → finish check, in that order. Nudges
     are user-role rows appended only after the assistant answer row, so role alternation
     holds. Hook lookups are imported lazily from their origin modules (tests patch them
     there)."""
@@ -157,6 +161,9 @@ def apply_stop_gates(
                 final_response or ""
             ),
         )
+
+    # The answer to a finish-check note: KEEP publishes the held answer, anything else replaces it.
+    final_response = crema_finish_check.resolve(agent, final_msg, final_response)
 
     _lsp_note = _late_lsp_verdicts(agent)
     if _lsp_note:
@@ -216,6 +223,9 @@ def apply_stop_gates(
             "(kanban_complete/kanban_request_review/kanban_block) — nudging to finish"
         )
         return verdict
+
+    if crema_finish_check.hold_answer(agent, final_msg, final_response, messages):
+        return _continue(crema_finish_check.FINISH_CHECK_NOTE, "_verification_stop_synthetic")
     return StopGateVerdict(
         continue_turn=False, final_response=final_response,
         pending_verification_response=pending_verification_response,

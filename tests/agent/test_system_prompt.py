@@ -89,6 +89,46 @@ def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authorit
         api_execution.reset(execution)
 
 
+def test_reused_prompt_guidance_follows_the_tools_this_request_sends():
+    """One conversation sends tools, then none (no_tools), then none on a signed schedule, then tools again.
+    The saved prompt is reused every turn; each request's guidance must match the tools it sends."""
+    from agent.prompt_builder import crema_method_guidance
+    from agent.system_prompt import effective_system_prompt, prompt_layout_patch, restore_prompt_layout
+    from gateway.session_api_turn import api_execution
+
+    tools = ["terminal", "read_file", "clarify", "memory"]
+    tool_words = ("look it up with your tools", "backed by tool output", "You MUST use your tools")
+
+    def turn(names):
+        return _make_agent(platform="api_server", model="gpt-fixture", valid_tool_names=names,
+                           _tool_use_enforcement=True)
+
+    def wire(built, saved, names, scheduled=False):
+        agent = turn(names)
+        restore_prompt_layout(agent, prompt_layout_patch(built, saved))
+        token = api_execution.set({"crema_scheduled": scheduled})
+        try:
+            return effective_system_prompt(agent, saved)
+        finally:
+            api_execution.reset(token)
+
+    built = turn(tools)
+    saved = build_system_prompt(built)
+    assert all(word in saved for word in tool_words)
+    no_tools = wire(built, saved, [])
+    assert not any(word in no_tools for word in tool_words)
+    assert crema_method_guidance([]) in no_tools
+    signed = wire(built, saved, [], scheduled=True)
+    assert signed.startswith("# Scheduled run\n")
+    assert not any(word in signed for word in tool_words)
+    assert wire(built, saved, list(reversed(tools))) == saved  # same tools: the saved bytes, untouched
+
+    built_bare = turn([])
+    saved_bare = build_system_prompt(built_bare)
+    assert wire(built_bare, saved_bare, []) == saved_bare
+    assert all(word in wire(built_bare, saved_bare, tools) for word in tool_words)
+
+
 def test_cron_without_a_workdir_keeps_service_and_personal_instructions(monkeypatch, tmp_path):
     home = tmp_path / "profile"
     project = tmp_path / "project"

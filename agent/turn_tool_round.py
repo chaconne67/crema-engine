@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import logging
 from typing import Any, Dict, Optional, Tuple
 
+from agent.crema_finish_check import note_tool_round
 from agent.message_metadata import append_message
 from agent.message_sanitization import normalize_provider_tool_call_ids
 from session_rules.turns import coalesce_tool_call_id
@@ -155,6 +156,8 @@ def run_tool_round(
 
     # A UI must never observe an assistant/tool-call row that is only an in-memory
     # projection: emit interim commentary after the DB append.
+    # Krema finish check: this response is not the turn's answer; arm the check on the first tool round.
+    note_tool_round(agent)
     if not duplicate_previous_interim:
         agent._emit_interim_assistant_message(assistant_msg)
 

@@ -1874,7 +1874,6 @@ async def test_ordinary_krema_run_confirms_durable_peer_steer(adapter, tmp_path,
         run = (await response.json())["run_id"]
         try:
             await asyncio.wait_for(running.wait(), 2)
-            assert started[0].direct_text == text
             for _ in range(2):
                 response = await client.post(f"/v1/runs/{run}/steer", json={
                     "input": "동료 메시지", "delivery_key": key, "peer": True,

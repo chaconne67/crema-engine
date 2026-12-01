@@ -17,6 +17,7 @@ from agent.delegation_context import is_dispatcher_owned_worker_context
 from agent.interrupt_control import interrupted_during_api_call_reason
 from agent.turn_failure_copy import exit_reason_failure, stamp_failure
 from agent.context_compressor import _DB_PERSISTED_MARKER
+from agent.crema_finish_check import is_held_answer, show_held_on_stop
 from session_rules.turns import flatten_message_text
 from agent.message_metadata import append_message, stamp_message_timestamp
 from agent.message_sanitization import _sanitize_surrogates
@@ -288,13 +289,14 @@ def _close_transcript_tail(agent, messages, final_response, interrupted, _recove
 def _store_rewrite_on_tail(agent, messages, raw, final) -> None:
     """A recovery exit whose text is already the unflushed tail row (the iteration-budget summary, a
     stop gate's answer kept as the budget fallback) stores the rewrite the user gets, not the model
-    text (#44239). A held turn's hidden answer becomes the published reply; the model already saw
-    it, so ``api_content`` keeps its bytes on the wire."""
+    text (#44239). A held turn's hidden answer, or the answer the Krema finish check held, becomes
+    the published reply; the model already saw it, so ``api_content`` keeps its bytes on the wire."""
     tail = messages[-1] if messages else None
     if not (isinstance(tail, dict) and tail.get("role") == "assistant" and tail.get("content") == raw
             and not tail.get(_DB_PERSISTED_MARKER)):
         return
-    if tail.get("display_kind") == "hidden" and getattr(agent, "_hold_stream", False) is True:
+    if tail.get("display_kind") == "hidden" and (
+            getattr(agent, "_hold_stream", False) is True or is_held_answer(agent, raw)):
         del tail["display_kind"]
         if final != raw:
             tail.setdefault("api_content", raw)
@@ -747,6 +749,8 @@ def finalize_turn(
     # raise in any of them can't drop text the user already saw (#95514, #8049).
     def _persist_step():
         nonlocal final_response
+        if interrupted:
+            show_held_on_stop(agent, messages)  # a stop while the model answered the Krema finish-check note
         _drop_transcript_scaffolding(agent, messages)
         final_response, _recovered_from_stream = _recover_final_from_stream(
             agent, final_response, interrupted, failed

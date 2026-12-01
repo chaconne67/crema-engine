@@ -84,10 +84,10 @@ class TestNestedInjection:
         ])
         text = store.format_for_injection()
         assert text is not None
-        lines = text.split("\n")
-        assert lines[1].startswith("- [>] wp1.")
-        assert lines[2].startswith("  - [ ] t1.")
-        assert lines[3].startswith("  - [ ] t2.")
+        lines = text.split("\n")[2:]  # header and origin note first
+        assert lines[0].startswith("- [>] wp1.")
+        assert lines[1].startswith("  - [ ] t1.")
+        assert lines[2].startswith("  - [ ] t2.")
 
     def test_completed_parent_kept_when_child_active(self):
         store = TodoStore()

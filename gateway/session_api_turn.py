@@ -56,7 +56,8 @@ def check_api_turn(authority, ref, payload):
     if 'api_turn_v1' in payload:
         data = payload['api_turn_v1']
         # 'browser_control' is accepted and ignored: admissions persisted while the removed
-        # browser-extension control existed may carry it and must still recover.
+        # browser-extension control existed may carry it and must still recover. 'krema_direct_text' likewise
+        # (old web compatibility, not read): admissions from before the child approval card may carry it.
         if (set(data) - {'history', 'settings', 'turn_author', 'media', 'run_owner_scope', 'browser_control',
                          'relay_metadata', 'resume_unanswered', 'heartbeat', 'crema_scheduled', 'krema_direct_text'}
                 or not isinstance(data.get('krema_direct_text', ''), str)
@@ -198,8 +199,6 @@ def admit_api_steps(adapter, **kwargs):
         payload['api_turn_v1']['resume_unanswered'] = True
     if kwargs.get('heartbeat'):
         payload['api_turn_v1']['heartbeat'] = kwargs['heartbeat']
-    if kwargs.get('krema_direct_text'):
-        payload['api_turn_v1']['krema_direct_text'] = kwargs['krema_direct_text']
     if kwargs.get('crema_scheduled') is True:
         payload['api_turn_v1']['crema_scheduled'] = True
     if kwargs.get('relay_metadata'):
@@ -439,7 +438,6 @@ def prepare_api_execution(authority, ref, payload):
     return {'adapter': adapter, 'settings': settings, 'history': data['history'] if data else None,
             'content': content, 'turn_author': data.get('turn_author') if data else None,
             'relay_metadata': data.get('relay_metadata') if data else None,
-            'child_consent': {'text': data.get('krema_direct_text', '') if data else ''},
             'crema_scheduled': bool(data and data.get('crema_scheduled')),
             'resume_unanswered': bool(data and data.get('resume_unanswered'))}
 
@@ -473,9 +471,6 @@ def wire_api_observers(agent, owner, want_interim):
     itself. Each event is fenced to the exact running claim, so a settled worker's late callback is inert;
     the turn's own status/commentary sinks keep running after the observers."""
     authority, session_id, generation = owner
-
-    turn = api_execution.get()
-    agent._krema_child_consent = turn.get('child_consent') if turn else None
 
     def publish(key, *args, **kwargs):
         with authority.sessions[session_id].event_stream.lock:

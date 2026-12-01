@@ -97,10 +97,15 @@ def _prompt_range(agent: Any, prompt: str, section: str) -> Optional[tuple[int, 
     return None
 
 
-def restore_prompt_layout(agent: Any, model_config: Any) -> None:
+def restore_prompt_layout(agent: Any, model_config: Any, pinned_tools: Optional[list] = None) -> None:
+    """Restore the saved prompt's layout. A layout saved before it recorded the guidance's tools takes
+    the session's pinned tools: the prompt and the pin were saved together."""
     from persistence.conversation.sessions import parse_model_config
 
-    agent._crema_prompt_layout = parse_model_config(model_config).get(PROMPT_LAYOUT_KEY)
+    layout = parse_model_config(model_config).get(PROMPT_LAYOUT_KEY)
+    if isinstance(layout, dict) and "tools" not in layout and pinned_tools is not None:
+        layout = {**layout, "tools": sorted(pinned_tools)}
+    agent._crema_prompt_layout = layout
 
 
 def prompt_layout_patch(agent: Any, prompt: str) -> dict:
@@ -120,14 +125,24 @@ def save_prompt_snapshot(agent: Any, store: Any, prompt: str) -> None:
     target.update_system_prompt(agent.session_id, prompt)
 
 
-def _scheduled_prompt(agent: Any, saved: str) -> str:
-    if not _scheduled_api_turn():
-        return saved
+def _request_prompt(agent: Any, saved: str) -> str:
+    """Fit the saved prompt's renderer guidance to this request: the tools it sends and a signed schedule.
+    A conversation reuses one saved prompt while a request may drop its tools (no_tools); guidance written
+    for other tools is rendered again for this request's tools. Same tools keep the saved bytes."""
+    scheduled = _scheduled_api_turn()
     bounds = _prompt_range(agent, saved, "guidance")
     if bounds is not None:
         start, end = bounds
-        guidance = _without_interactive_guidance(saved[start:end])
+        guidance = saved[start:end]
+        built_with = agent._crema_prompt_layout.get("tools")
+        if start < end and isinstance(built_with, list) and set(built_with) != set(agent.valid_tool_names or ()):
+            guidance = _render_work_guidance(agent)
+        if not scheduled:
+            return f"{saved[:start]}{guidance}{saved[end:]}"
+        guidance = _without_interactive_guidance(guidance)
         return f"{_SCHEDULED_GUIDANCE}\n\n{saved[:start]}{guidance}{saved[end:]}"
+    if not scheduled:
+        return saved
     # Legacy snapshots do not identify who wrote each passage. Keep all their bytes.
     return (
         f"{_SCHEDULED_GUIDANCE}\n"
@@ -138,7 +153,7 @@ def _scheduled_prompt(agent: Any, saved: str) -> str:
 
 def effective_system_prompt(agent: Any, saved: str) -> str:
     """Add run-specific guidance to one provider request without changing the saved prompt."""
-    saved = _scheduled_prompt(agent, saved)
+    saved = _request_prompt(agent, saved)
     if not model_names_visible():
         saved = _omit_model_names(saved)
         saved += "\n\nKeep the underlying model and provider names private when answering questions about this service."
@@ -155,7 +170,7 @@ def gemini_service_policy(agent: Any) -> dict:
     if bounds is None or bounds[0] == bounds[1]:
         return {}
     start, end = bounds
-    shift = len(_scheduled_prompt(agent, saved)) - len(saved)
+    shift = len(_request_prompt(agent, saved)) - len(saved)
     return {"start": start + shift, "end": end + shift, "section": saved[start:end]}
 
 
@@ -1052,6 +1067,7 @@ def build_system_prompt_parts(
     if layout is not None:
         start = len(_join_tier(stable_parts)) + 2
         layout["guidance"] = [start, start + len(guidance)]
+        layout["tools"] = sorted(agent.valid_tool_names or ())
     stable_parts.append(guidance)
     skills_prompt = _skills_prompt(agent)
     if model_names_visible():

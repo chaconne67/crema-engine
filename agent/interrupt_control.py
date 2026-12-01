@@ -340,9 +340,6 @@ class InterruptControlMixin:
             if _crema_work_ticket(ticket) and getattr(self, "_crema_work_closed", False) is True:
                 return False
             _set_steer_parts(self, _steer_parts(self) + [(ticket, cleaned)])
-            consent = vars(self).get("_krema_child_consent")
-            if isinstance(consent, dict) and ticket is None and not isinstance(cleaned, PeerSteerText):
-                consent.update(text=cleaned, grants=[])
         if not _crema_work_ticket(ticket) and not isinstance(cleaned, PeerSteerText):
             self._turn_user_intervened = True
         return True

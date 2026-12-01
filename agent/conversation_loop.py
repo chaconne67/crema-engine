@@ -766,16 +766,31 @@ def _persist_system_prompt(agent, failure_message: str, *, persist_tools: bool =
         logger.warning(failure_message, agent.session_id, exc)
 
 
+def _session_tool_pin(session_row):
+    """The session's persisted tools[] pin, or None."""
+    saved_tools = session_row.get("tool_names") if session_row else None
+    try:
+        return json.loads(saved_tools) if saved_tools else None
+    except ValueError:
+        return None  # a pin hash whose row an older build's cleanup swept resolves to itself
+
+
+def _pinned_tool_names(session_row):
+    """Tool names in the session's pin (full definitions or a legacy name list), or None."""
+    from tools.mcp_tool_agent import _def_name
+    pin = _session_tool_pin(session_row)
+    items = pin.get("tools") if isinstance(pin, dict) else pin
+    if not isinstance(items, list):
+        return None
+    return [item if isinstance(item, str) else _def_name(item) for item in items if isinstance(item, (str, dict))]
+
+
 def _restore_pinned_tools(agent, session_row) -> list:
     """Pin ``agent.tools`` to the session's persisted array (tools freeze); returns the names
     this surface built BEFORE the pin merged a previous surface's tools back in."""
     from tools.mcp_tool_agent import agent_tool_names, persist_agent_tool_names, restore_agent_tool_prefix
     built_for_this_surface = agent_tool_names(agent)
-    saved_tools = session_row.get("tool_names") if session_row else None
-    try:
-        pin = json.loads(saved_tools) if saved_tools else None
-    except ValueError:
-        pin = None  # a pin hash whose row an older build's cleanup swept resolves to itself
+    pin = _session_tool_pin(session_row)
     try:
         if pin:
             restore_agent_tool_prefix(agent, pin)
@@ -897,7 +912,9 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
         # previous turn so the Anthropic cache prefix matches.
         agent._cached_system_prompt = stored_prompt
         from agent.system_prompt import restore_prompt_layout
-        restore_prompt_layout(agent, session_row.get("model_config"))
+        # The layout records the tools the saved guidance was written for, so a request sending other
+        # tools (no_tools) gets matching guidance at send time without touching the saved bytes.
+        restore_prompt_layout(agent, session_row.get("model_config"), _pinned_tool_names(session_row))
         # The reused bytes may describe the surface this conversation STARTED on; correct that
         # at the tail of the request instead of rebuilding the prompt in front of it (#104414).
         announced_switch = stage_surface_switch_note(agent, stored_prompt, conversation_history)

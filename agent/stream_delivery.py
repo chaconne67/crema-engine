@@ -8,6 +8,7 @@ import re
 import threading
 from typing import Any, Dict, List
 
+from agent import crema_finish_check
 from agent.memory_context import fence_recalled_context
 from session_rules.turns import sanitize_context, flatten_message_text
 from agent.history_commentary import COMMENTARY_WITHHELD, commentary_items, visible_commentary
@@ -119,7 +120,7 @@ class StreamDeliveryMixin:
         def deliver(tail: str) -> None:
             # Recorded only once shown (as ``_fire_stream_delta``): a held tail must not become an
             # interrupted turn's untransformed partial final.
-            if tail and self._deliver_to_stream_callbacks(tail):
+            if tail and not crema_finish_check.hold_delta(self, tail) and self._deliver_to_stream_callbacks(tail):
                 self._record_streamed_assistant_text(tail)
 
         # Flush any benign partial-tag tail held by the think scrubber first (#17924): an innocent '<' at
@@ -136,6 +137,8 @@ class StreamDeliveryMixin:
             deliver(ctx_scrubber.feed(think_tail) if think_tail and ctx_scrubber is not None else think_tail)
         if ctx_scrubber is not None:
             deliver(ctx_scrubber.flush())
+        # A new request: text the finish check buffered and did not hold as the turn's answer shows now.
+        crema_finish_check.release_pending(self)
         self._current_streamed_assistant_text = ""
 
     @property
@@ -251,6 +254,9 @@ class StreamDeliveryMixin:
         different final summary."""
         if not isinstance(assistant_msg, dict):
             return
+        # Not the answer the finish check holds: its buffered deltas go out first, so
+        # ``already_streamed`` below reads as it would without the check.
+        crema_finish_check.release_pending(self)
         commentary_parts = self._extract_codex_interim_visible_parts(assistant_msg)
         # Dedup within this message and against earlier deliveries, first occurrence wins.
         pending: dict[str, str] = {}
@@ -387,11 +393,14 @@ class StreamDeliveryMixin:
             text = scrubber.feed(text) if scrubber is not None else sanitize_context(text)
             # Only strip leading newlines on the first delta — mid-stream "\n" is legitimate markdown.
             # Check the parts list, not the joined property (joining per token copies the whole reply).
-            if not prepended_break and not getattr(self, "_streamed_assistant_text_parts", None):
+            if (not prepended_break and not getattr(self, "_streamed_assistant_text_parts", None)
+                    and not crema_finish_check.has_pending(self)):
                 text = text.lstrip("\n")
         if not text:
             return
-        delivered = self._deliver_to_stream_callbacks(text)
+        # The Krema finish check buffers text after a tool round until it knows the response is not
+        # the answer it holds (agent.crema_finish_check).
+        delivered = not crema_finish_check.hold_delta(self, text) and self._deliver_to_stream_callbacks(text)
         self._enqueue_stream_hook("on_stream_delta", delta=text, kind="text")
         if delivered:
             self._record_streamed_assistant_text(text)

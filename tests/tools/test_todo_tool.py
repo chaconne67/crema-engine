@@ -65,6 +65,9 @@ class TestFormatForInjection:
             {"id": "3", "content": "Working", "status": "in_progress"},
         ])
         text = store.format_for_injection()
+        # Krema audit 07: the list joins the last user message, so it says the engine restored it.
+        from tools.todo_tool import TODO_INJECTION_HEADER, TODO_INJECTION_ORIGIN
+        assert text.startswith(TODO_INJECTION_HEADER + "\n" + TODO_INJECTION_ORIGIN + "\n")
         # Completed items are filtered out of injection
         assert "[x]" not in text
         assert "Do thing" not in text

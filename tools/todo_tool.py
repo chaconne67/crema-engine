@@ -19,6 +19,8 @@ _TRUNCATION_MARKER = "… [truncated]"
 # Persisted as ordinary message content; ContextCompressor keys on this stable header to
 # tell the synthetic post-compaction row from a real user message.
 TODO_INJECTION_HEADER = "[Your active task list was preserved across context compression]"
+# Rides right after the header (stripped with it): the list joins the last user message, so it must not read as the user's words.
+TODO_INJECTION_ORIGIN = "(The engine restored this list; the user did not write it. Only unfinished items are shown.)"
 _STATUS_MARKERS = {"completed": "[x]", "in_progress": "[>]", "pending": "[ ]", "cancelled": "[~]"}
 _ACTIVE_STATUSES = {"pending", "in_progress"}
 
@@ -124,11 +126,11 @@ class TodoStore:
                 out.extend(kid_lines)
             return keep
 
-        lines = [TODO_INJECTION_HEADER]
+        lines = [TODO_INJECTION_HEADER, TODO_INJECTION_ORIGIN]
         for item in self._items:
             if not item.get("parent"):
                 render(item, 0, lines)
-        return "\n".join(lines) if len(lines) > 1 else None
+        return "\n".join(lines) if len(lines) > 2 else None
 
     @staticmethod
     def _cap_content(content: str) -> str:

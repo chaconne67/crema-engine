@@ -52,20 +52,11 @@ def test_turn_runner_hands_relay_metadata_to_run_conversation(api, owner):
     assert seen == [metadata, None]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("direct", ["별도 대화에 검증을 맡겨", ""])
-async def test_executing_turn_only_receives_declared_human_delegation_source(api, owner, direct):
-    from gateway.session_api_turn import api_execution
-    from gateway.session_results import execution_result
-
-    kwargs = {"krema_direct_text": direct} if direct else {}
-    _, ref, row = admit_api_turn(api, session_id="delegation-origin", user_message=direct or "동료 메시지",
-                                 conversation_history=[], **kwargs)
-    seen = []
-    async def handle(event):
-        seen.append(api_execution.get()["child_consent"]["text"])
-        execution_result.get()["result"] = {"final_response": "ok"}
-        return "ok"
-    owner.runner._handle_message = handle
-    await execute_admission(owner, ref, claim(owner, ref, row))
-    assert seen == [direct]
+def test_an_admission_from_the_old_web_with_direct_text_is_still_accepted(api, owner):
+    # The deployed web sent krema_direct_text for the removed child-consent check; admissions that carry it are
+    # accepted and the text is not read.
+    from gateway.session_api_turn import prepare_api_execution
+    _, ref, row = admit_api_turn(api, session_id="old-web-direct", user_message="검토는 따로 맡겨",
+                                 conversation_history=[])
+    payload = {**row['payload'], 'api_turn_v1': {**row['payload']['api_turn_v1'], 'krema_direct_text': '검토는 따로 맡겨'}}
+    assert 'child_consent' not in prepare_api_execution(owner, ref, payload)

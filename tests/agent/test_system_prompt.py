@@ -39,16 +39,58 @@ def _make_agent(**overrides):
     return SimpleNamespace(**base)
 
 
-def test_crema_method_follows_a_user_written_persona():
-    from agent.prompt_builder import crema_method_guidance
+def test_the_principles_lead_and_the_persona_follows_the_service_instructions():
+    """다이어트 3단계 (주인님 2026-12-01): the top principles open the prompt; the persona, which decides only how
+    the agent speaks, sits in the context tier after the service instructions."""
+    from agent.prompt_builder import crema_method_guidance, crema_persona
     agent = _make_agent(load_soul_identity=True, skip_context_files=True)
     with (
         patch("agent.prompt_builder.load_soul_md", return_value="You are Luna. Speak warmly."),
         patch("agent.prompt_builder.build_environment_hints", return_value=""),
     ):
-        stable = build_system_prompt_parts(agent)["stable"]
-    assert stable.startswith("You are Luna. Speak warmly.\n\n" + crema_method_guidance([]))
-    assert all(name not in stable for name in ("clarify", "read_file", "ego-browser"))
+        parts = build_system_prompt_parts(agent)
+    assert parts["stable"].startswith(crema_method_guidance([]))
+    assert "Luna" not in parts["stable"]
+    assert crema_persona("You are Luna. Speak warmly.") in parts["context"]
+    assert all(name not in parts["stable"] for name in ("clarify", "read_file", "ego-browser"))
+
+
+def test_two_personas_share_one_stable_prefix():
+    """With the persona out of the stable tier, every account of a theme shares the cacheable prefix."""
+    stables = []
+    for soul in ("You are Luna.", "You are Sol."):
+        agent = _make_agent(load_soul_identity=True, skip_context_files=True, valid_tool_names=["read_file"])
+        with (
+            patch("agent.prompt_builder.load_soul_md", return_value=soul),
+            patch("agent.prompt_builder.build_environment_hints", return_value=""),
+        ):
+            stables.append(build_system_prompt_parts(agent)["stable"])
+    assert stables[0] == stables[1]
+
+
+def test_the_product_guide_comes_first_and_says_where_to_look(monkeypatch, tmp_path):
+    import crema_startup
+    from agent.prompt_builder import crema_method_guidance
+
+    guide = {"product": "PRODUCT_LINE", "user": "USER_LINE", "work": "WORK_LINE", "meet": "MEET_LINE"}
+    assembled = tmp_path / "engine-input.json"
+    assembled.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
+    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
+    monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": guide}})
+    names = ["skill_view", "knowledge_search", "tool_search"]
+
+    def stable():
+        with patch("agent.prompt_builder.load_soul_md", return_value=""), \
+                patch("agent.prompt_builder.build_environment_hints", return_value=""):
+            return build_system_prompt_parts(_make_agent(valid_tool_names=names, skip_context_files=True))["stable"]
+
+    text = stable()
+    assert text.startswith("# About ")
+    head = text[:text.index(crema_method_guidance(names))]
+    assert all(line in head for line in guide.values())
+    assert "krema-guide" in head and "tool search tool" in head and "knowledge notebook" in head
+    monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
+    assert stable().startswith("# Principles")
 
 
 @pytest.mark.parametrize("authority", [True, False])
@@ -73,6 +115,8 @@ def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authorit
         assert user_copy in wire and wire.count("Large work: ask before you start") == 1
         assert "Do all the work the request and its approval cover" in wire
         assert "use the information provided or ask the user" not in wire
+        assert "or ask the person" not in wire and "asking whether to go ahead" not in wire
+        assert "Nobody can answer during a scheduled run" in wire
         legacy = effective_system_prompt(_make_agent(platform="api_server"), saved)
         assert legacy.endswith(saved)
         assert "ahead of any interactive planning" in legacy
@@ -207,25 +251,23 @@ def test_staff_omits_the_renderer_model_names_and_keeps_the_route(monkeypatch):
 def test_crema_method_says_how_to_take_a_message_sent_while_working():
     """Crema sends what the user writes during a reply into it (/steer); the method says when to do it now
     and when after the current work (Crema plan Crema-작업중-끼어들기-계획-2026-10-09.md)."""
-    from agent.prompt_builder import CREMA_METHOD_GUIDANCE, STEER_MARKER_OPEN
-    assert "out-of-band user message" in CREMA_METHOD_GUIDANCE
+    from agent.prompt_builder import CREMA_PRINCIPLES, STEER_MARKER_OPEN
     assert "OUT-OF-BAND USER MESSAGE" in STEER_MARKER_OPEN
-    assert "first finish and report the current work, then do it" in CREMA_METHOD_GUIDANCE
+    assert "Take a message they send while you work into the work at once" in CREMA_PRINCIPLES
+    assert "unless it says to do it after the current work" in CREMA_PRINCIPLES
 
 
-def test_crema_method_sends_signed_in_sites_to_the_browser_toggle():
+def test_browser_details_live_in_the_browser_skill_not_the_principles():
+    """다이어트 3단계: the principles name no product menu or browser; the ego-browser skill says where the toggle is
+    and that the person's usual browser opens only when they ask for it."""
     from agent.prompt_builder import crema_method_guidance
 
-    browser_guidance = crema_method_guidance(["skill_view", "web_extract"])
-    assert "ego-browser skill if it is available" in browser_guidance
-    assert "web_extract" in browser_guidance
-    assert "부가 기능 연동 → 웹 브라우저 조작" in browser_guidance
-    assert "웹 브라우저 조작 is off or not installed" not in browser_guidance
-    terminal_guidance = crema_method_guidance(["terminal"])
-    assert "ego-browser" not in terminal_guidance
-    assert "own browser only on an explicit request" in terminal_guidance
-    assert "부가 기능 연동 → 웹 브라우저 조작" in terminal_guidance
-    assert "웹 브라우저 조작" not in crema_method_guidance([])
+    for names in ([], ["skill_view", "web_extract"], ["terminal"]):
+        guidance = crema_method_guidance(names)
+        assert "ego-browser" not in guidance and "웹 브라우저 조작" not in guidance
+    skill = (Path(__file__).resolve().parents[2] / "skills/ego-browser/SKILL.md").read_text(encoding="utf-8")
+    assert "부가 기능 연동 → 웹 브라우저 조작" in skill
+    assert "사용자가 그 브라우저를 쓰라고 할 때만 엽니다" in skill
 
 
 def _captured_context_cwd(agent):
@@ -303,10 +345,13 @@ def test_kanban_guidance_fallback_requires_owned_worker_task(monkeypatch, task_i
     {"memory", "skill_view", "skills_list", "skill_manage"},
 ])
 def test_memory_guidance_respects_available_writes(stores, names, monkeypatch, tmp_path):
+    """Jabis' assistant prompt keeps the memory guidance; Krema's has it in the memory tool's description
+    (다이어트 3단계)."""
     monkeypatch.chdir(tmp_path)
-    agent = _make_agent(valid_tool_names=names, skip_context_files=True,
-                        _memory_enabled=stores[0], _user_profile_enabled=stores[1])
-    prompt = build_system_prompt(agent)
+    flags = dict(valid_tool_names=names, skip_context_files=True, _memory_enabled=stores[0],
+                 _user_profile_enabled=stores[1])
+    assert "Memory is the narrow exception" not in build_system_prompt(_make_agent(**flags))
+    prompt = build_system_prompt(_make_agent(_prompt_mode="assistant", **flags))
     enabled = "memory" in names and any(stores)
     assert ("Memory is the narrow exception" in prompt) == enabled
     assert ("(skill_manage)" in prompt) == (enabled and "skill_manage" in names)
@@ -667,8 +712,12 @@ def test_build_system_prompt_records_stable_prefix():
     ):
         prompt = build_system_prompt(agent)
 
+    from agent.prompt_builder import crema_persona
+    from agent.system_prompt import DEFAULT_AGENT_IDENTITY
+
     assert prompt.startswith(agent._cached_system_prompt_static)
-    assert prompt[len(agent._cached_system_prompt_static):].startswith("\n\ncontext")
+    assert prompt[len(agent._cached_system_prompt_static):].startswith(
+        "\n\n" + crema_persona(DEFAULT_AGENT_IDENTITY) + "\n\ncontext")
 
 
 def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
@@ -696,10 +745,10 @@ def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
         "unless the user explicitly directs you to."
     )
     expected = "\n\n".join((
-        "IDENTITY",
         "METHOD",
         "STEER",
         "CODING_STABLE",
+        system_prompt._pb.crema_persona("IDENTITY"),
         "SYSTEM_MESSAGE",
         "CONTEXT_FILES",
         "WORKSPACE",
@@ -726,7 +775,7 @@ def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
         prompt = build_system_prompt(agent, system_message="SYSTEM_MESSAGE")
 
     assert prompt == expected
-    assert agent._cached_system_prompt_static == "\n\n".join(expected.split("\n\n")[:4])
+    assert agent._cached_system_prompt_static == "\n\n".join(expected.split("\n\n")[:3])
 
 
 @pytest.mark.skipif(

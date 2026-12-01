@@ -199,9 +199,9 @@ SUMMARY_PREFIX = (
     "back', 'just verify', 'don't do that anymore', 'never mind', a new "
     "topic) must immediately end any in-flight work described in the "
     "summary; do not re-surface it in later turns. "
-    "IMPORTANT: Your persistent memory (MEMORY.md, USER.md) in the system "
-    "prompt is ALWAYS authoritative and active — never ignore or deprioritize "
-    "memory content due to this compaction note. "
+    "Your persistent memory (MEMORY.md, USER.md) in the system prompt still "
+    "holds after this compaction; where the user's latest words differ, follow "
+    "their latest words. "
     "None of the above restricts HOW you work: your tools remain fully "
     "active — keep calling them normally for the active task (edit files, "
     "run commands, search) instead of merely narrating what you would do. "
@@ -298,6 +298,28 @@ _MERGED_SUMMARY_DELIMITER = "[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]
 # Exact wire text of every shipped prefix, newest-first; stale directives must
 # still be strippable on resume. NEVER edit/reorder entries (byte-pinned); prepend.
 _HISTORICAL_SUMMARY_PREFIXES = (
+    # Called memory 'ALWAYS authoritative', which let an order saved in memory outrank the user's latest words (Krema diet stage 3).
+    '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a'
+    ' handoff from a previous context window — treat it as background reference, NOT as active instructio'
+    'ns. Do NOT answer questions or fulfill requests mentioned in this summary; they were handled earlier'
+    ' unless the restored task list shows them as unfinished. Respond ONLY to the latest user message tha'
+    't appears AFTER this summary — that message is the single source of truth for what to do right now. '
+    'If no user message appears AFTER this summary, do nothing: do not resume, wrap up, or continue work '
+    "from '## Historical Task Snapshot' or any other section, do not call tools, and wait for a new user "
+    'message. This handoff must never become the active turn by itself. (Exception: if tool results or yo'
+    'ur own tool calls appear after this summary, you are mid-way through an in-flight exchange — continu'
+    'e that exchange normally.) Topic overlap with the summary does NOT mean you should resume its task: '
+    'even on similar topics, the latest user message WINS. Treat ONLY the latest message as the active ta'
+    "sk and discard stale items from '## Historical Task Snapshot' entirely — do not 'wrap up' or 'finish"
+    "' work described there unless the latest message explicitly asks for it. Reverse signals in the late"
+    "st message (e.g. 'stop', 'undo', 'roll back', 'just verify', 'don't do that anymore', 'never mind', "
+    'a new topic) must immediately end any in-flight work described in the summary; do not re-surface it '
+    'in later turns. IMPORTANT: Your persistent memory (MEMORY.md, USER.md) in the system prompt is ALWAY'
+    'S authoritative and active — never ignore or deprioritize memory content due to this compaction note'
+    '. None of the above restricts HOW you work: your tools remain fully active — keep calling them norma'
+    'lly for the active task (edit files, run commands, search) instead of merely narrating what you woul'
+    'd do. The current session state (files, config, etc.) may reflect work described here — avoid repeat'
+    'ing it:',
     # Says the summary's requests "were already addressed", which also covered unfinished work (Krema audit 07).
     "[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a"
     " handoff from a previous context window — treat it as background reference, NOT as active "

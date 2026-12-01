@@ -39,7 +39,7 @@ def _home(base_url, *, enabled=True):
     return home
 
 
-def _run(script, *, enabled=True):
+def _run(script, *, enabled=True, statuses=None):
     from run_agent import AIAgent
 
     with FakeLLMServer(script) as srv:
@@ -50,6 +50,8 @@ def _run(script, *, enabled=True):
         interims: list = []
         agent.stream_delta_callback = deltas.append
         agent.interim_assistant_callback = lambda text, **_: interims.append(text)
+        if statuses is not None:
+            agent.status_callback = lambda kind, text=None: statuses.append((kind, text))
         result = agent.run_conversation("change the port to 8080")
         requests = srv.main_requests()
     return result, "".join(d for d in deltas if d), interims, requests
@@ -70,6 +72,19 @@ def test_keep_shows_the_held_answer_once():
     assert rows[0]["content"] == ANSWER and rows[0]["display_kind"] == "hidden"
     assert rows[1]["content"] == ANSWER and rows[1]["api_content"] == "KEEP" and not rows[1].get("display_kind")
     assert all(m.get("content") != FINISH_CHECK_NOTE for m in result["messages"])
+
+
+def test_the_screen_is_told_once_while_the_answer_is_held():
+    """'마무리 확인 중' on the work line: nothing streams until the check resolves (주인님 2026-12-01)."""
+    from agent.crema_finish_check import FINISHING_STATUS
+
+    statuses: list = []
+    _run([ToolCall("todo_list", {}), Text(ANSWER), Text("KEEP")], statuses=statuses)
+    assert [s for s in statuses if s[0] == FINISHING_STATUS] == [(FINISHING_STATUS, "")]
+
+    statuses.clear()
+    _run([Text(DONE)], statuses=statuses)
+    assert all(kind != FINISHING_STATUS for kind, _ in statuses)
 
 
 def test_more_work_drops_the_held_answer():

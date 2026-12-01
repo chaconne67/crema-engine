@@ -21,7 +21,7 @@ def test_assistant_mode_keeps_soul_and_drops_crema_scaffolding():
     lean, full = _prompt(_prompt_mode="assistant"), _prompt()
     assert lean.startswith(_SOUL)
     assert "Conversation started:" in lean
-    for crema_only in ("# How you work", "# Runtime environment", "Active profile", "# Parallel tool calls",
+    for crema_only in ("# Principles", "# Persona", "# Runtime environment", "Active profile", "# Tool calls",
                        "Mid-turn user steering"):
         assert crema_only in full
         assert crema_only not in lean
@@ -44,7 +44,7 @@ def test_assistant_reads_service_own_and_project_instructions_once(tmp_path):
     assert prompt.count("OWN_SENTINEL") == 1
     assert prompt.count("PROJECT_SENTINEL") == 1
     assert prompt.index("SERVICE_SENTINEL") < prompt.index("OWN_SENTINEL") < prompt.index("PROJECT_SENTINEL")
-    assert "# How you work" not in prompt and "# Runtime environment" not in prompt
+    assert "# Principles" not in prompt and "# Runtime environment" not in prompt
 
 
 def test_common_instructions_are_profile_scoped_and_use_existing_truncation(tmp_path):

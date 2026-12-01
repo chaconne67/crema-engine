@@ -844,10 +844,13 @@ class TestBuildSystemPrompt:
 
 
     def test_memory_guidance_when_memory_tool_loaded(self, agent_with_memory_tool):
+        """Krema: how to use memory is in the memory tool's description, not the prompt (다이어트 3단계)."""
         agent_with_memory_tool._memory_enabled = True
         prompt = agent_with_memory_tool._build_system_prompt()
         from agent.prompt_builder import build_memory_guidance
-        assert build_memory_guidance(True, True, skill_manage_available=False) in prompt
+        from tools.memory_tool import MEMORY_SCHEMA
+        assert build_memory_guidance(True, True, skill_manage_available=False) not in prompt
+        assert "FACTS, NOT ORDERS" in MEMORY_SCHEMA["description"]
 
     def test_no_memory_guidance_when_both_builtin_stores_disabled(
         self, agent_with_memory_tool
@@ -883,7 +886,7 @@ class TestBuildSystemPrompt:
         prompt = agent_with_memory_tool._build_system_prompt()
         assert MEMORY_GUIDANCE not in prompt
         from agent.prompt_builder import build_memory_guidance
-        assert build_memory_guidance(False, True, skill_manage_available=False) in prompt
+        assert build_memory_guidance(False, True, skill_manage_available=False) not in prompt  # 다이어트 3단계
 
 
     def test_datetime_is_date_only_not_minute_precision(self, agent):
@@ -1067,9 +1070,10 @@ class TestExecutionGuidanceConfig:
 
 
 class TestCremaMethodGuidance:
-    """Crema's working method (agent/prompt_builder.py CREMA_METHOD_GUIDANCE): in every prompt, right
-    after the identity, for every model, with or without tools. No config key turns it off; it took
-    over the former ``agent.task_completion_guidance`` block."""
+    """Krema's top principles (agent/prompt_builder.py CREMA_PRINCIPLES): in every prompt, first (after the
+    product guide, which needs an assembled input), for every model, with or without tools; the persona
+    follows in the context tier. No config key turns it off; it took over the former
+    ``agent.task_completion_guidance`` block."""
 
     def _make_agent(self, model="anthropic/claude-opus-4.8", tools=("terminal", "web_search"), **agent_cfg):
         with (
@@ -1091,14 +1095,15 @@ class TestCremaMethodGuidance:
             a.client = MagicMock()
             return a
 
-    def test_every_model_gets_it_once_right_after_the_identity(self):
-        from agent.prompt_builder import crema_method_guidance, DEFAULT_AGENT_IDENTITY
+    def test_every_model_gets_it_once_before_the_persona(self):
+        from agent.prompt_builder import crema_method_guidance, crema_persona, DEFAULT_AGENT_IDENTITY
         for model in ("anthropic/claude-opus-4.8", "openai/gpt-4.1", "google/gemini-3-pro-preview"):
             agent = self._make_agent(model=model)
             method = crema_method_guidance(agent.valid_tool_names)
             prompt = agent._build_system_prompt()
-            assert prompt.startswith(DEFAULT_AGENT_IDENTITY + "\n\n" + method), model
+            assert prompt.startswith(method), model
             assert prompt.count(method) == 1, model
+            assert prompt.index(crema_persona(DEFAULT_AGENT_IDENTITY)) > len(method), model
 
     def test_config_cannot_turn_it_off(self):
         from agent.prompt_builder import crema_method_guidance
@@ -1108,7 +1113,8 @@ class TestCremaMethodGuidance:
     def test_without_tools_too(self):
         from agent.prompt_builder import crema_method_guidance, DEFAULT_AGENT_IDENTITY
         prompt = self._make_agent(tools=())._build_system_prompt()
-        assert prompt.startswith(DEFAULT_AGENT_IDENTITY + "\n\n" + crema_method_guidance([]))
+        assert prompt.startswith(crema_method_guidance([]))
+        assert DEFAULT_AGENT_IDENTITY in prompt
 
 
 class TestEnvironmentProbeIntegration:

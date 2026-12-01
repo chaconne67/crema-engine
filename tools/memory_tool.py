@@ -392,6 +392,8 @@ MEMORY_SCHEMA = {
         "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
         "notes (environment, conventions, tool quirks, lessons).\n\n"
         "LANGUAGE: write entries in the language the user writes in.\n\n"
+        "FACTS, NOT ORDERS: 'User prefers concise responses', not 'Always respond concisely': an order in memory "
+        "is re-read in later sessions as a standing instruction and can override what the user asks now.\n\n"
         "SKIP: trivial/obvious info, easily re-discovered facts, raw data dumps, task progress, "
         "completed-work logs, temporary TODO state (use session_search for those). Reusable "
         "procedures belong in a skill, not memory."

@@ -59,6 +59,9 @@ def _without_interactive_guidance(guidance: str) -> str:
     if start >= 0:
         end = guidance.index("Changing things (files, code", start)
         guidance = guidance[:start].rstrip() + "\n\n" + guidance[end:]
+    for interactive, scheduled in _pb.CREMA_SCHEDULED_FORMS.items():
+        guidance = guidance.replace(interactive, scheduled)
+    # The rest is the form of saved prompts written before the top principles (2026-12-01).
     return (
         guidance.replace("look it up with your tools, or ask the user when only they know it.",
                          "look it up with your available tools.")
@@ -818,13 +821,26 @@ def _identity_parts(agent: Any, ctx_len: Optional[int]) -> tuple[list[str], bool
     return ([_soul_content], True) if _soul_content else ([DEFAULT_AGENT_IDENTITY], False)
 
 
+def _crema_tool_guidance(agent: Any) -> Optional[str]:
+    """The tool-aware lines a Krema prompt keeps. How to use memory, the knowledge notebook and skills is in
+    those tools' descriptions and the skills line (다이어트 계획 3단계); Jabis' assistant prompt keeps
+    _tool_guidance_block until its own stage."""
+    names = agent.valid_tool_names
+    _kanban_guidance = getattr(agent, "_kanban_worker_guidance", None)
+    if _kanban_guidance is None and "kanban_show" in names and owned_kanban_task():
+        _kanban_guidance = KANBAN_GUIDANCE
+    lines = [SESSION_SEARCH_GUIDANCE if "session_search" in names else None, _kanban_guidance]
+    return " ".join(g for g in lines if g) or None
+
+
 def _guidance_parts(agent: Any) -> list[str]:
-    """Crema's working method (always), then tool-aware and model-gated guidance blocks, each gated by
-    its config.yaml key."""
-    parts: list[str] = [_pb.crema_method_guidance(agent.valid_tool_names)]
+    """The product composition guide and the top principles (always), then tool-aware and model-gated
+    guidance blocks, each gated by its config.yaml key."""
+    parts: list[str] = [_pb.crema_product_guide(agent.valid_tool_names),
+                        _pb.crema_method_guidance(agent.valid_tool_names)]
     if agent.valid_tool_names and getattr(agent, "_parallel_tool_call_guidance", True):
         parts.append(PARALLEL_TOOL_CALL_GUIDANCE)
-    parts.append(_tool_guidance_block(agent))  # None/empty entries are dropped by _join_tier
+    parts.append(_crema_tool_guidance(agent))  # None/empty entries are dropped by _join_tier
     if not agent.valid_tool_names:
         return parts
     # Steering only lands inside tool results, so only reachable with tools; a one-shot has nobody to steer it.
@@ -1061,12 +1077,14 @@ def build_system_prompt_parts(
             layout["service"] = [start, start + (len(service) + 2 if service else 0)]
         return parts
     # ── Stable tier ────────────────────────────────────────────────
-    stable_parts, _soul_loaded = _identity_parts(agent, _ctx_len)
-    # Crema: no "You run on Hermes Agent" help pointer — the identity comes from SOUL.md alone.
+    # Crema: the product composition guide and the top principles lead (주인님 2026-12-01); the persona follows
+    # the service instructions and speaks for how the agent talks only. With no persona of its own in the
+    # stable tier, the prefix is the same for every account of a theme.
+    (soul,), _soul_loaded = _identity_parts(agent, _ctx_len)
+    stable_parts: list[str] = []
     guidance = _render_work_guidance(agent)
     if layout is not None:
-        start = len(_join_tier(stable_parts)) + 2
-        layout["guidance"] = [start, start + len(guidance)]
+        layout["guidance"] = [0, len(guidance)]
         layout["tools"] = sorted(agent.valid_tool_names or ())
     stable_parts.append(guidance)
     skills_prompt = _skills_prompt(agent)
@@ -1082,7 +1100,7 @@ def build_system_prompt_parts(
     stable_parts.extend(coding_prefix_parts)
     post_workspace_parts = _post_workspace_parts(agent)
     # ── Context tier (project/worktree-dependent, may change between sessions) ──
-    context_parts: list[str] = [service]
+    context_parts: list[str] = [service, _pb.crema_persona(soul)]
     # ephemeral_system_prompt is injected at API-call time only, never cached.
     if system_message is not None:
         context_parts.append(system_message)

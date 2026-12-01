@@ -550,7 +550,8 @@ class TestStartRun:
     @pytest.mark.asyncio
     async def test_events_stream_forwards_thinking_and_compaction(self, adapter):
         """The model's thinking reaches /v1/runs clients whole once its step ends (``reasoning.step``), and automatic
-        compaction's start and end as ``status.update`` {kind}; other statuses stay in the engine."""
+        compaction's start and end and the finish check's hold as ``status.update`` {kind}; other statuses stay in
+        the engine."""
         import json
         from agent.conversation_compression import COMPACTION_DONE_STATUS, COMPACTION_STATUS
 
@@ -564,6 +565,7 @@ class TestStartRun:
             def run_conversation(**_kw):
                 status("lifecycle", COMPACTION_STATUS)
                 status("compacted", COMPACTION_DONE_STATUS)
+                status("finishing", "")
                 status("warn", "Something degraded.")
                 reasoning("로그를 먼저 ")
                 reasoning("봅니다.")
@@ -583,7 +585,7 @@ class TestStartRun:
         assert [(e["step"], e["text"], e["provider"]) for e in events if e["event"] == "reasoning.step"] == [
             (1, "로그를 먼저 봅니다.", "gemini-agy")
         ]
-        assert [e["kind"] for e in events if e["event"] == "status.update"] == ["compacting", "compacted"]
+        assert [e["kind"] for e in events if e["event"] == "status.update"] == ["compacting", "compacted", "finishing"]
         assert next(e for e in events if e["event"] == "run.completed")["output"] == "Done."
 
     @pytest.mark.asyncio

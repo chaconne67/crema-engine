@@ -198,7 +198,13 @@ COMPUTER_USE_SCHEMA: dict[str, Any] = {
         "action='capture' (mode='som' gives numbered element overlays), then click by `element` "
         "index; re-capture after state-changing actions (or pass capture_after=true). Image "
         "captures include a shareable `screenshot_path`; deliver it via the platform's MEDIA "
-        "syntax when the user asks to see it — not for captures used only for control."
+        "syntax when the user asks to see it — not for captures used only for control. "
+        "While you control the screen the user cannot use their PC, so finish finding information, "
+        "writing the text to enter and deciding the order before you start, and stop controlling the "
+        "screen as soon as the operation is done. If an unexpected screen appears, capture again and "
+        "continue to fit it; if it confirms something hard to undo (sending, deleting, paying) or the "
+        "user seems to be using the PC, stop and ask them. When a step needs the user (sign-in, "
+        "verification), tell them that step and capture again once they say it is done."
     ),
     "parameters": {"type": "object", "properties": _PROPERTIES, "required": ["action"]},
 }

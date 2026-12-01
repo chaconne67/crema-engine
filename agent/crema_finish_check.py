@@ -9,7 +9,8 @@ one note only the model sees. The user sees one answer, never the held one and t
   response's text deltas are buffered instead of streamed (``hold_delta``); a response that calls
   tools shows its text as usual (``release_pending`` before its interim delivery).
 - The first answer without tool calls is held (``hold_answer``): its row is typed hidden, the note
-  goes in as a synthetic user row, and the turn continues.
+  goes in as a synthetic user row, the screen is told (status ``finishing``, '마무리 확인 중'), and the
+  turn continues.
 - The next response decides: tool calls drop the held answer (``note_tool_round``); exactly
   ``KEEP`` sends the held answer out as the final; any other answer is the final (``resolve``). A stop
   while the model answers the note leaves the held answer hidden (주인님 2026-12-01).
@@ -39,6 +40,7 @@ FINISH_CHECK_NOTE = (
     "KEEP and nothing else."
 )
 KEEP = "KEEP"
+FINISHING_STATUS = "finishing"
 
 
 @dataclass
@@ -125,7 +127,20 @@ def hold_answer(agent: Any, final_msg: dict[str, Any], final_response: Any, mess
     final_msg["display_kind"] = "hidden"
     append_message(messages, final_msg)
     logger.debug("finish check: answer held, note sent")
+    _show_finishing(agent)
     return True
+
+
+def _show_finishing(agent: Any) -> None:
+    """Tell a watching screen the answer is being checked (status.update kind ``finishing``, shown as
+    '마무리 확인 중'): until the check resolves nothing streams, which looks like a stalled turn (주인님
+    2026-12-01). No text, so status surfaces that print lines (gateway/run.py) skip it."""
+    callback = getattr(agent, "status_callback", None)
+    if callable(callback):
+        try:
+            callback(FINISHING_STATUS, "")
+        except Exception:
+            logger.debug("finish check: status callback failed", exc_info=True)
 
 
 def resolve(agent: Any, final_msg: dict[str, Any], final_response: Any) -> Any:

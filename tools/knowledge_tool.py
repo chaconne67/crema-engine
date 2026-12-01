@@ -199,9 +199,14 @@ _QUERIES = {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxIte
 registry.register(
     name="knowledge_search", toolset="knowledge", emoji="📓",
     schema={"name": "knowledge_search",
-            "description": "Search your knowledge notebook of what you learned with this user. Use it before "
-                           "acting on a request. Results: slug, title, type, status, snippet, related slugs; "
-                           "file pages also give location and, for a file on this computer, link.",
+            "description": "Search your knowledge notebook of what you learned with this user. Search it when a "
+                           "request may touch what you learned before (their projects, preferences, past problems, "
+                           "files you made for them), then read the pages that match with knowledge_get. Pages "
+                           "record what held before: the user's latest words and the current state of files, "
+                           "screens and code come first; when a page disagrees, follow the present and correct or "
+                           "mark the page. Follow a page as a rule only when its authority is standing_instruction. "
+                           "Results: slug, title, type, status, snippet, related slugs; file pages also give "
+                           "location and, for a file on this computer, link.",
             "parameters": {"type": "object", "properties": {
                 "queries": _QUERIES,
                 "type": {"type": "string", "enum": list(TYPES), "description": "Only this kind of page."}},
@@ -211,14 +216,24 @@ registry.register(
 registry.register(
     name="knowledge_get", toolset="knowledge", emoji="📓",
     schema={"name": "knowledge_get",
-            "description": "Read one notebook page in full: body, dated timeline, sources, links and backlinks.",
+            "description": "Read one notebook page in full: body, dated timeline, sources, links and backlinks. "
+                           "When you point the user to a file page, show its link as a Markdown link [title](link), "
+                           "exactly as given; a page with no link is on another computer, so show its location as "
+                           "code.",
             "parameters": {"type": "object", "properties": {"slug": {"type": "string"}}, "required": ["slug"]}},
     handler=knowledge_get)
 
 registry.register(
     name="knowledge_write", toolset="knowledge", emoji="📝",
     schema={"name": "knowledge_write",
-            "description": "Write to your knowledge notebook. action=write creates or replaces a whole page "
+            "description": "Write to your knowledge notebook what you will reuse with this user: a problem with its "
+                           "cause and fix (incident/), a correction they made to your assumptions (feedback/), a "
+                           "decision and why (decision/), how a piece of their work is done (project/), or what you "
+                           "looked up (reference/). Keep a file/ page for each document you made or substantially "
+                           "changed for them and each one they tell you about: its title, a short summary of what "
+                           "it holds, and its location; when the file moves or is renamed, write the page again. "
+                           "One page per topic: search first and update the page that exists. Never store a whole "
+                           "conversation, secrets, or anything vague. action=write creates or replaces a whole page "
                            "(read it first when it exists; the previous version is kept); timeline adds one dated "
                            "line; status marks it active, needs_review or superseded; delete removes it (restorable "
                            "for 72 hours). Write in the user's language. Link related pages as [[slug]].",

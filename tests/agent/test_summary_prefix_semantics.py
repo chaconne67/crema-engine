@@ -76,7 +76,42 @@ def test_prefix_does_not_call_unfinished_work_addressed():
     assert "unless the restored task list shows them as unfinished" in SUMMARY_PREFIX
 
 
+def test_prefix_does_not_rank_memory_over_the_latest_words():
+    """Krema diet stage 3: memory still holds after compaction, but the user's latest words come first."""
+    from agent.context_compressor import SUMMARY_PREFIX as compressor_prefix
+    from session_rules.turns import SUMMARY_PREFIX
+
+    assert compressor_prefix == SUMMARY_PREFIX
+    assert "ALWAYS authoritative" not in SUMMARY_PREFIX
+    assert "where the user's latest words differ, follow their latest words" in SUMMARY_PREFIX
+
+
 _FROZEN_PREFIX_GENERATIONS = (
+    # Krema diet stage 3: called memory "ALWAYS authoritative", so an order saved in memory outranked the user's
+    # latest words.
+    (
+        '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a'
+        ' handoff from a previous context window — treat it as background reference, NOT as active instructio'
+        'ns. Do NOT answer questions or fulfill requests mentioned in this summary; they were handled earlier'
+        ' unless the restored task list shows them as unfinished. Respond ONLY to the latest user message tha'
+        't appears AFTER this summary — that message is the single source of truth for what to do right now. '
+        'If no user message appears AFTER this summary, do nothing: do not resume, wrap up, or continue work '
+        "from '## Historical Task Snapshot' or any other section, do not call tools, and wait for a new user "
+        'message. This handoff must never become the active turn by itself. (Exception: if tool results or yo'
+        'ur own tool calls appear after this summary, you are mid-way through an in-flight exchange — continu'
+        'e that exchange normally.) Topic overlap with the summary does NOT mean you should resume its task: '
+        'even on similar topics, the latest user message WINS. Treat ONLY the latest message as the active ta'
+        "sk and discard stale items from '## Historical Task Snapshot' entirely — do not 'wrap up' or 'finish"
+        "' work described there unless the latest message explicitly asks for it. Reverse signals in the late"
+        "st message (e.g. 'stop', 'undo', 'roll back', 'just verify', 'don't do that anymore', 'never mind', "
+        'a new topic) must immediately end any in-flight work described in the summary; do not re-surface it '
+        'in later turns. IMPORTANT: Your persistent memory (MEMORY.md, USER.md) in the system prompt is ALWAY'
+        'S authoritative and active — never ignore or deprioritize memory content due to this compaction note'
+        '. None of the above restricts HOW you work: your tools remain fully active — keep calling them norma'
+        'lly for the active task (edit files, run commands, search) instead of merely narrating what you woul'
+        'd do. The current session state (files, config, etc.) may reflect work described here — avoid repeat'
+        'ing it:'
+    ),
     # Krema audit 07: "they were already addressed" also covered unfinished work.
     (
         "[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a"

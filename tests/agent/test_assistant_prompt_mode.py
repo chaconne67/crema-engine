@@ -21,7 +21,7 @@ def test_assistant_mode_keeps_soul_and_drops_crema_scaffolding():
     lean, full = _prompt(_prompt_mode="assistant"), _prompt()
     assert lean.startswith(_SOUL)
     assert "Conversation started:" in lean
-    for crema_only in ("# Principles", "# Persona", "# Runtime environment", "Active profile", "# Tool calls",
+    for crema_only in ("# Principles", "# Persona", "# Runtime environment", "Active profile",
                        "Mid-turn user steering"):
         assert crema_only in full
         assert crema_only not in lean

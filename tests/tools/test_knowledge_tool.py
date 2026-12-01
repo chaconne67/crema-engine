@@ -1,5 +1,5 @@
 """Crema knowledge tools: handlers, reranking and think through the auxiliary model, and the
-always-on guidance."""
+guidance in their descriptions."""
 import json
 from types import SimpleNamespace
 
@@ -106,12 +106,14 @@ def test_think_answers_from_pages(monkeypatch, store):
     assert out["pages"] == ["incident/세금계산서-오류"] and "incident/세금계산서-오류" in seen["user"]
 
 
-def test_guidance_is_in_the_system_prompt_when_the_tools_are_loaded():
+def test_the_tool_descriptions_carry_the_notebook_guidance():
+    """The notebook's instructions live in its tool descriptions only (다이어트 묶음 2026-12-02)."""
     from agent.system_prompt import _tool_guidance_block
-    agent = SimpleNamespace(valid_tool_names={"knowledge_search", "knowledge_get", "knowledge_write"})
-    block = _tool_guidance_block(agent)
-    assert block and "knowledge_search" in block and "language the user writes in" in block
-    assert _tool_guidance_block(SimpleNamespace(valid_tool_names={"read_file"})) is None
+    from tools.registry import registry
+    assert _tool_guidance_block(SimpleNamespace(valid_tool_names={"knowledge_search", "knowledge_get",
+                                                                   "knowledge_write"})) is None
+    assert "knowledge_get" in registry.get_schema("knowledge_search")["description"]
+    assert "user's language" in registry.get_schema("knowledge_write")["description"]
 
 
 def test_memory_is_written_in_the_users_language():
@@ -154,5 +156,7 @@ def test_write_keeps_where_a_file_is(store):
     assert "error" in kt.knowledge_write({"action": "write", "slug": "file/빈", "title": "t", "body": "b"}, session_id="s")
 
 
-def test_guidance_says_when_to_keep_a_file_and_how_to_link_it():
-    assert "file/" in kt.KNOWLEDGE_GUIDANCE and "link" in kt.KNOWLEDGE_GUIDANCE
+def test_tool_descriptions_say_when_to_keep_a_file_and_how_to_link_it():
+    from tools.registry import registry
+    descriptions = {name: registry.get_schema(name)["description"] for name in ("knowledge_write", "knowledge_get")}
+    assert "file/" in descriptions["knowledge_write"] and "Markdown link" in descriptions["knowledge_get"]

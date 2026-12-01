@@ -2043,7 +2043,7 @@ def test_crema_defaults_preserve_quiet_review_and_api_display():
     assert DEFAULT_CONFIG["memory"]["nudge_interval"] == 0
     assert DEFAULT_CONFIG["prompt_caching"]["cache_ttl"] == "5m"
     hint = DEFAULT_CONFIG["platform_hints"]["api_server"]["replace"]
-    assert "Crema" in hint and "MEDIA:<absolute local path>" in hint
+    assert "Markdown" in hint and "MEDIA:<absolute local path>" in hint
 
 
 def test_default_config_has_no_repeated_literal_dictionary_keys():

@@ -1659,11 +1659,10 @@ DEFAULT_CONFIG = {
     "platform_hints": {
         "api_server": {
             "replace": (
-                "Crema displays this reply as Markdown. Use headings, lists and tables when they help the reader. "
-                "Bold at most one short phrase in a section for the outcome, a key number or a warning. Leave whole "
-                "sentences and list labels unbolded. Use inline code for code and local file paths. Use the download "
-                "link returned by a tool when one is available. To display a saved image, video or sound, put "
-                "MEDIA:<absolute local path> on a line of its own."
+                "The app shows this reply as Markdown: use headings, lists and tables when they help; bold at most "
+                "one short phrase per section (an outcome, a key number or a warning); inline code for code and file "
+                "paths. Use a tool's download link when it returns one. To show a saved image, video or sound, put "
+                "MEDIA:<absolute local path> on its own line."
             ),
         },
     },

@@ -8,7 +8,6 @@ platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [debugging, root-cause, errors]
-    related_skills: [making-changes]
 ---
 
 # 문제해결

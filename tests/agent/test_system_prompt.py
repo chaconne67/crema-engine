@@ -88,7 +88,7 @@ def test_the_product_guide_comes_first_and_says_where_to_look(monkeypatch, tmp_p
     assert text.startswith("# About ")
     head = text[:text.index(crema_method_guidance(names))]
     assert all(line in head for line in guide.values())
-    assert "krema-guide" in head and "tool search tool" in head and "knowledge notebook" in head
+    assert "krema-guide" in head and "tool search" not in head and "knowledge notebook" not in head
     monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
     assert stable().startswith("# Principles")
 
@@ -113,7 +113,8 @@ def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authorit
         wire = effective_system_prompt(same_session, saved)
         assert wire.startswith("# Scheduled run\n")
         assert user_copy in wire and wire.count("Large work: ask before you start") == 1
-        assert "Do all the work the request and its approval cover" in wire
+        assert "Do everything the request covers that you can do now" in wire
+        assert "ask for the decisions" not in wire
         assert "use the information provided or ask the user" not in wire
         assert "or ask the person" not in wire and "asking whether to go ahead" not in wire
         assert "Nobody can answer during a scheduled run" in wire
@@ -141,7 +142,7 @@ def test_reused_prompt_guidance_follows_the_tools_this_request_sends():
     from gateway.session_api_turn import api_execution
 
     tools = ["terminal", "read_file", "clarify", "memory"]
-    tool_words = ("look it up with your tools", "backed by tool output", "You MUST use your tools")
+    tool_words = ("Before the first tool call of each reply", "You MUST use your tools")
 
     def turn(names):
         return _make_agent(platform="api_server", model="gpt-fixture", valid_tool_names=names,
@@ -191,7 +192,7 @@ def test_cron_without_a_workdir_keeps_service_and_personal_instructions(monkeypa
     agent.skip_context_files = False
     parts = build_system_prompt_parts(agent)
     assert "Project rule." in parts["context"]
-    assert "administrator instructions over conflicting project and personal instructions" in parts["context"]
+    assert "# Service instructions" in parts["context"]
     assert "follow this project's instructions over personal instructions" in parts["context"]
 
 
@@ -253,8 +254,7 @@ def test_crema_method_says_how_to_take_a_message_sent_while_working():
     and when after the current work (Crema plan Crema-작업중-끼어들기-계획-2026-10-09.md)."""
     from agent.prompt_builder import CREMA_PRINCIPLES, STEER_MARKER_OPEN
     assert "OUT-OF-BAND USER MESSAGE" in STEER_MARKER_OPEN
-    assert "Take a message they send while you work into the work at once" in CREMA_PRINCIPLES
-    assert "unless it says to do it after the current work" in CREMA_PRINCIPLES
+    assert "Take a message they send mid-work into the work at once" in CREMA_PRINCIPLES
 
 
 def test_browser_details_live_in_the_browser_skill_not_the_principles():
@@ -1250,3 +1250,14 @@ class TestSessionReadsThroughTheStorageInterface:
             assert agent._session_db.method_calls == []
         finally:
             handle.close()
+
+
+def test_scheduled_run_rewrites_prompts_saved_before_the_diet_bundle():
+    """A chat saved with the 2026-12-01 principles reuses that prompt byte for byte; a scheduled run on it must still
+    lose the asking sentences and the mid-turn note (다이어트 묶음 2026-12-02)."""
+    from agent.system_prompt import _SAVED_SCHEDULED_FORMS, _SAVED_STEER_NOTE, _without_interactive_guidance
+    saved = "\n\n".join(["# Principles", *_SAVED_SCHEDULED_FORMS, _SAVED_STEER_NOTE, "Python toolchain: fixture"])
+    out = _without_interactive_guidance(saved)
+    assert not any(sentence in out for sentence in _SAVED_SCHEDULED_FORMS)
+    assert all(form in out for form in _SAVED_SCHEDULED_FORMS.values())
+    assert "Mid-turn user steering" not in out and out.endswith("Python toolchain: fixture")

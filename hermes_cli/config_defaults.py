@@ -147,16 +147,18 @@ DEFAULT_CONFIG = {
         # Responses-only `text.verbosity` (never chat_completions): "" = not sent, or low | medium | high.
         "text_verbosity": "",
         "daybreak": False,  # opt-in; only catalog-listed Codex models (agent/codex_service_tiers.py)
-        # System-prompt guidance telling the model to call tools instead of describing actions.
-        # "auto" = gpt/codex models; true/false = force for all models; or a list of model-name
-        # substrings (e.g. ["gpt", "codex", "gemini", "qwen"]).
-        "tool_use_enforcement": "auto",
+        # System-prompt guidance telling the model to call tools instead of describing actions
+        # (with the Google operational block for Gemini/Gemma). "auto" = gpt/codex models; true/false =
+        # force for all models; or a list of model-name substrings (e.g. ["gpt", "codex", "gemini", "qwen"]).
+        # Krema: off. The system prompt keeps only what the model cannot know and the product's own
+        # direction (Krema system prompt diet, stage 2, 2026-12-01).
+        "tool_use_enforcement": False,
         # Execution-discipline prompt block (tool persistence, tools for arithmetic/system facts,
         # read-back after external writes, count reconciliation, literal identifiers,
         # verification-gated completion). Chosen once per session by model name (byte-stable).
         # "auto" = gpt/codex/grok/deepseek/kimi/qwen/glm/minimax/mimo/mistral; true/false = force;
-        # or a list of model-name substrings.
-        "execution_guidance": "auto",
+        # or a list of model-name substrings. Krema: off, like tool_use_enforcement.
+        "execution_guidance": False,
         # When the model narrates an action ("I'll go check the logs...") but emits no tool call,
         # inject a "continue now, execute the tools" nudge and loop (max 2 nudges/turn). Corrective
         # sibling of tool_use_enforcement. "auto" = codex_responses api_mode only; true = all

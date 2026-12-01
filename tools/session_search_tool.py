@@ -939,7 +939,11 @@ SESSION_SEARCH_SCHEMA = {
                     "Optional. Read sessions from another Hermes profile's database "
                     "(read-only). Use when resolving an `@session:<profile>/<id>` link: "
                     "pass the profile segment here with session_id as the id segment. "
-                    "Omit to use the current profile."
+                    "Omit to use the current profile. Where one server hosts several accounts, "
+                    "each other profile is another person's account: do not pass it, since those "
+                    "sessions are not yours to read and the server refuses them. If the person "
+                    "gives such a link, tell them you cannot open another account's chat and ask "
+                    "them to paste the part they need."
                 ),
             },
         },

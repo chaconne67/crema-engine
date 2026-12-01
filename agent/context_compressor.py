@@ -4999,7 +4999,9 @@ Write only the summary body. Do not include any preamble or prefix."""
             logger.warning(message, n_skipped)
         return True
 
-    _COMPRESSION_NOTE = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
+    _COMPRESSION_NOTE = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) is not compacted; where it differs from the user's latest words or the current state, those win.]"
+    # Crema: the wording before 2026-12-02; system prompts saved with it must not get a second note.
+    _OLD_COMPRESSION_NOTE = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
 
     def _assemble_head(self, messages: list[dict[str, Any]], compress_start: int) -> list[dict[str, Any]]:
         """Protected head with the compaction note on the system prompt and stale handoffs stripped."""
@@ -5010,7 +5012,8 @@ Write only the summary body. Do not include any preamble or prefix."""
             msg = _fresh_compaction_message_copy(messages[i])
             if i == 0 and msg.get("role") == "system":
                 existing = msg.get("content")
-                if self._COMPRESSION_NOTE not in _content_text_for_contains(existing):
+                text = _content_text_for_contains(existing)
+                if self._COMPRESSION_NOTE not in text and self._OLD_COMPRESSION_NOTE not in text:
                     sep = "\n\n" if isinstance(existing, str) and existing else ""
                     msg["content"] = _append_text_to_content(existing, sep + self._COMPRESSION_NOTE)
             stripped = self._strip_context_summary_handoff_message(msg)

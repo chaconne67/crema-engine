@@ -458,6 +458,12 @@ def _before_pc(tool_name, args, session_id, tool_call_id):
                 _pc_pending.pop(call)
 
 
+_PC_LEASE_UNREACHABLE = (
+    "PC 작업 서버에서 이 작업의 파일 차례를 받지 못했습니다. 한 번 다시 부르고, 또 실패하면 "
+    "PC 없이 할 수 있는 일을 마친 뒤 이 단계를 하지 못했다고 알립니다."
+)
+
+
 def _reserve_pc(call, ticket, tool_name, args):
     from engine_home import profile_api
     from tools.crema_schedule_tool import scheduled_pc_unavailable
@@ -481,9 +487,13 @@ def _reserve_pc(call, ticket, tool_name, args):
             if not isinstance(target["path"], str) or not target["path"]:
                 raise ValueError("invalid PC path")
             changes["path"] = target["path"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError) as error:
         scheduled_pc_unavailable("PC 연결 또는 파일 차례를 확인하지 못해 예약에서 맡지 못했습니다.")
-        return {"action": "block", "message": "연결된 PC에서 작업할 파일과 차례를 확인하지 못했습니다."}
+        # The server's refusal (no PC on, PC control off, Jabis file changes) says why and what next.
+        refusal = getattr(error, "detail", None)
+        if not isinstance(refusal, str) or not refusal:
+            refusal = _PC_LEASE_UNREACHABLE
+        return {"action": "block", "message": refusal}
 
     with _pc_condition:
         def available():

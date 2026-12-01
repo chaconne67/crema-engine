@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 import time
 from types import SimpleNamespace
 
@@ -282,6 +283,27 @@ def test_the_judge_sees_both_requests_the_uncommitted_diff_and_the_change(api, j
     assert f"{A} 요청" in body and f"{B} 요청" in body
     assert "+v2" in body and "v3" in body
     assert judge.calls[0]["task"] == "crema_turns"
+
+
+def test_a_pc_lease_refusal_reaches_the_agent_with_the_servers_reason(monkeypatch):
+    class Refused(ValueError):  # engine_home.ProfileAPIError carries the server's words in .detail
+        def __init__(self, detail):
+            super().__init__(detail)
+            self.detail = detail
+
+    answers = iter([Refused("이 PC에서 컴퓨터 조작이 꺼져 있습니다."), Refused(None), OSError("timed out")])
+
+    def profile_api(*_args, **_kwargs):
+        raise next(answers)
+
+    monkeypatch.setitem(sys.modules, "engine_home", SimpleNamespace(profile_api=profile_api))
+
+    def reserve():
+        return turns._reserve_pc(("home", A, "call"), object(), "pc_save", {"pc": "pc1", "path": "C:/a.txt"})
+
+    assert reserve() == {"action": "block", "message": "이 PC에서 컴퓨터 조작이 꺼져 있습니다."}
+    assert reserve() == {"action": "block", "message": turns._PC_LEASE_UNREACHABLE}
+    assert reserve() == {"action": "block", "message": turns._PC_LEASE_UNREACHABLE}
 
 
 def test_a_terminal_command_that_changes_a_held_file_is_told(api, judge, repo, folders):

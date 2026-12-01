@@ -31,13 +31,15 @@ logger = logging.getLogger("agent.conversation_loop")
 
 FINISH_CHECK_NOTE = (
     "[System note, not shown to the user: the reply above has not been shown yet.] Before it goes out, "
-    "compare it with the user's request. If it says work remains that you can do now with the tools and "
-    "permissions you already have (a next step you announced, a check you skipped, a file you said you "
-    "would make), do that work now instead of reporting it, then write a new reply. Keep the reply only "
-    "when the request is done, or when the next step needs something only the user can give: a decision, "
-    "information you cannot find, or approval for an action that is hard to undo or reaches outside this "
-    "workspace (pushing, sending, deleting, paying). To keep the reply above as it is, answer with exactly "
-    "KEEP and nothing else."
+    "compare it with the user's request. If it leaves work you can do now with the tools and permissions you "
+    "already have (a next step you announced, a check you skipped, a file you said you would make, a step that "
+    "failed one way but another of your tools can do), do that work now instead of reporting it, then write a "
+    "new reply. A refusal the system enforces (permission denied, a blocked tool or screen) is not such a step. "
+    "Keep the reply only when the request is done, or when what is left needs the user: a step only they can do "
+    "(such as signing in), information you cannot find, or a decision their request has not already made (a "
+    "request that names the action and its target makes it): anything hard to undo, going out to others or "
+    "changing outside systems, deleting what you did not make in this task, or a choice you cannot settle by "
+    "looking things up. To keep the reply above as it is, answer with exactly KEEP and nothing else."
 )
 KEEP = "KEEP"
 FINISHING_STATUS = "finishing"

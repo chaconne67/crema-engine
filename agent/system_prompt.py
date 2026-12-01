@@ -868,9 +868,9 @@ def _identity_parts(agent: Any, ctx_len: Optional[int]) -> tuple[list[str], bool
 
 
 def _crema_tool_guidance(agent: Any) -> Optional[str]:
-    """The tool-aware lines a Krema prompt keeps. How to use memory, the knowledge notebook and skills is in
-    those tools' descriptions and the skills line (다이어트 계획 3단계); Jabis' assistant prompt keeps
-    _tool_guidance_block until its own stage."""
+    """The tool-aware lines every Krema-family prompt keeps, Jabis' assistant prompt too (다이어트 4단계). How to
+    use memory, the knowledge notebook and skills is in those tools' descriptions and the skills line (다이어트
+    계획 3단계), so Hermes' _tool_guidance_block is not used."""
     names = agent.valid_tool_names
     _kanban_guidance = getattr(agent, "_kanban_worker_guidance", None)
     if _kanban_guidance is None and "kanban_show" in names and owned_kanban_task():
@@ -1080,21 +1080,17 @@ def _join_tier(parts: list[Optional[str]]) -> str:
 
 
 def _assistant_prompt_parts(
-    agent: Any, system_message: Optional[str], ctx_len: Optional[int], service: str
+    agent: Any, guidance: str, persona: str, soul_loaded: bool, system_message: Optional[str],
+    ctx_len: Optional[int], service: str,
 ) -> Dict[str, str]:
-    """``agent.prompt_mode: assistant`` (FC-CRM ADR 0026): only what a narrow assistant uses — SOUL.md (who it
-    is and its work rules), KREMA.md instructions, guidance for the tools actually loaded, memory (this user) and the date. None of
-    Crema's working method, coding posture, skills index, profile line or runtime environment:
-    they cost tokens and turns on every call and steer a customer-facing assistant toward developer habits.
-    Same three tiers, so everything shared across profiles stays in the cacheable prefix."""
-    stable, soul_loaded = _identity_parts(agent, ctx_len)
-    if agent.platform == "cron":
-        stable.append(_SCHEDULED_GUIDANCE)
-    elif agent.platform == "api_server":
-        stable.append(platform_hint(agent))
-    stable.append(_tool_guidance_block(agent))
-    context = [service, system_message]
-    context.extend(_context_files_part(agent, ctx_len, soul_loaded))
+    """``agent.prompt_mode: assistant`` (FC-CRM ADR 0026): the same work guidance as Crema's (product guide, top
+    principles, steering; 다이어트 4단계 2026-12-02), then only what a narrow assistant uses — the service
+    instructions, the persona (SOUL.md, how it speaks), KREMA.md, memory (this user) and the date. None of Crema's
+    coding posture, skills index, profile line or runtime environment: they cost tokens and turns on every call
+    and steer a customer-facing assistant toward developer habits. Same three tiers, so everything shared across
+    profiles stays in the cacheable prefix."""
+    stable = [guidance, platform_hint(agent) if agent.platform == "api_server" else None]
+    context = [service, persona, system_message, *_context_files_part(agent, ctx_len, soul_loaded)]
     volatile = [*_memory_parts(agent), _timestamp_line(agent)]
     return {"stable": _join_tier(stable), "context": _join_tier(context), "volatile": _join_tier(volatile)}
 
@@ -1112,25 +1108,23 @@ def build_system_prompt_parts(
     # Model context window scales the context-file caps; stable per conversation.
     _ctx_len = _context_length(agent)
     service = _service_instructions_part(agent, _ctx_len)
+    # Every product: the product composition guide and the top principles lead (주인님 2026-12-01; Jabis' assistant
+    # prompt too, 2026-12-02); the persona follows the service instructions and speaks for how the agent talks
+    # only. With no persona of its own in the stable tier, the prefix is the same for every account of a theme.
+    (soul,), _soul_loaded = _identity_parts(agent, _ctx_len)
+    guidance = _render_work_guidance(agent)
+    if layout is not None:
+        layout["guidance"] = [0, len(guidance)]
+        layout["tools"] = sorted(agent.valid_tool_names or ())
     if getattr(agent, "_prompt_mode", "crema") == "assistant":
-        if layout is not None:
-            layout["guidance"] = [0, 0]
-        parts = _assistant_prompt_parts(agent, system_message, _ctx_len, service)
+        parts = _assistant_prompt_parts(agent, guidance, _pb.crema_persona(soul), _soul_loaded, system_message,
+                                        _ctx_len, service)
         if layout is not None:
             start = len(parts["stable"])
             layout["service"] = [start, start + (len(service) + 2 if service else 0)]
         return parts
     # ── Stable tier ────────────────────────────────────────────────
-    # Crema: the product composition guide and the top principles lead (주인님 2026-12-01); the persona follows
-    # the service instructions and speaks for how the agent talks only. With no persona of its own in the
-    # stable tier, the prefix is the same for every account of a theme.
-    (soul,), _soul_loaded = _identity_parts(agent, _ctx_len)
-    stable_parts: list[str] = []
-    guidance = _render_work_guidance(agent)
-    if layout is not None:
-        layout["guidance"] = [0, len(guidance)]
-        layout["tools"] = sorted(agent.valid_tool_names or ())
-    stable_parts.append(guidance)
+    stable_parts: list[str] = [guidance]
     skills_prompt = _skills_prompt(agent)
     if model_names_visible():
         stable_parts.extend(_alibaba_identity_part(agent))

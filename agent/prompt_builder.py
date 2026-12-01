@@ -500,8 +500,8 @@ CREMA_GUIDE_FIELDS = (
 
 
 def crema_product_guide(tool_names) -> str:
-    """The guide from the assembled input's agent.guide; "" without one (Jabis' assistant prompt, a development
-    run without an assembled input)."""
+    """The guide from the assembled input's agent.guide; "" without one (a theme with no guide, a development run
+    without an assembled input)."""
     if not os.environ.get("CREMA_ENGINE_INPUT"):
         return ""
     from crema_startup import engine_input

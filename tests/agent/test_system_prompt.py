@@ -339,24 +339,15 @@ def test_kanban_guidance_fallback_requires_owned_worker_task(monkeypatch, task_i
         assert (_tool_guidance_block(agent) == KANBAN_GUIDANCE) is expected
 
 
-@pytest.mark.parametrize("stores", [(True, True), (False, True), (True, False), (False, False)])
-@pytest.mark.parametrize("names", [
-    set(), {"memory"}, {"memory", "skill_view", "skills_list"},
-    {"memory", "skill_view", "skills_list", "skill_manage"},
-])
-def test_memory_guidance_respects_available_writes(stores, names, monkeypatch, tmp_path):
-    """Jabis' assistant prompt keeps the memory guidance; Krema's has it in the memory tool's description
-    (다이어트 3단계)."""
+@pytest.mark.parametrize("mode", ["crema", "assistant"])
+def test_memory_guidance_lives_in_the_tool_descriptions(mode, monkeypatch, tmp_path):
+    """Neither Krema's prompt (다이어트 3단계) nor Jabis' assistant prompt (4단계) carries Hermes' memory and skills
+    block; the memory and skill tools' descriptions say the same."""
     monkeypatch.chdir(tmp_path)
-    flags = dict(valid_tool_names=names, skip_context_files=True, _memory_enabled=stores[0],
-                 _user_profile_enabled=stores[1])
-    assert "Memory is the narrow exception" not in build_system_prompt(_make_agent(**flags))
-    prompt = build_system_prompt(_make_agent(_prompt_mode="assistant", **flags))
-    enabled = "memory" in names and any(stores)
-    assert ("Memory is the narrow exception" in prompt) == enabled
-    assert ("(skill_manage)" in prompt) == (enabled and "skill_manage" in names)
-    if enabled and not stores[0]:
-        assert "never target='memory'" in prompt
+    prompt = build_system_prompt(_make_agent(
+        _prompt_mode=mode, valid_tool_names={"memory", "skill_view", "skills_list", "skill_manage"},
+        skip_context_files=True, _memory_enabled=True, _user_profile_enabled=True))
+    assert "Memory is the narrow exception" not in prompt and "(skill_manage)" not in prompt
 
 
 class TestContextFileCwd:

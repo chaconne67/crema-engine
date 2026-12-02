@@ -370,6 +370,21 @@ def get_external_skills_dirs() -> list[Path]:
     return result
 
 
+def product_skills_dir() -> Optional[Path]:
+    """Crema: the product's skills folder (the theme's skills as assembled) when the profile reads it in place, i.e.
+    lists it in ``skills.external_dirs``; None when the profile copies it instead (Hermes)."""
+    from tools.skills_sync import _get_bundled_dir
+    product = _get_bundled_dir().resolve()
+    return product if product in get_external_skills_dirs() else None
+
+
+def is_product_skill_path(path) -> bool:
+    """True for a skill read from the product's own folder: every account reads that copy, so nobody edits it in
+    a chat (주인님 2026-12-02)."""
+    product = product_skills_dir()
+    return product is not None and _resolve_for_skill_ownership(path).is_relative_to(product)
+
+
 def get_skill_create_dir() -> Optional[Path]:
     """Configured ``skills.create_dir`` (need not exist yet), or None when unset;
     relative to HERMES_HOME; a value equal to the local skills dir counts as unset."""

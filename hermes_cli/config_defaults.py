@@ -1655,14 +1655,15 @@ DEFAULT_CONFIG = {
     # ...). Value: {"append": text} keeps the built-in hint and appends; {"replace": text}
     # substitutes it; a bare string is shorthand for append. `replace` wins over `append` if both
     # are given.
-    # Crema's web and desktop clients both render this chat format.
+    # Crema's web and desktop clients both render this chat format. Krema puts it under its chat app section's
+    # Display heading (agent/system_prompt.py _chat_app_part, 다이어트 5단계 2026-12-02).
     "platform_hints": {
         "api_server": {
             "replace": (
-                "The app shows this reply as Markdown: use headings, lists and tables when they help; bold at most "
-                "one short phrase per section (an outcome, a key number or a warning); inline code for code and file "
-                "paths. Use a tool's download link when it returns one. To show a saved image, video or sound, put "
-                "MEDIA:<absolute local path> on its own line."
+                "- Replies show as Markdown: headings, lists and tables when useful; bold at most one short phrase per "
+                "section; inline code for code and paths.\n"
+                "- Use a tool's download link when given.\n"
+                "- Show a saved image, video or sound with MEDIA:<absolute local path> on its own line."
             ),
         },
     },

@@ -1,6 +1,6 @@
 ---
 name: krema-guide
-description: "Krema(크레마) 사용법·설정·기능·오류 질문이면 먼저 읽는 설명서"
+description: "이 제품의 사용법·설정·기능·오류 질문이면 먼저 읽는 설명서"
 metadata:
   version: 1.0.0
   author: Aishift

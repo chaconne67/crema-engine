@@ -559,6 +559,63 @@ class TestDroppedBuiltinProvenance:
         assert provenance("resurrected") == "bundled"
 
 
+class TestProductSkillsReadInPlace:
+    """Crema (주인님 2026-12-02): a profile that lists the product's skills folder in skills.external_dirs reads the
+    product's skills there; no account keeps a copy or its own version of one."""
+
+    def _bundled(self, tmp_path, texts):
+        bundled = tmp_path / "bundled_skills"
+        shutil.rmtree(bundled, ignore_errors=True)
+        for name, body in texts.items():
+            (bundled / "cat" / name).mkdir(parents=True)
+            (bundled / "cat" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n# {body}\n")
+        return bundled
+
+    def _sync(self, bundled, in_place):
+        with patch("tools.skills_sync._get_bundled_dir", return_value=bundled), \
+                patch("tools.skills_sync._get_optional_dir", return_value=bundled.parent / "optional-skills"), \
+                patch("agent.skill_utils.get_external_skills_dirs", return_value=[bundled.resolve()] if in_place else []):
+            return sync_skills(quiet=True)
+
+    def test_copies_give_way_to_the_product_and_own_skills_stay(self, tmp_path):
+        from hermes_constants import get_hermes_home
+
+        skills = get_hermes_home() / "skills"
+        names = ("kept", "edited", "dropped", "dropped-edited")
+        self._sync(self._bundled(tmp_path, {name: name for name in names}), in_place=False)  # an older copying sync
+        for name in ("edited", "dropped-edited"):
+            (skills / "cat" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n# changed by the user\n")
+        (skills / "made").mkdir()
+        (skills / "made" / "SKILL.md").write_text("---\nname: made\n---\n# the user's own\n")
+
+        bundled = self._bundled(tmp_path, {"kept": "kept, next release", "edited": "edited"})
+        result = self._sync(bundled, in_place=True)
+
+        assert result["copied"] == [] and result["updated"] == []
+        assert sorted(result["archived"]) == ["dropped", "edited"]
+        assert not (skills / "cat" / "kept").exists()  # unchanged older copy: the product holds the text
+        assert (skills / ".archive" / "edited" / "SKILL.md").read_text().endswith("# changed by the user\n")
+        assert (skills / ".archive" / "dropped" / "SKILL.md").is_file()
+        assert (skills / "cat" / "dropped-edited" / "SKILL.md").is_file()  # the user's own now
+        assert (skills / "made" / "SKILL.md").is_file()
+        assert set(_read_manifest()) == {"dropped-edited"}
+
+        again = self._sync(bundled, in_place=True)
+        assert again["copied"] == [] and again["archived"] == []
+
+    def test_a_same_named_skill_made_in_the_account_gives_way(self, tmp_path):
+        from hermes_constants import get_hermes_home
+
+        skills = get_hermes_home() / "skills"
+        (skills / "cat" / "slides").mkdir(parents=True)
+        (skills / "cat" / "slides" / "SKILL.md").write_text("---\nname: slides\n---\n# installed earlier\n")
+
+        result = self._sync(self._bundled(tmp_path, {"slides": "the product's"}), in_place=True)
+
+        assert result["archived"] == ["slides"] and not (skills / "cat" / "slides").exists()
+        assert _read_manifest() == {}
+
+
 class TestGetBundledDir:
     def test_env_var_override_with_default_fallback(self, tmp_path, monkeypatch):
         custom_dir = tmp_path / "custom_skills"
@@ -1110,6 +1167,23 @@ class TestCremaEssentialSkill:
         body = (found["krema-guide"] / "SKILL.md").read_text(encoding="utf-8")
         for name in __import__("re").findall(r"\]\(references/([^)#]+)", body):
             assert (found["krema-guide"] / "references" / name).is_file(), name
+
+    def test_repository_ships_the_slides_skill_whole(self):
+        """Crema (주인님 2026-12-02): krema-slides ships in every product, some of which carry no other design
+        skill, so it holds the design themes and the shared design rules it reads."""
+        import re
+        from agent.skill_utils import SKILL_PROMPT_DESC_LIMIT, parse_frontmatter
+
+        found = dict(_discover_bundled_skills(_get_bundled_dir()))
+        package = found["krema-slides"]
+        text = (package / "SKILL.md").read_text(encoding="utf-8")
+        assert 0 < len(parse_frontmatter(text)[0]["description"]) <= SKILL_PROMPT_DESC_LIMIT
+        assert all(p.name.isascii() for p in package.rglob("*")), "non-ASCII file name"
+        # No nested SKILL.md: the vendored copies must not register as skills of their own.
+        assert [p.parent for p in package.rglob("SKILL.md")] == [package]
+        links = re.findall(r"\]\(([^)#\s:]+)", text)
+        assert links and all((package / link).resolve().is_relative_to(package.resolve()) for link in links), links
+        assert all((package / link).exists() for link in links), [link for link in links if not (package / link).exists()]
 
 
 class TestKremaSkillNames:

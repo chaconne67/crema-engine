@@ -397,8 +397,12 @@ def _locate_for_write(name: str, action: str, not_found_suffix: str = ""):
     if not existing:
         return None, _err(_skill_not_found_error(name, not_found_suffix))
     skill_dir = existing["path"]
-    if _is_background_review() and skill_dir.name == "krema-guide":
-        return None, _err("Crema restores krema-guide at startup. Suggest the change in the review summary.")
+    from agent.skill_utils import is_product_skill_path
+    if is_product_skill_path(skill_dir):  # Crema: the product's skills (주인님 2026-12-02)
+        return None, _err(f"Skill '{name}' ships with the product: every account reads this one copy, so no chat "
+                          "changes it. Only a developer changes it, in the codebase, and accounts get the change "
+                          "with the next release. Tell the user if it is wrong; make a skill of their own under "
+                          "another name only when they ask for one.")
     guard = _background_review_delete_guard(name, skill_dir) if action == "delete" else None
     return (None, guard) if guard else (skill_dir, None)
 
@@ -849,8 +853,9 @@ def _skill_manage_description() -> str:
         "the profile's skills directory or configured skills.create_dir; must precede that skill's other "
         "ops), patch (targeted old_string/new_string fix — preferred), "
         "write_file/remove_file (supporting files), delete (sole "
-        "op only). Existing skills are modified wherever they live. "
-        f"Description: max {SKILL_PROMPT_DESC_LIMIT} chars, 'Use when <trigger>. <behavior>.', never "
+        "op only). Skills that ship with the product are read-only; the rest are modified where they live. "
+        f"Description: max {SKILL_PROMPT_DESC_LIMIT} chars, in the user's language, saying when to use the skill "
+        "(e.g. '…할 때 쓴다'); never "
         "the category name (the index shows it). Write lessons, not logs: "
         "imperative rule + why, no PR numbers/dates/incident narration, one "
         "rule per lesson, references/ named by topic (extend before adding). "

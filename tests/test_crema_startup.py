@@ -335,3 +335,22 @@ def test_product_name_is_the_assembled_services_the_familys_without_one_and_fail
         crema_startup.product_name()
     # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
     assert is_legacy_template_soul(_CREMA_SOUL_MD)
+
+
+def test_the_apps_skills_folder_is_read_in_place_and_other_folders_stay(monkeypatch, tmp_path):
+    """Crema (주인님 2026-12-02): the theme's skills are read where the app installed them, never copied."""
+    from crema_startup import read_product_skills_in_place
+    from hermes_cli.config import load_config_readonly, save_config
+
+    home, product, mine = tmp_path / "home", tmp_path / "engine" / "skills", tmp_path / "mine"
+    for folder in (home, product, mine):
+        folder.mkdir(parents=True)
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("HERMES_BUNDLED_SKILLS", str(product))
+    save_config({"skills": {"external_dirs": [str(mine)], "disabled": ["x"]}}, merge_existing=True)
+
+    read_product_skills_in_place()
+    read_product_skills_in_place()
+
+    skills = load_config_readonly()["skills"]
+    assert skills["external_dirs"] == [str(product), str(mine)] and skills["disabled"] == ["x"]

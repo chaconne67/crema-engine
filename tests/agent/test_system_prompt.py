@@ -68,11 +68,11 @@ def test_two_personas_share_one_stable_prefix():
     assert stables[0] == stables[1]
 
 
-def test_the_product_guide_comes_first_and_says_where_to_look(monkeypatch, tmp_path):
+def test_the_product_guide_comes_first(monkeypatch, tmp_path):
     import crema_startup
     from agent.prompt_builder import crema_method_guidance
 
-    guide = {"product": "PRODUCT_LINE", "user": "USER_LINE", "work": "WORK_LINE", "meet": "MEET_LINE"}
+    guide = "You are the agent of GUIDE_FIXTURE. You run on its server."
     assembled = tmp_path / "engine-input.json"
     assembled.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
@@ -85,10 +85,7 @@ def test_the_product_guide_comes_first_and_says_where_to_look(monkeypatch, tmp_p
             return build_system_prompt_parts(_make_agent(valid_tool_names=names, skip_context_files=True))["stable"]
 
     text = stable()
-    assert text.startswith("# About ")
-    head = text[:text.index(crema_method_guidance(names))]
-    assert all(line in head for line in guide.values())
-    assert "krema-guide" in head and "tool search" not in head and "knowledge notebook" not in head
+    assert text.startswith(f"# About Krema\n{guide}\n\n" + crema_method_guidance(names))
     monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
     assert stable().startswith("# Principles")
 
@@ -113,8 +110,10 @@ def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authorit
         wire = effective_system_prompt(same_session, saved)
         assert wire.startswith("# Scheduled run\n")
         assert user_copy in wire and wire.count("Large work: ask before you start") == 1
-        assert "Do everything the request covers that you can do now" in wire
-        assert "ask for the decisions" not in wire
+        assert "Do everything you can now toward it" in wire
+        assert "Ask first" not in wire and "ask for the decisions" not in wire
+        # Nobody writes during a scheduled run; how replies show still holds.
+        assert "## Messages during your work" not in wire and "# Chat app\n## Display\n" in wire
         assert "use the information provided or ask the user" not in wire
         assert "or ask the person" not in wire and "asking whether to go ahead" not in wire
         assert "Nobody can answer during a scheduled run" in wire
@@ -142,7 +141,7 @@ def test_reused_prompt_guidance_follows_the_tools_this_request_sends():
     from gateway.session_api_turn import api_execution
 
     tools = ["terminal", "read_file", "clarify", "memory"]
-    tool_words = ("Before the first tool call of each reply", "You MUST use your tools")
+    tool_words = ("Before each reply's first tool call", "You MUST use your tools", "## Messages during your work")
 
     def turn(names):
         return _make_agent(platform="api_server", model="gpt-fixture", valid_tool_names=names,
@@ -249,12 +248,38 @@ def test_staff_omits_the_renderer_model_names_and_keeps_the_route(monkeypatch):
     assert "fixture-gpt-route" not in rendered and "fixture-provider" not in rendered
 
 
-def test_crema_method_says_how_to_take_a_message_sent_while_working():
-    """Crema sends what the user writes during a reply into it (/steer); the method says when to do it now
-    and when after the current work (Crema plan Crema-작업중-끼어들기-계획-2026-10-09.md)."""
-    from agent.prompt_builder import CREMA_PRINCIPLES, STEER_MARKER_OPEN
+def test_crema_chat_app_says_how_to_take_a_message_sent_while_working():
+    """Crema sends what the user writes during a reply into it (/steer); the chat app section says what the marker
+    looks like and to act on it at once (Crema plan Crema-작업중-끼어들기-계획-2026-10-09.md, 다이어트 5단계)."""
+    from agent.prompt_builder import CREMA_CHAT_MESSAGES, STEER_MARKER_CLOSE, STEER_MARKER_OPEN
     assert "OUT-OF-BAND USER MESSAGE" in STEER_MARKER_OPEN
-    assert "Take a message they send mid-work into the work at once" in CREMA_PRINCIPLES
+    assert STEER_MARKER_OPEN in CREMA_CHAT_MESSAGES and STEER_MARKER_CLOSE in CREMA_CHAT_MESSAGES
+    assert "act on it at once" in CREMA_CHAT_MESSAGES
+
+
+def test_the_chat_app_section_replaces_the_steering_note_and_hint_on_api_server():
+    """api_server (Krema's apps): one '# Chat app' section after the tool guidance holds the steering note and the
+    display hint; the display hint is not repeated later. Other platforms keep Hermes' note and hint."""
+    from agent.prompt_builder import CREMA_CHAT_APP_HEADING, STEER_CHANNEL_NOTE
+
+    with patch("agent.prompt_builder.load_soul_md", return_value=""), \
+            patch("agent.prompt_builder.build_environment_hints", return_value=""):
+        app = build_system_prompt(_make_agent(platform="api_server", valid_tool_names=["read_file"],
+                                              skip_context_files=True))
+        bare = build_system_prompt(_make_agent(platform="api_server", valid_tool_names=[], skip_context_files=True))
+        server = build_system_prompt(_make_agent(platform="api_server", valid_tool_names=["read_file"],
+                                                 skip_context_files=True, _user_text="persona"))
+        other = build_system_prompt(_make_agent(platform="telegram", valid_tool_names=["read_file"],
+                                                skip_context_files=True))
+    assert app.count(CREMA_CHAT_APP_HEADING) == 1 and app.count("## Display") == 1
+    assert app.index("# Principles") < app.index("## Messages during your work") < app.index("## Display")
+    # A server account loads no SOUL.md, so the reply lines come with the chat app section; Krema Local keeps them
+    # in SOUL.md.
+    assert "## Replies" not in app
+    assert server.index("## Messages during your work") < server.index("## Replies") < server.index("## Display")
+    assert STEER_CHANNEL_NOTE.strip() not in app
+    assert "## Display" in bare and "## Messages during your work" not in bare
+    assert CREMA_CHAT_APP_HEADING not in other and STEER_CHANNEL_NOTE.strip() in other
 
 
 def test_browser_details_live_in_the_browser_skill_not_the_principles():
@@ -276,7 +301,7 @@ def _captured_context_cwd(agent):
 
     def fake_context_files(
         cwd=None, skip_soul=False, context_length=None,
-        allow_install_tree_fallback=False, home_override=None, include_service=True,
+        allow_install_tree_fallback=False, home_override=None, include_service=True, user_text="files",
     ):
         captured["cwd"] = cwd
         return ""

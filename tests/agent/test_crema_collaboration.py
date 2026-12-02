@@ -37,6 +37,16 @@ def _key(work):
             "attempt_id": work["attempt_id"], "message_id": work["message_id"]}
 
 
+def _stored(recipient, sent):
+    """The full work record behind the crema_chats tool's short result (stage5 2026-12-02)."""
+    from agent.crema_collaboration import _events
+    conn = turns._board()
+    try:
+        return [p["work"] for p in _events(conn, recipient) if p["work"]["message_id"] == sent["message_id"]][-1]
+    finally:
+        conn.close()
+
+
 def test_three_levels_of_delegation_report_final_status_to_original_sender(collaboration_board):
     jobs = []
     for source, peer in [(A, "b"), (B, "a"), (A, "c")]:
@@ -59,7 +69,7 @@ def test_archived_child_can_receive_new_work_only_from_its_parent(collaboration_
     turns.set_chats([{**row, "archived": row["session"] == B} for row in rows])
     args = {"action": "send", "to": "b", "message": "이전 업무에 이어서 확인해 주세요."}
     assert "error" in json.loads(crema_chats(args, session_id=C))
-    work = json.loads(crema_chats(args, session_id=A))["work"]
+    work = _stored(B, json.loads(crema_chats(args, session_id=A)))
     assert work["recipient"] == B
     assert turns.collaborate({**_key(work), "action": "claim"})["claimed"]
 
@@ -693,7 +703,7 @@ def test_plain_delivery_reply_and_replay(collaboration_board):
     def deliver(args, session, call_id):
         return json.loads(crema_chats(args, session_id=session, tool_call_id=call_id))
 
-    first = deliver(send, A, "call-1")["work"]
+    first = _stored(B, deliver(send, A, "call-1"))
     assert first["kind"] == "message"
     assert deliver(send, A, "call-1")["duplicate"]
     assert deliver({**send, "message": "different"}, A, "call-1").get("error")
@@ -702,7 +712,7 @@ def test_plain_delivery_reply_and_replay(collaboration_board):
     item, = initial[0]["items"]
     assert item["from_chat"] == "a" and first["message_id"] in item["prompt"]
     assert turns.collaborate({**_key(first), "action": "claim"})["claimed"]
-    reply = deliver({"action": "send", "to": "a", "message": "오전인가요?"}, B, "call-2")["work"]
+    reply = _stored(A, deliver({"action": "send", "to": "a", "message": "오전인가요?"}, B, "call-2"))
     assert reply["source_message_id"] == first["message_id"] and reply["request_id"] == first["request_id"]
     assert "error" in deliver({"action": "send", "to": "a", "message": "x", "reply_to": reply["message_id"]}, C, "call-3")
     # The browser disappeared after starting the model. Polling settles the original from its saved run.
@@ -805,3 +815,15 @@ def test_one_final_message_for_explicit_reply_and_completed_run(collaboration_bo
     inbox = [item["work"] for row in turns.state()["messages"] if row["session_id"] == A for item in row["items"]
              if item.get("work", {}).get("direction") == "inbound"]
     assert [item["message_id"] for item in inbox] == [first["message_id"]]
+
+
+def test_refused_work_says_what_to_do_next(collaboration_board):
+    """stage5 2026-12-02: the step the model takes when work is refused rides on the error, not the description."""
+    from agent.crema_collaboration import send_compatible
+    rows = turns._directory()
+    turns.set_chats(rows + [{"id": "d", "session": "agent-client-d", "title": "다른 프로젝트",
+                             "project_id": "project-2", "collaboration": 1}])
+    refused = send_compatible(A, "d", "확인해 주세요")
+    assert "different projects" in refused["error"] and refused["next"].startswith("Only chats in this project")
+    unauthorized = create(B, "c", "협의해 주세요")
+    assert "user-authorized" in unauthorized["error"] and "협업 상대 정하기" in unauthorized["next"]

@@ -135,3 +135,31 @@ def test_the_agent_connects_only_after_the_user_approves(engine, monkeypatch):
     answer[0] = None
     assert json.loads(crema_services.crema_services(args)) == {"connected": "higgsfield", "status": "connected", "tools": 7}
     assert asked == [("https://mcp.higgsfield.ai/mcp", "힉스필드 연결")] * 2
+
+
+def test_a_refused_connection_says_what_to_do_next(engine, monkeypatch):
+    """stage5 2026-12-02: the next step rides on the error instead of the description."""
+    monkeypatch.setattr("tools.approval_prompt.ask_once", lambda *a: None)
+    connect = {"action": "connect", "name": "higgsfield", "url": "http://mcp.higgsfield.ai/mcp"}
+    refused = json.loads(crema_services.crema_services(connect))
+    assert refused["next"] == "Ask the user for the service's public https MCP address."
+    monkeypatch.setattr(crema_services, "_asks_sign_in", lambda url: False)
+    finished(crema_services.start("higgsfield", "https://mcp.higgsfield.ai/mcp"))
+    again = json.loads(crema_services.crema_services({**connect, "url": "https://mcp.higgsfield.ai/mcp"}))
+    assert "connected already" in again["error"] and again["next"].startswith("list shows it")
+    assert json.loads(crema_services.crema_services({"action": "status", "job": "none"}))["next"]
+    gone = json.loads(crema_services.crema_services({"action": "remove", "name": "nothing"}))
+    assert gone == {"error": "No service 'nothing'.", "next": "list shows the connected ones."}
+    assert "status" in json.loads(crema_services.crema_services({"action": "other"}))["error"]
+
+
+def test_a_profile_connection_gives_the_sign_in_link_instead_of_a_browser(monkeypatch):
+    from tools.registry import registry
+    overrides = registry.get_entry("crema_services").dynamic_schema_overrides
+    local = registry.get_schema("crema_services")["description"]
+    assert "opens in their browser" in local and "authorization_url" not in local
+    monkeypatch.setattr("crema_startup.connection_policy", lambda: {"source": "local"})
+    assert overrides() == {}
+    monkeypatch.setattr("crema_startup.connection_policy", lambda: {"source": "profile"})
+    server = overrides()["description"]
+    assert "authorization_url" in server and "browser" not in server

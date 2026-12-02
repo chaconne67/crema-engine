@@ -1553,18 +1553,28 @@ class TestLockedGuard:
         assert foreground["success"] is True, foreground
 
 
-def test_background_review_cannot_patch_crema_guide(tmp_path):
+def test_product_skills_are_read_only_to_every_actor(tmp_path):
+    """Crema (주인님 2026-12-02): a skill read from the product's folder is the one copy every account reads, so no
+    chat or review changes it; a skill in the account stays editable."""
     from tools.skill_manager_guards import mark_background_review_skill_read
 
-    with _skill_dir(tmp_path):
-        _create_skill("krema-guide", VALID_SKILL_CONTENT)
-        guide = tmp_path / "krema-guide" / "SKILL.md"
-        before = guide.read_text(encoding="utf-8")
+    local, product = tmp_path / "local", tmp_path / "product"
+    local.mkdir(); product.mkdir()
+    shipped = _write_external_skill(product, "krema-guide")
+    before = (shipped / "SKILL.md").read_text()
+    with _two_roots(local, product), patch("agent.skill_utils.product_skills_dir", return_value=product.resolve()):
+        for op in (dict(action="patch", old_string="OLD_MARKER", new_string="NEW"),
+                   dict(action="write_file", file_path="references/x.md", file_content="x"),
+                   dict(action="delete")):
+            result = json.loads(skill_manage(name="krema-guide", **op))
+            assert result["success"] is False and "ships with the product" in result["error"], (op, result)
         with _background_origin():
-            mark_background_review_skill_read(guide)
-            result = json.loads(skill_manage(
-                action="patch", name="krema-guide", old_string="Do the thing.", new_string="Do the new thing."
-            ))
-        assert result["success"] is False
-        assert "krema-guide" in result["error"]
-        assert guide.read_text(encoding="utf-8") == before
+            mark_background_review_skill_read(shipped / "SKILL.md")
+            result = json.loads(skill_manage(action="patch", name="krema-guide", old_string="OLD_MARKER",
+                                             new_string="NEW"))
+        assert result["success"] is False and "ships with the product" in result["error"]
+        assert json.loads(skill_manage(action="create", name="krema-guide",
+                                       content=VALID_SKILL_CONTENT.replace("test-skill", "krema-guide")))["success"] is False
+        assert _create_skill("own-skill", VALID_SKILL_CONTENT.replace("test-skill", "own-skill"))["success"]
+        assert _patch_skill("own-skill", "# Test Skill", "# Own Skill")["success"]
+    assert (shipped / "SKILL.md").read_text() == before and not (local / "krema-guide").exists()

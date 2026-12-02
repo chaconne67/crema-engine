@@ -160,3 +160,61 @@ def test_tool_descriptions_say_when_to_keep_a_file_and_how_to_link_it():
     from tools.registry import registry
     descriptions = {name: registry.get_schema(name)["description"] for name in ("knowledge_write", "knowledge_get")}
     assert "file/" in descriptions["knowledge_write"] and "Markdown link" in descriptions["knowledge_get"]
+
+
+def test_search_results_keep_what_picks_a_page(store):
+    """stage5 2026-12-02: no sources, tags, scores or confirmation dates; authority only when it is a rule."""
+    store.write("feedback/보고서-문체", title="보고서 문체", body="보고서는 존댓말", sources=["chat:a"],
+                authority="standing_instruction")
+    store.write("reference/보고서-양식", title="보고서 양식", body="보고서 양식 주소", sources=["chat:a"],
+                authority="user_said")
+    results = json.loads(kt.knowledge_search({"queries": ["보고서"]}))["results"]
+    assert results and all(set(r) <= set(kt.SEARCH_FIELDS) for r in results)
+    by_slug = {r["slug"]: r for r in results}
+    assert by_slug["feedback/보고서-문체"]["authority"] == "standing_instruction"
+    assert "authority" not in by_slug["reference/보고서-양식"]
+    assert {"slug", "title", "type", "status", "updated", "snippet"} <= set(by_slug["reference/보고서-양식"])
+
+
+def test_get_gives_the_latest_timeline_and_sources(store):
+    store.write("project/주간-보고", title="주간 보고", body="매주 금요일", sources=[f"file-{i}" for i in range(8)])
+    for day in range(1, 13):
+        store.add_timeline("project/주간-보고", f"{day}일 보고", date=f"2026-10-{day:02d}")
+    page = json.loads(kt.knowledge_get({"slug": "project/주간-보고"}))
+    assert page["timeline_total"] == 12 and len(page["timeline"]) == 10
+    assert page["timeline"][0]["summary"] == "12일 보고"
+    assert page["sources"] == [f"file-{i}" for i in range(3, 8)]
+    assert len(store.get("project/주간-보고")["timeline"]) == 12  # the notebook keeps them all
+
+
+def test_a_missing_page_says_how_to_find_it(store):
+    assert json.loads(kt.knowledge_get({"slug": "reference/없음"}))["next"] == "Find the slug with knowledge_search."
+    out = json.loads(kt.knowledge_write({"action": "timeline", "slug": "reference/없음", "summary": "x"}))
+    assert "no page" in out["error"] and "action write makes a new page" in out["next"]
+    out = json.loads(kt.knowledge_write({"action": "write", "slug": "people/x", "title": "t", "body": "b"}))
+    assert "next" not in out
+
+
+def test_think_falls_back_to_search_when_the_model_fails(monkeypatch, store):
+    _seed(store)
+    monkeypatch.setattr(kt, "_aux_json", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no model")))
+    out = json.loads(kt.knowledge_think({"question": "세금계산서 오류 원인"}))
+    assert "no model" in out["error"] and "knowledge_search" in out["next"]
+
+
+def test_free_plan_refusal_names_the_product(monkeypatch, store):
+    _free(monkeypatch)
+    out = json.loads(kt.knowledge_write({"action": "write", "slug": "feedback/x", "title": "t", "body": "b"}))
+    assert "Krema subscription" in out["error"]
+
+
+def test_write_says_where_a_preference_goes_and_a_server_file_location(monkeypatch):
+    from tools.registry import registry
+    description = registry.get_schema("knowledge_write")["description"]
+    assert "go in memory" in description and "here as feedback/" in description
+    monkeypatch.delenv("SERVICE_DIR", raising=False)
+    assert registry.get_entry("knowledge_write").dynamic_schema_overrides() == {}
+    monkeypatch.setenv("SERVICE_DIR", "/srv/service")
+    location = registry.get_entry("knowledge_write").dynamic_schema_overrides()["parameters"]["properties"]["location"]
+    assert "document_write" in location["description"] and "pc://" in location["description"]
+    assert "this computer" in registry.get_schema("knowledge_write")["parameters"]["properties"]["location"]["description"]

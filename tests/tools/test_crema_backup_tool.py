@@ -31,3 +31,16 @@ def test_a_backup_that_cannot_run_is_a_tool_error(tmp_path, monkeypatch):
 
 def test_crema_offers_it():
     assert "crema_backup" in resolve_toolset("hermes-api-server")
+
+
+def test_the_server_schema_takes_no_folder_and_gives_a_link(monkeypatch):
+    """Krema and Jabis refuse any argument and answer with download_url (stage5 2026-12-02)."""
+    from tools.registry import registry
+    overrides = registry.get_entry("crema_backup").dynamic_schema_overrides
+    monkeypatch.delenv("SERVICE_DIR", raising=False)
+    assert overrides() == {}
+    assert "folder" in registry.get_schema("crema_backup")["parameters"]["properties"]
+    monkeypatch.setenv("SERVICE_DIR", "/srv/service")
+    server = overrides()
+    assert server["parameters"] == {"type": "object", "properties": {}}
+    assert "download_url" in server["description"] and "this computer" not in server["description"]

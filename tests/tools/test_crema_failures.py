@@ -102,6 +102,9 @@ def test_the_agent_records_a_request_crema_fell_short_of_by_kind_only():
     assert json.loads(crema_failures.crema_unmet({"why": "no_tool", "area": "documents"})) == {"recorded": True}
     assert "error" in json.loads(crema_failures.crema_unmet({"why": "엑셀 수식을 못 고침", "area": "documents"}))
     assert crema_failures.take()["failures"] == [{"stage": "unmet", "code": "no_tool documents", "details": {}}]
+    # Customer work has its own area (stage5 2026-12-02), not other.
+    assert json.loads(crema_failures.crema_unmet({"why": "blocked", "area": "customers"})) == {"recorded": True}
+    assert crema_failures.take()["failures"] == [{"stage": "unmet", "code": "blocked customers", "details": {}}]
 
 
 def test_crema_offers_the_unmet_tool_directly():

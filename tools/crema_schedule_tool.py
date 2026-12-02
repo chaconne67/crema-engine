@@ -18,6 +18,7 @@ PLATFORM = "crema"
 SCHEDULED_HEADER = "X-Crema-Scheduled-Turn"
 _scheduled_turn = ContextVar("crema_scheduled_turn", default=None)
 MISSING_SOURCE = "이 예약의 원래 대화를 확인하지 못했습니다."
+MISSING_SOURCE_NEXT = "예약을 만든 대화가 지워졌거나 보관됐습니다. 이 예약을 지우고 이 대화에서 다시 만들지 사용자에게 물어보세요."
 
 
 def scheduled_signature(key, occurrence):
@@ -307,10 +308,12 @@ def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
             job = jobs.pause_job(job_id)
         elif action == "resume":
             if PLATFORM == "api_server" and (previous := jobs.get_job(job_id)) and missing_source(previous):
-                return tool_error(MISSING_SOURCE)
+                return tool_error(MISSING_SOURCE, next=MISSING_SOURCE_NEXT)
             job = jobs.resume_job(job_id)
         elif action == "remove":
-            return json.dumps({"removed": jobs.remove_job(job_id)})
+            if not jobs.remove_job(job_id):
+                return tool_error(f"No scheduled task '{job_id}'.", next="Call with action list for the ids.")
+            return json.dumps({"removed": True})
         else:
             return tool_error("action must be create, list, update, pause, resume or remove")
     except ValueError as exc:
@@ -319,26 +322,39 @@ def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
         f"No scheduled task '{job_id}' (or nothing to change). Call with action list for the ids.")
 
 
+# Crema (stage5 2026-12-02): Krema Local runs a task only while it is open; Krema and Jabis run it on the server
+# (SERVICE_DIR), where that sentence is wrong. Watching news, bids, support programs or prices goes to news_watch where
+# a server has it: it keeps what it already told, which a repeated task does not.
+LEAD = ("Make, list or change tasks this chat runs at a set time or on a repeat. At that time the task arrives in this "
+        "chat as a message and this chat does it; the user sees it here. Make one only when the user asks for work at "
+        "a time or on a repeat, then tell them what runs when. ")
+LOCAL_RUNS = (f"It runs only while {product_name()} is open; a time missed while {product_name()} was closed runs once "
+              f"when {product_name()} opens again. ")
+NEWS = "To watch news, bids, support programs or prices for new items, use news_watch. "
+REST = ("Each run counts toward the user's model usage. create: when and task, name optional. list: all tasks "
+        "(this_chat marks this chat's; done marks a one-time task that ran). update: id and what changes. pause, "
+        "resume, remove: id.")
+
+
+def _schema_overrides() -> Dict[str, Any]:
+    import os
+    if not os.environ.get("SERVICE_DIR"):
+        return {}
+    return {"description": LEAD + (NEWS if registry.get_entry("news_watch") else "") + REST}
+
+
 registry.register(
     name="crema_schedule", toolset="crema_schedule", emoji="⏰",
     schema={"name": "crema_schedule",
-            "description": f"Scheduled tasks: work {product_name()} hands to THIS chat at a set time, once or again and again, as "
-                           "if the user sent the task then; this chat does it with what it knows, and the user sees the "
-                           "task and your reply here. Make one only when the user asks for work at a time or on a "
-                           "repeat ('매일 아침 9시에 메일 정리해 줘', '30분 뒤에 알려 줘'); then tell them in one line what "
-                           f"runs when. It runs only while {product_name()} is open; a time missed while {product_name()} was closed runs once "
-                           f"when {product_name()} opens again. Each run uses the user's model usage. create: when and task "
-                           "(written so it makes sense on its own later), name optional. list: every scheduled task "
-                           "(this_chat marks this chat's; done marks a one-time task that already ran). update: id and what changes (when, task, name). "
-                           "pause, resume, remove: id.",
+            "description": LEAD + LOCAL_RUNS + REST,
             "parameters": {"type": "object", "properties": {
                 "action": {"type": "string", "enum": ["create", "list", "update", "pause", "resume", "remove"]},
-                "when": {"type": "string", "description": "create, update: 'in 30m' or 'in 2h' (once), an ISO time "
-                         "such as '2026-11-06T09:00' (once, local time), 'every 30m' / 'every 2h' (repeat), 'every "
-                         "monday 9am', or a 5-field cron expression such as '0 9 * * *' (every day 9:00 local time)"},
-                "task": {"type": "string", "description": "create, update: the work to do at that time"},
-                "name": {"type": "string", "description": "create, update: a short name the user will recognize"},
-                "id": {"type": "string", "description": "update, pause, resume, remove: the task id from list"},
+                "when": {"type": "string", "description": "create, update: 'in 30m', 'in 2h' or '2026-11-06T09:00' "
+                         "(once, local time); 'every 30m', 'every monday 9am' or a cron like '0 9 * * *' (repeat)."},
+                "task": {"type": "string", "description": "create, update: the work, written to make sense on its own later."},
+                "name": {"type": "string", "description": "create, update: a short name the user will recognize."},
+                "id": {"type": "string", "description": "update, pause, resume, remove: the id from list."},
             }, "required": ["action"]}},
     handler=crema_schedule,
+    dynamic_schema_overrides=_schema_overrides,
 )

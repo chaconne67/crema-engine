@@ -21,7 +21,7 @@ def test_default_and_explicit_crema_mode_build_the_same_prompt():
 def test_assistant_mode_leads_with_crema_guidance_and_drops_coding_scaffolding():
     """다이어트 4단계 (주인님 2026-12-02): Jabis gets the same principles and steering note first; SOUL.md follows the
     service instructions as the persona. Coding posture, profile line and runtime environment stay out, and so does
-    Hermes' memory/skills block (the memory and skill tools' descriptions carry it)."""
+    Hermes' memory block (the memory tool's description carries it)."""
     lean, full = _prompt(_prompt_mode="assistant"), _prompt()
     assert lean.startswith(full[:full.index("Mid-turn user steering")])
     assert lean.index("# Principles") < lean.index("Mid-turn user steering") < lean.index("# Persona") < lean.index(_SOUL)
@@ -30,6 +30,15 @@ def test_assistant_mode_leads_with_crema_guidance_and_drops_coding_scaffolding()
         assert crema_only in full
         assert crema_only not in lean
     assert "You have persistent memory" not in lean
+
+
+def test_assistant_mode_lists_the_theme_skills_before_memory():
+    """주인님 2026-12-02: Jabis carries the theme's skills as manuals, so the index sits in the volatile tier as in
+    Crema's prompt (it follows memory changes there, not the cached prefix)."""
+    index = "## Skills\nBefore a task a skill below matches, read it with skill_view(name)."
+    with patch("agent.system_prompt._skills_prompt", return_value=index):
+        lean = _prompt(_prompt_mode="assistant")
+    assert lean.index("# Persona") < lean.index(index) < lean.index("Conversation started:")
 
 
 def test_assistant_reads_service_own_and_project_instructions_once(tmp_path):

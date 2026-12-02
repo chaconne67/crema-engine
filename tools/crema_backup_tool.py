@@ -69,14 +69,17 @@ def _server_backup(args):
     from hermes_constants import get_hermes_home
 
     home = get_hermes_home()
-    if args or home.is_symlink() or home.resolve().parent != (HOME / "profiles").resolve():
+    if args:  # Crema: the server takes no folder or other argument (stage5 2026-12-02)
+        return tool_error("서버 백업은 인자를 받지 않습니다.", next="인자 없이 다시 부르세요.")
+    if home.is_symlink() or home.resolve().parent != (HOME / "profiles").resolve():
         return tool_error("백업은 현재 계정의 자료만 대상으로 합니다.")
     temporary = None
     try:
         identity = profile_api(home, "/api/engine-profile", timeout=5)
         policy = identity.get("serverPolicy") or {}
         if "user_data_export" not in policy.get("features", ()):
-            return tool_error("이 계정은 사용자 자료를 내보낼 수 없습니다.")
+            return tool_error("이 계정은 사용자 자료를 내보낼 수 없습니다.",
+                              next="사용자에게 이 계정에서는 내 자료 ZIP을 만들 수 없다고 알리세요.")
         uploads = Path(identity["uploads"])
         folder = uploads / ".user-exports"
         if (not uploads.is_absolute() or uploads.resolve() != uploads or folder.is_symlink()
@@ -92,7 +95,8 @@ def _server_backup(args):
                 raise ValueError("invalid profile export archive")
         temporary.replace(folder / f"{identifier}.zip")
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, BackupInProgressError):
-        return tool_error("사용자 자료 ZIP을 만들지 못했습니다.")
+        return tool_error("사용자 자료 ZIP을 만들지 못했습니다.",
+                          next="잠시 뒤 한 번 더 시도하고, 또 실패하면 사용자에게 알리세요.")
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -128,6 +132,20 @@ def _write_server_zip(home, output):
     return not errors
 
 
+# Crema (stage5 2026-12-02): Krema and Jabis (SERVICE_DIR) make the account's ZIP on the server and give a link; they
+# take no folder.
+SERVER_DESCRIPTION = ("Make a ZIP of this account's chats, memory, knowledge notebook and settings. It also holds "
+                      "skills, instructions and schedules, not API keys or sign-in tokens. Use it when the user asks for "
+                      "a backup or their data. Show download_url as a Markdown link exactly as given; complete=false "
+                      "means some files could not be read and the ZIP holds the rest.")
+
+
+def _schema_overrides() -> Dict[str, Any]:
+    if not os.environ.get("SERVICE_DIR"):
+        return {}
+    return {"description": SERVER_DESCRIPTION, "parameters": {"type": "object", "properties": {}}}
+
+
 registry.register(
     name="crema_backup", toolset="backup", emoji="💾",
     schema={"name": "crema_backup",
@@ -138,4 +156,5 @@ registry.register(
             "parameters": {"type": "object", "properties": {
                 "folder": {"type": "string",
                            "description": "Only when the user names a folder; otherwise Documents\\Crema 백업."}}}},
-    handler=crema_backup)
+    handler=crema_backup,
+    dynamic_schema_overrides=_schema_overrides)

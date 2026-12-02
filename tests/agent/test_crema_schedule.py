@@ -61,6 +61,24 @@ def test_a_chat_makes_lists_pauses_and_removes_its_task(crema):
     assert call(A, action="update", id=made["id"], when="every 2h")["task"]["when"] == jobs.parse_schedule("every 2h")["display"]
     assert call(A, action="remove", id=made["id"]) == {"removed": True}
     assert call(A, action="list") == {"tasks": []}
+    gone = call(A, action="remove", id=made["id"])
+    assert gone["error"] == f"No scheduled task '{made['id']}'." and "list" in gone["next"]
+
+
+def test_the_server_description_drops_the_local_run_rule_and_points_news_to_news_watch(monkeypatch):
+    """Krema and Jabis run tasks on the server; watching news goes to news_watch where it exists (stage5 2026-12-02)."""
+    from tools.registry import registry
+    overrides = registry.get_entry("crema_schedule").dynamic_schema_overrides
+    local = registry.get_schema("crema_schedule")["description"]
+    assert "runs only while" in local and "news_watch" not in local
+    monkeypatch.delenv("SERVICE_DIR", raising=False)
+    assert overrides() == {}
+    monkeypatch.setenv("SERVICE_DIR", "/srv/service")
+    monkeypatch.setattr(registry, "get_entry", lambda name, **_: object() if name == "news_watch" else None)
+    server = overrides()["description"]
+    assert "runs only while" not in server and "use news_watch" in server
+    monkeypatch.setattr(registry, "get_entry", lambda name, **_: None)
+    assert "news_watch" not in overrides()["description"]
 
 
 def test_only_a_crema_chat_schedules(crema):

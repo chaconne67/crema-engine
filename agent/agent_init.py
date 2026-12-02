@@ -1232,6 +1232,10 @@ def _apply_agent_section(agent, _agent_cfg):
     # "assistant" (FC-CRM ADR 0026): a lean prompt — SOUL.md, guidance for the loaded tools, memory and the
     # date — for a narrow assistant served from the same engine. Anything else keeps the full Crema prompt.
     agent._prompt_mode = str(_agent_section.get("prompt_mode") or "crema").strip().lower()
+    # Crema: what the account writes for its agent, set by the service per account grade (주인님 2026-12-02):
+    # "files" (Krema Local: SOUL.md and KREMA.md), "custom" (a developer's CUSTOM.md) or "persona" (the persona
+    # menu's values; staff and FC write no instructions). Only that one is loaded (agent/system_prompt.py).
+    agent._user_text = str(_agent_section.get("user_text") or "files").strip().lower()
 
     # Wall-clock run budget from config — only when the constructor arg was not given.
     if agent.run_budget_seconds is None:

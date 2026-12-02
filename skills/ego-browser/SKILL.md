@@ -1,6 +1,6 @@
 ---
 name: ego-browser
-description: "Use for website work that needs a real browser: signed-in sites, forms, downloads, screenshots, or pages web_extract cannot read."
+description: "로그인한 사이트·양식·내려받기·화면 그림처럼 실제 브라우저가 필요한 웹 일에 쓴다."
 metadata:
   version: 1.0.0
   author: Aishift
@@ -35,7 +35,7 @@ Which steps apply depends on the browser tool this program gives you. With `crem
    - 필요한 브라우저, 로그인, 승인을 쓸 수 없을 때
    - 조건이 바뀌지 않았는데 같은 막힘이 되풀이될 때
    - 요청한 결과를 화면에서 확인할 수 없을 때
-   - 이때 도구가 정한 길 밖의 다른 브라우저나 방법으로 바꿔서 하지 않습니다. `pc_browser` 도구 설명이 정한 서버 브라우저 예비(PC가 꺼져 있을 때)는 도구가 정한 길이므로 그대로 따릅니다.
+   - 이때 도구가 정한 길 밖의 다른 브라우저나 방법으로 바꿔서 하지 않습니다. `pc_browser`가 PC를 쓸 수 없다고 답하며 결과의 next로 알려 주는 서버 브라우저 예비는 도구가 정한 길이므로 그대로 따릅니다.
 
 ## With crema_ego
 
@@ -52,7 +52,7 @@ Ego reuses the user's sign-ins while keeping your task in its own Space. Crema k
 
 ## pc_browser로 할 때
 
-브라우저 선택과 사용 불가 응답 처리는 `pc_browser` 도구 설명을 따릅니다. 아래 단계는 사용자 PC의 에고 라이트에서 작업할 때 사용합니다.
+브라우저 선택은 `pc_browser` 도구 설명을, 사용 불가 응답 처리는 그 결과의 next를 따릅니다. 아래 단계는 사용자 PC의 에고 라이트에서 작업할 때 사용합니다.
 
 1. **시작:** `pc_browser(action="start")`를 먼저 호출합니다. 새 작업 공간의 첫 페이지는 `p1`입니다.
 2. **관찰하고 조작:** `pc_browser(action="steps", steps=[...], observe="snapshot")`를 사용합니다. snapshot은 페이지의 글과 조작할 곳에 `@번호`를 붙여 보여 줍니다. 페이지를 다시 관찰한 뒤 다음 동작을 정합니다. 페이지가 바뀌면 예전 `@번호`를 재사용하지 않습니다. 한 번에 짧은 단계만 묶습니다. 그림·지도·표처럼 글 구조로 확인하기 어려울 때만 `observe="screenshot"`을 요청하고, 반환된 이미지 경로를 이미지 보기 기능으로 확인합니다.

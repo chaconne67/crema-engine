@@ -351,9 +351,12 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
             elif len(grants) == 1:
                 request_id = grants[0]["request_id"]
             elif len(grants) > 1:
-                return {"error": "choose the authorized request_id for this chat"}
+                return {"error": "choose the authorized request_id for this chat",
+                        "next": "contacts lists that chat's authorized_requests; pass one as request_id."}
             else:
-                return {"error": "these chats need a user-authorized collaboration request"}
+                return {"error": "these chats need a user-authorized collaboration request",
+                        "next": "Ask the user to choose that chat for this task in 협업 상대 정하기 (협업 시작) on "
+                                "their message, then try again."}
         if not parent_request_id and kind not in {"message", "result"}:
             active_parents = _active_parent_requests(conn, me)
             if request_id and request_id in active_parents:
@@ -496,7 +499,8 @@ def send_compatible(session_id: str, to: str, text: str, *, mode: str = "steer",
     if not target_project:
         return turns.send(session_id, to, text)
     if sender_project != target_project:
-        return {"error": "the chats belong to different projects; no new work was started"}
+        return {"error": "the chats belong to different projects; no new work was started",
+                "next": "Only chats in this project can take work; tell the user if another project's chat is needed."}
     if kind in {"message", "result"} and message_id:
         seed = f"crema-message:{me}:{target['session']}:{message_id}"
         attempt_id = attempt_id or uuid.uuid5(uuid.NAMESPACE_URL, seed).hex

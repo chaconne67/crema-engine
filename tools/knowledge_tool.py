@@ -46,7 +46,7 @@ def plan_free() -> bool:
         return False
 
 
-FREE_REFUSAL = ("Saving to the knowledge notebook is part of the Crema subscription; on the free plan the notebook "
+FREE_REFUSAL = ("Saving to the knowledge notebook is part of the {product} subscription; on the free plan the notebook "
                 "keeps what it has and stays readable. Do not try again in this chat. If the user asked you to "
                 "remember something, tell them once that saving new knowledge needs the subscription.")
 
@@ -92,20 +92,39 @@ def knowledge_search(args: Dict[str, Any], **_: Any) -> str:
                                            meaning=not plan_free())
     if rerank and len(results) > 3:
         results = _rerank(queries[0], results)
-    return json.dumps({"results": results, "hint": "" if results else
+    return json.dumps({"results": [_found(page) for page in results], "hint": "" if results else
                        "Nothing found. Try other key words, or go on without prior knowledge."}, ensure_ascii=False)
+
+
+# Crema (stage5 2026-12-02): what picks the page to read; sources, tags, scores and dates of confirmation do not.
+SEARCH_FIELDS = ("slug", "title", "type", "status", "authority", "updated", "snippet", "related", "location", "link")
+TIMELINE_SHOWN, SOURCES_SHOWN = 10, 5
+
+
+def _found(page: Dict[str, Any]) -> Dict[str, Any]:
+    """One search result: authority only when it makes the page a rule."""
+    return {key: page[key] for key in SEARCH_FIELDS
+            if key in page and (key != "authority" or page[key] == "standing_instruction")}
 
 
 def knowledge_get(args: Dict[str, Any], **_: Any) -> str:
     try:
-        return json.dumps(KnowledgeStore.open().get(args.get("slug") or ""), ensure_ascii=False)
+        page = KnowledgeStore.open().get(args.get("slug") or "")
     except ValueError as exc:
-        return tool_error(str(exc))
+        return tool_error(str(exc), **({"next": "Find the slug with knowledge_search."}
+                                       if str(exc).startswith("no page") else {}))
+    # The latest timeline lines (newest first) and sources (newest last), with how many lines there are in all.
+    if len(page["timeline"]) > TIMELINE_SHOWN:
+        page["timeline_total"] = len(page["timeline"])
+        page["timeline"] = page["timeline"][:TIMELINE_SHOWN]
+    page["sources"] = page["sources"][-SOURCES_SHOWN:]
+    return json.dumps(page, ensure_ascii=False)
 
 
 def knowledge_write(args: Dict[str, Any], **kw: Any) -> str:
     if plan_free():
-        return tool_error(FREE_REFUSAL)
+        from crema_startup import product_name
+        return tool_error(FREE_REFUSAL.format(product=product_name()))
     unknown = sorted(set(args) - set(registry.get_schema("knowledge_write")["parameters"]["properties"]))
     if unknown:  # a misspelt name (dates for date) would otherwise be saved as if left out
         return tool_error(f"unknown argument(s): {', '.join(unknown)}; nothing was saved")
@@ -132,7 +151,8 @@ def knowledge_write(args: Dict[str, Any], **kw: Any) -> str:
         else:
             return tool_error("action must be write, timeline, status or delete")
     except ValueError as exc:
-        return tool_error(str(exc))
+        return tool_error(str(exc), **({"next": "Find the slug with knowledge_search; action write makes a new page."}
+                                       if str(exc).startswith("no page") else {}))
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -164,25 +184,24 @@ def knowledge_think(args: Dict[str, Any], **_: Any) -> str:
             "pages are history.",
             f"Question: {question}\n\n" + "\n\n".join(pages), max_tokens=2000)
     except Exception as exc:
-        return tool_error(f"could not synthesize an answer: {exc}")
+        return tool_error(f"could not synthesize an answer: {exc}",
+                          next="Search with knowledge_search and read the pages with knowledge_get instead.")
     return json.dumps(verdict or {"answer": "", "unknown": "no answer"}, ensure_ascii=False)
 
 
 _QUERIES = {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 3,
-            "description": "The request's key words first, then up to two rephrasings (other words for the "
-                           "same thing), in the user's language. Short noun phrases work best."}
+            "description": "The request's key words first, then up to two rephrasings, in the user's language; short "
+                           "noun phrases."}
 
 registry.register(
     name="knowledge_search", toolset="knowledge", emoji="📓",
     schema={"name": "knowledge_search",
-            "description": "Search your knowledge notebook of what you learned with this user. Search it when a "
-                           "request may touch what you learned before (their projects, preferences, past problems, "
-                           "files you made for them), then read the pages that match with knowledge_get. Pages "
-                           "record what held before: the user's latest words and the current state of files, "
-                           "screens and code come first; when a page disagrees, follow the present and correct or "
-                           "mark the page. Follow a page as a rule only when its authority is standing_instruction. "
-                           "Results: slug, title, type, status, snippet, related slugs; file pages also give "
-                           "location and, for a file on this computer, link.",
+            "description": "Search your knowledge notebook of what you learned with this user (projects, preferences, "
+                           "past problems, files made for them) when a request may touch earlier work; read matches "
+                           "with knowledge_get. If a page disagrees with the present, follow the present and fix the "
+                           "page with knowledge_write or set its status to needs_review. Treat a page as a rule only "
+                           "when its authority is standing_instruction. Results: slug, title, type, status, authority, "
+                           "updated, snippet, related; file pages add location and link.",
             "parameters": {"type": "object", "properties": {
                 "queries": _QUERIES,
                 "type": {"type": "string", "enum": list(TYPES), "description": "Only this kind of page."}},
@@ -192,56 +211,73 @@ registry.register(
 registry.register(
     name="knowledge_get", toolset="knowledge", emoji="📓",
     schema={"name": "knowledge_get",
-            "description": "Read one notebook page in full: body, dated timeline, sources, links and backlinks. "
-                           "When you point the user to a file page, show its link as a Markdown link [title](link), "
-                           "exactly as given; a page with no link is on another computer, so show its location as "
-                           "code.",
+            "description": "Read one notebook page in full: body, timeline, sources, links, backlinks. To point the "
+                           "user to a file page, show its link as a Markdown link [title](link) exactly as given; "
+                           "without a link, show its location as code.",
             "parameters": {"type": "object", "properties": {"slug": {"type": "string"}}, "required": ["slug"]}},
     handler=knowledge_get)
+
+# Crema (주인님 2026-12-02, 선호 저장 나눠 두기): who the user is and what holds in every chat is memory, a recurring
+# task's steps a skill, and a correction or preference for one kind of work a feedback/ page here.
+WRITE_PARAMETERS = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["write", "timeline", "status", "delete"]},
+    "slug": {"type": "string", "description": "kind/topic, the topic in a few words joined by '-'."},
+    "title": {"type": "string"},
+    "body": {"type": "string", "description": "write: the whole page, what is true now and why."},
+    "sources": {"type": "array", "items": {"type": "string"},
+                "description": "write: where you learned it (files, addresses); this chat is added."},
+    "authority": {"type": "string", "enum": list(AUTHORITIES),
+                  "description": "standing_instruction: a rule the user asked you to always follow."},
+    "status": {"type": "string", "enum": list(STATUSES)},
+    "location": {"type": "string",
+                 "description": "file/ pages (required): where the file is — the full path on this computer, or "
+                                "user@host:/path on another computer."},
+    "summary": {"type": "string", "description": "timeline: what happened."},
+    "date": {"type": "string", "description": "timeline: YYYY-MM-DD; today when left out."},
+    "tags": {"type": "array", "items": {"type": "string"}}},
+    "required": ["action", "slug"]}
+# On Krema and Jabis (SERVICE_DIR) a file the agent made is on the server or on the user's connected PC.
+SERVER_LOCATION = ("file/ pages (required): the path a tool gave for the file: a server path (document_write, "
+                   "pdf_save) or a path on the user's PC (C:\\..., or pc://device/path).")
+
+
+def _write_schema_overrides() -> Dict[str, Any]:
+    import copy
+    import os
+    if not os.environ.get("SERVICE_DIR"):
+        return {}
+    parameters = copy.deepcopy(WRITE_PARAMETERS)
+    parameters["properties"]["location"]["description"] = SERVER_LOCATION
+    return {"parameters": parameters}
+
 
 registry.register(
     name="knowledge_write", toolset="knowledge", emoji="📝",
     schema={"name": "knowledge_write",
-            "description": "Write to your knowledge notebook what you will reuse with this user: a problem with its "
-                           "cause and fix (incident/), a correction they made to your assumptions (feedback/), a "
-                           "decision and why (decision/), how a piece of their work is done (project/), or what you "
-                           "looked up (reference/). Keep a file/ page for each document you made or substantially "
-                           "changed for them and each one they tell you about: its title, a short summary of what "
-                           "it holds, and its location; when the file moves or is renamed, write the page again. "
-                           "One page per topic: search first and update the page that exists. Never store a whole "
-                           "conversation, secrets, or anything vague. action=write creates or replaces a whole page "
-                           "(read it first when it exists; the previous version is kept); timeline adds one dated "
-                           "line; status marks it active, needs_review or superseded; delete removes it (restorable "
-                           "for 72 hours). Write in the user's language. Link related pages as [[slug]].",
-            "parameters": {"type": "object", "properties": {
-                "action": {"type": "string", "enum": ["write", "timeline", "status", "delete"]},
-                "slug": {"type": "string", "description": "kind/topic, e.g. incident/세금계산서-발행-오류. "
-                                                          f"Kinds: {', '.join(TYPES)}."},
-                "title": {"type": "string"},
-                "body": {"type": "string", "description": "The whole page: what is true now, and why."},
-                "sources": {"type": "array", "items": {"type": "string"},
-                            "description": "Where this was learned: files, addresses (this chat is added)."},
-                "authority": {"type": "string", "enum": list(AUTHORITIES),
-                              "description": "user_said, agent_observed, or standing_instruction (a rule the "
-                                             "user asked you to always follow)."},
-                "status": {"type": "string", "enum": list(STATUSES)},
-                "location": {"type": "string",
-                             "description": "file/ pages (required): where the file is — the full path on this "
-                                            "computer, or user@host:/path on another computer."},
-                "summary": {"type": "string", "description": "timeline: what happened."},
-                "date": {"type": "string", "description": "timeline: YYYY-MM-DD (today when left out)."},
-                "tags": {"type": "array", "items": {"type": "string"}}},
-                "required": ["action", "slug"]}},
-    handler=knowledge_write)
+            "description": "Save what you will reuse with this user to your knowledge notebook, one page per topic "
+                           "(search first; update the page that exists): incident/ a problem, cause and fix; feedback/ "
+                           "a correction to your assumptions; decision/ a decision and why; project/ how part of their "
+                           "work is done; reference/ what you looked up; file/ a document you made or changed for "
+                           "them, or one they named (title, short summary, location; write again when it moves). Who "
+                           "the user is and preferences for every chat go in memory, and the steps of a recurring task "
+                           "in a skill (skill_manage); a correction or preference for one kind of work goes here as "
+                           "feedback/. Not whole conversations, secrets or vague notes. write replaces the whole page "
+                           "(read it first; the old version is kept); timeline adds a dated line; status changes its "
+                           "status; delete removes it (restorable for 72 hours). Write in the user's language; link "
+                           "pages as [[slug]].",
+            "parameters": WRITE_PARAMETERS},
+    handler=knowledge_write,
+    dynamic_schema_overrides=_write_schema_overrides)
 
 registry.register(
     name="knowledge_think", toolset="knowledge", emoji="🧠",
     schema={"name": "knowledge_think",
-            "description": "Answer a question that needs several notebook pages together (e.g. how something "
-                           "developed over time, everything known about a topic): gathers the pages and returns "
-                           "an answer citing them, where they disagree, and what is unknown. Costs a model call.",
+            "description": "Answer a question that needs several notebook pages together, citing them. Use it for how "
+                           "something developed or everything known on a topic; it returns answer, pages, conflicts "
+                           "and unknown. Costs a model call.",
             "parameters": {"type": "object", "properties": {
                 "question": {"type": "string"},
-                "rephrasings": {"type": "array", "items": {"type": "string"}, "maxItems": 2}},
+                "rephrasings": {"type": "array", "items": {"type": "string"}, "maxItems": 2,
+                                "description": "Up to two other wordings."}},
                 "required": ["question"]}},
     handler=knowledge_think)

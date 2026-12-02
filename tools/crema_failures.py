@@ -170,23 +170,25 @@ def observers():
 # The agent's own judgement that it could not do what was asked because of Crema (주인님 2026-10-24: a request
 # Crema could not answer, like the PC it could not work on without Git Bash). Which kind only, never the request.
 WHY = {
-    "no_tool": f"{product_name()} has no tool or feature that does it",
-    "broken": f"a tool or feature {product_name()} has failed or gave a wrong result",
-    "blocked": "Windows, another program or a site refused, or lacks what is needed (permission, a program not "
-               "installed, a sign-in wall)",
-    "not_connected": f"the service or account it needs is not connected to {product_name()}",
-    "other": f"another shortcoming of {product_name()}",
+    "no_tool": "no tool or feature for it",
+    "broken": "a tool or feature failed or gave a wrong result",
+    "blocked": "Windows, a program or a site refused, or something is missing (permission, a program, a sign-in)",
+    "not_connected": "the needed service or account is not connected",
+    "other": f"another {product_name()} shortcoming",
 }
+# Crema: customers added for the customer work of Krema and Jabis (customer list, records, sending), which went to
+# other before (stage5 2026-12-02).
 AREAS = {
-    "files": "finding, moving or organising files and folders on the PC",
-    "pc": "programs, windows and settings of the PC",
-    "web": "websites and web search",
-    "mail": "the user's mail",
-    "calendar": "the user's calendar",
-    "documents": "reading or making office files, PDFs and their content",
-    "media": "images, audio and video",
-    "service": "another service the agent works in",
-    "other": "anything else",
+    "files": "on the PC",
+    "pc": "programs, windows, settings",
+    "web": "",
+    "mail": "",
+    "calendar": "",
+    "documents": "office files, PDFs",
+    "media": "images, audio, video",
+    "customers": "customer list, records, sending",
+    "service": "another connected service",
+    "other": "",
 }
 
 
@@ -201,21 +203,18 @@ def crema_unmet(args: Dict[str, Any], **_: Any) -> str:
 registry.register(
     name="crema_unmet", toolset="crema_unmet", emoji="📝",
     schema={"name": "crema_unmet",
-            "description": f"Record that a request of the user's, or a part of it, is going undone because {product_name()} "
-                           f"itself fell short, so the people who make {product_name()} can fix it. Call it once per request, "
-                           f"right before you tell the user you cannot do it, when the cause is on {product_name()}'s side: no "
-                           "tool or feature for it, a tool that did not work, the PC or a site that would not let "
-                           f"{product_name()}, or a service not connected yet. Do not call it when the user decided not to go "
-                           "on, when you decline for safety, or when a step failed and you still got the request "
-                           f"done another way. When unsure whether the cause is {product_name()}'s, record it: a shortcoming "
-                           "not recorded is never fixed, and an extra record costs nothing. Only the two kinds are "
-                           "kept, never what the user asked; nothing changes in the chat, so go on with your answer.",
+            "description": f"Record that a user request, or part of it, goes undone because {product_name()} fell short, "
+                           f"so its makers can fix it. Call it once per request, right before telling the user you "
+                           f"cannot do it, when the cause is {product_name()}'s: no tool or feature, a tool that failed, "
+                           "the PC or a site refusing, or a service not connected. Not when the user chose to stop, "
+                           "when you decline for safety, or when another way worked. If unsure, record it. Only why "
+                           "and area are kept, never the request; the chat is unchanged.",
             "parameters": {"type": "object", "properties": {
                 "why": {"type": "string", "enum": list(WHY),
                         "description": "; ".join(f"{key}: {text}" for key, text in WHY.items())},
                 "area": {"type": "string", "enum": list(AREAS),
-                         "description": "what the request was about. "
-                                        + "; ".join(f"{key}: {text}" for key, text in AREAS.items())},
+                         "description": "What the request was about: "
+                                        + ", ".join(f"{key} ({text})" if text else key for key, text in AREAS.items())},
             }, "required": ["why", "area"]}},
     handler=crema_unmet,
 )

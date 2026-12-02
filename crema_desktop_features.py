@@ -259,50 +259,46 @@ class _PersonalSkills:
         return dict(_discover_bundled_skills(_get_bundled_dir()))
 
     @staticmethod
-    def _describe(name, path, sources):
-        from agent.skill_utils import ESSENTIAL_SKILLS, parse_frontmatter
+    def _describe(name, path, product):
+        from agent.skill_utils import parse_frontmatter
         from tools.skill_usage import get_record, is_hub_installed
-        from tools.skills_sync import _matches_origin_hash, _read_manifest, dir_hash
 
         content = path.read_text(encoding="utf-8")
         metadata, _ = parse_frontmatter(content)
-        source = sources.get(name)
-        common = False
-        if source is not None:
-            current_hash = dir_hash(path.parent)
-            origin_hash = _read_manifest().get(name)
-            common = current_hash == dir_hash(source) or _matches_origin_hash(path.parent, origin_hash, current_hash)
-        kind = "common" if common else "own"
-        if not common:
-            if is_hub_installed(name):
-                kind = "installed"
-            elif get_record(name).get("created_by") == "agent":
-                kind = "learned"
+        # The product's skills are read from the app's folder and nobody edits them here (주인님 2026-12-02).
+        common = name in product
+        kind = "common" if common else "installed" if is_hub_installed(name) else (
+            "learned" if get_record(name).get("created_by") == "agent" else "own")
         return {"name": name, "description": str(metadata.get("description") or ""), "kind": kind,
-                "common": common, "has_original": source is not None,
-                "editable": name not in ESSENTIAL_SKILLS, "text": content}
+                "common": common, "editable": not common, "text": content}
 
     def read(self, name):
+        product = self._bundled()
         if name is not None:
             if not _valid_skill_name(name):
                 raise HTTPException(400, "올바른 스킬 이름을 적어 주세요.")
-            return self._describe(name, self._find(name), self._bundled())
+            path = product[name] / "SKILL.md" if name in product else self._find(name)
+            return self._describe(name, path, product)
 
         from tools.skill_manager_tool import _iter_skill_dirs
 
-        sources = self._bundled()
         rows = {}
+        for skill, source in product.items():
+            try:
+                rows[skill] = self._describe(skill, source / "SKILL.md", product)
+            except (OSError, UnicodeError):
+                continue
         for directory in _iter_skill_dirs(self.root):
             path = directory / "SKILL.md"
             if (directory == self.root or directory.name in rows or not _valid_skill_name(directory.name)
                     or not _local_path(path, self.root)):
                 continue
             try:
-                row = self._describe(directory.name, path, sources)
+                rows[directory.name] = self._describe(directory.name, path, product)
             except (OSError, UnicodeError):
                 continue
+        for row in rows.values():
             row.pop("text")
-            rows[directory.name] = row
         return {"skills": [rows[skill] for skill in sorted(rows)]}
 
     def mutate(self, body):
@@ -317,9 +313,8 @@ class _PersonalSkills:
             raise HTTPException(400, "만들기, 수정, 삭제 중에서 골라 주세요.")
         if not _valid_skill_name(name):
             raise HTTPException(400, "올바른 스킬 이름을 적어 주세요.")
-        source = self._bundled().get(name)
-        if name in ESSENTIAL_SKILLS or (source is not None and action == "create"):
-            raise HTTPException(403, "설치된 기본 스킬을 변경할 수 없습니다.")
+        if name in ESSENTIAL_SKILLS or name in self._bundled():
+            raise HTTPException(403, "제품에 들어 있는 공통 스킬은 바꾸거나 같은 이름으로 만들 수 없습니다.")
 
         content = body.get("content")
         if action != "delete":
@@ -328,27 +323,20 @@ class _PersonalSkills:
 
         if not _local_path(self.root / ".locks", self.root):
             raise HTTPException(403, "Crema 집에 있는 개인 스킬만 관리할 수 있습니다.")
-        restoring = action == "delete" and source is not None
-        # The existing replace helper takes a .bak sibling. A concurrent create
-        # for that basename must not slip between the occupancy check and restore.
-        lock_names = (name, source.with_suffix(".bak").name) if restoring else (name,)
-        with _skill_mutation_locks(lock_names):
+        with _skill_mutation_locks((name,)):
             if action == "create":
                 if not _local_path(_resolve_skill_dir(name), self.root):
                     raise HTTPException(403, "Crema 집에 있는 개인 스킬만 관리할 수 있습니다.")
                 path = None
             else:
                 path = self._find(name)
-            if restoring:
-                result = self._remove_bundled_copy(name, path, source)
-            else:
-                result = json.loads(skill_manage(action=action, name=name, content=content))
+            result = json.loads(skill_manage(action=action, name=name, content=content))
             if result.get("staged"):
                 return {"success": True, "message": result["message"], "staged": True}
             if not result.get("success"):
                 return {"success": False, "message": result.get("message") or result["error"]}
             with self._scan_lock:
-                if action == "delete" and not restoring:
+                if action == "delete":
                     self._forget_hub_install(name, path.parent)
                 scan_skill_commands()
         return {"success": True, "message": result["message"]}
@@ -360,20 +348,6 @@ class _PersonalSkills:
         if _local_path(lock.path, self.root) and (entry := lock.get_installed(name)):
             if entry.get("install_path") == directory.relative_to(self.root).as_posix():
                 lock.record_uninstall(name)
-
-    def _remove_bundled_copy(self, name, path, source):
-        from agent.prompt_builder import clear_skills_system_prompt_cache
-        from tools.skills_sync import _compute_relative_dest, _get_bundled_dir, _replace_skill_dir
-
-        dest = _compute_relative_dest(source, _get_bundled_dir())
-        if dest != path.parent or self._describe(name, path, {name: source})["common"]:
-            raise HTTPException(403, "설치된 기본 스킬은 지울 수 없습니다.")
-        backup = dest.with_suffix(".bak")
-        if backup.exists() or not _local_path(backup, self.root):
-            raise HTTPException(409, "스킬 사본의 백업 경로가 이미 사용 중입니다.")
-        _replace_skill_dir(source, dest)
-        clear_skills_system_prompt_cache(clear_snapshot=True)
-        return {"success": True, "message": "내 사본을 지우고 기본 스킬로 돌아갔습니다."}
 
 
 def _install_skills(settings, home):

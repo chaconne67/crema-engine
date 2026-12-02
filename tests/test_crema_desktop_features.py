@@ -149,12 +149,17 @@ def test_personal_skill_management_uses_local_store_and_preserves_slash_list(des
         package = bundled / name
         package.mkdir(parents=True)
         (package / "SKILL.md").write_text(text(name, "제품 안내"), encoding="utf-8")
+    from hermes_cli.config import save_config as save_skills_config
+
+    save_skills_config({"skills": {"external_dirs": [str(bundled)]}}, merge_existing=True)  # as crema_engine does
     sync_skills(quiet=True)
+    assert not (home / "skills/krema-guide").exists()  # read in place, never copied (주인님 2026-12-02)
     before = get_skill_commands()
+    assert {"/krema-guide", "/ego-browser"} <= before.keys()
     settings, _ = setup(["skills"])
     with TestClient(settings) as client:
         expected = {"name": "my-skill", "description": "내 스킬", "kind": "own", "common": False,
-                    "has_original": False, "editable": True}
+                    "editable": True}
         content = text("my-skill", "내 스킬")
         assert client.post(SKILLS, json={"action": "create", "name": "my-skill", "content": content}).json() == {
             "success": True, "message": "Skill 'my-skill' created.",
@@ -177,16 +182,12 @@ def test_personal_skill_management_uses_local_store_and_preserves_slash_list(des
         assert client.post(SKILLS, json={"action": "patch", "name": "krema-guide", "content": changed}).status_code == 403
 
         version = text("ego-browser", "개인 사본")
-        assert client.post(SKILLS, json={"action": "patch", "name": "ego-browser", "content": version}).json()["success"]
+        for action in ("patch", "create"):
+            assert client.post(SKILLS, json={"action": action, "name": "ego-browser", "content": version}).status_code == 403
         assert (bundled / "ego-browser/SKILL.md").read_text(encoding="utf-8") == text("ego-browser", "제품 안내")
-        backup = home / "skills/ego-browser.bak"
-        backup.mkdir()
-        (backup / "SKILL.md").write_text(text("ego-browser.bak", "별개 스킬"), encoding="utf-8")
-        assert client.post(SKILLS, json={"action": "delete", "name": "ego-browser"}).status_code == 409
-        assert (backup / "SKILL.md").read_text(encoding="utf-8") == text("ego-browser.bak", "별개 스킬")
-        assert client.post(SKILLS, json={"action": "delete", "name": "ego-browser.bak"}).json()["success"]
-        assert client.post(SKILLS, json={"action": "delete", "name": "ego-browser"}).json()["success"]
-        assert client.get(SKILLS, params={"name": "ego-browser"}).json()["common"]
+        assert not (home / "skills/ego-browser").exists()
+        shipped = client.get(SKILLS, params={"name": "ego-browser"}).json()
+        assert shipped["common"] and not shipped["editable"] and shipped["text"] == text("ego-browser", "제품 안내")
 
         hub = HubLockFile()
         hub.record_install("my-skill", source="fixture", identifier="fixture", trust_level="community",

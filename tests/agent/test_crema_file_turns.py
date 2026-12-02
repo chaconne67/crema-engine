@@ -765,7 +765,10 @@ def test_read_gives_the_other_chats_latest_reply(api, sidebar, monkeypatch):
     assert "No chat numbered 'z'" in turns.read(A, "z")["error"]
     assert "this chat" in turns.read(A, "a")["error"]
     monkeypatch.setattr(api.db, "get_messages_as_conversation", lambda session_id, **_: conversation[:1])
-    assert "has no reply yet" in turns.read(A, "b")["error"]
+    missing = turns.read(A, "b")
+    assert "has no reply yet" in missing["error"]
+    # Still replying: the reader is told it will hear when that chat finishes (stage5 2026-12-02).
+    assert missing["next"].startswith("It is still working; Krema tells this chat when it finishes")
 
 
 def test_titles_come_from_the_sidebar(api, sidebar):

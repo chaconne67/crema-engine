@@ -1228,7 +1228,10 @@ def read(session_id: str, to: str, request_id: str = "") -> dict:
     reply = next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"
                   and isinstance(m.get("content"), str) and m["content"].strip()), None)
     if reply is None:
-        return {"error": f"The chat '{target['title']}' has no reply yet."}
+        replying = _replying(target["session"])
+        return {"error": f"The chat '{target['title']}' has no reply yet.",
+                **({"next": f"It is still working; {product_name()} tells this chat when it finishes, so end this "
+                            "reply or go on with other work."} if replying else {})}
     return {"chat": target["title"], "replying": _replying(target["session"]), "reply": reply}
 
 

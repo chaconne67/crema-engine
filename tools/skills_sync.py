@@ -14,6 +14,7 @@ import stat
 import sys
 from contextlib import suppress
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Set, Tuple
 
@@ -273,6 +274,7 @@ class _SyncState:
     user_modified: list[str] = field(default_factory=list)
     suppressed: list[str] = field(default_factory=list)
     relocated: list[str] = field(default_factory=list)
+    archived: list[str] = field(default_factory=list)
     shadowed_by_external: list[str] = field(default_factory=list)
     active_index: Optional[dict[str, list[Path]]] = None  # rename-recovery indexes are expensive on
     hub_paths: set[str] = field(default_factory=set)  # bind mounts: built lazily, only when needed
@@ -387,6 +389,43 @@ def _update_existing_skill(st: _SyncState, skill_name: str, skill_src: Path, des
     st.say(f"  ↑ {skill_name} (updated)")
 
 
+def _set_aside(st: _SyncState, skill_name: str, directory: Path) -> None:
+    """Move an account copy to ``.archive/`` (where the curator keeps what it archives, so it can be restored)."""
+    archive = _skills_dir() / ".archive"
+    archive.mkdir(exist_ok=True)
+    target = archive / skill_name
+    if target.exists():
+        target = archive / f"{skill_name}-{datetime.now(timezone.utc):%Y%m%d%H%M%S}"
+    shutil.move(str(directory), str(target))
+    st.archived.append(skill_name)
+    st.say(f"  ⇢ {skill_name} (account copy moved to .archive)")
+
+
+def _yield_to_product(st: _SyncState, skill_name: str, dest: Path, bundled_hash: str) -> None:
+    """Crema: the product's skills folder is read in place, so its skills are not copied into the account and no
+    account keeps its own version of one (주인님 2026-12-02). A copy an earlier sync left, or one made under the same
+    name, would shadow the product's: an unchanged one is deleted (the product holds the same text), a changed one
+    goes to ``.archive``."""
+    st.shadowed_by_external.append(skill_name)
+    st.skipped += 1
+    origin = st.manifest.pop(skill_name, "")
+    if dest.exists():
+        if dir_hash(dest) == bundled_hash or _matches_origin_hash(dest, origin):
+            _rmtree_writable(dest)
+        else:
+            _set_aside(st, skill_name, dest)
+
+
+def _set_aside_dropped(st: _SyncState, shipped: set[str]) -> None:
+    """Crema: a skill the theme dropped leaves the account too. An unchanged copy goes to ``.archive`` and loses its
+    manifest entry; a changed one is the user's own now and stays with its entry (#95415)."""
+    from tools.skill_usage import _find_skill_dir
+    for name in sorted(set(st.manifest) - shipped):
+        if (path := _find_skill_dir(name)) is not None and _matches_origin_hash(path, st.manifest[name]):
+            del st.manifest[name]
+            _set_aside(st, name, path)
+
+
 def _seed_category_descriptions(bundled_dir: Path, only_dirs: Optional[set[Path]]) -> None:
     """Copy category DESCRIPTION.md files not already present; ``only_dirs`` restricts
     seeding to the essential skills' categories on opted-out profiles."""
@@ -426,10 +465,13 @@ def _sync_skills(quiet: bool) -> dict:
                 "suppressed": [], "total_bundled": 0, "optional_provenance_backfilled": []}
     _skills_dir().mkdir(parents=True, exist_ok=True)
     bundled_skills = _discover_bundled_skills(bundled_dir)
+    shipped = {name for name, _ in bundled_skills}
     if essential_only:
         bundled_skills = [(name, src) for name, src in bundled_skills if name in ESSENTIAL_SKILLS]
     suppressed = _read_suppressed_names()
     external_index = _build_external_skill_index()
+    from agent.skill_utils import get_external_skills_dirs
+    in_place = bundled_dir.resolve() in get_external_skills_dirs()  # Crema: the product's folder, read in place
     st = _SyncState(manifest=_read_manifest(), quiet=quiet)
 
     from tools.krema_skill_names import LEGACY_NAMES, current_name, migrate_profile
@@ -450,7 +492,7 @@ def _sync_skills(quiet: bool) -> dict:
         if not dest.exists() and skill_name in st.manifest and _recover_renamed_skill(st, skill_name, dest):
             st.relocated.append(skill_name)
         if skill_name in external_index:
-            _defer_to_external(st, skill_name, dest, bundled_hash)
+            (_yield_to_product if in_place else _defer_to_external)(st, skill_name, dest, bundled_hash)
         elif skill_name not in st.manifest:
             _install_new_skill(st, skill_name, skill_src, dest, bundled_hash)
         elif dest.exists():
@@ -459,6 +501,8 @@ def _sync_skills(quiet: bool) -> dict:
             _install_new_skill(st, skill_name, skill_src, dest, bundled_hash)
         else:
             st.skipped += 1  # in manifest but not on disk — user deleted it
+    if in_place:
+        _set_aside_dropped(st, shipped)
     # Clean manifest entries for skills removed upstream once no copy is left. A dropped built-in still
     # on disk (active or archived) keeps its entry: it is the only provenance record, and without it the
     # copy reads as agent-authored ("Learned", editable) (#95415). Skipped when opted out: bundled_skills
@@ -472,13 +516,14 @@ def _sync_skills(quiet: bool) -> dict:
     cleaned = [name for name in removed if name not in present]
     for name in cleaned:
         del st.manifest[name]
-    _seed_category_descriptions(
-        bundled_dir,
-        {_compute_relative_dest(src, bundled_dir).parent for _, src in bundled_skills} if essential_only else None)
+    if not in_place:
+        _seed_category_descriptions(
+            bundled_dir,
+            {_compute_relative_dest(src, bundled_dir).parent for _, src in bundled_skills} if essential_only else None)
     _write_manifest(st.manifest)
     return {
         "copied": st.copied, "updated": st.updated, "skipped": st.skipped, "user_modified": st.user_modified,
-        "cleaned": cleaned, "suppressed": st.suppressed, "relocated": st.relocated,
+        "cleaned": cleaned, "suppressed": st.suppressed, "relocated": st.relocated, "archived": st.archived,
         "total_bundled": len(bundled_skills),
         "optional_provenance_backfilled": _backfill_optional_provenance(quiet=quiet),
         "shadowed_by_external": st.shadowed_by_external,

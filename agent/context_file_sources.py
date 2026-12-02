@@ -51,13 +51,16 @@ def _loaded_status(content: str, max_chars: int, user_authored: bool) -> str:
 
 def list_context_file_sources(
     context_length: Optional[int] = None, home_override: "Path | None" = None, cwd: Optional[str] = None,
+    user_text: str = "files",
 ) -> List[Dict[str, Any]]:
     """Manifest rows for SOUL.md and the KREMA.md files that exist, in prompt order. Keys: ``label``,
     ``path``, ``chars``, ``est_tokens``, ``loaded`` and ``status`` ∈ loaded / truncated / flagged / blocked /
     empty / unreadable."""
+    from crema_startup import CUSTOM_FILE
     home = Path(home_override) if home_override is not None else _pb.get_hermes_home()
     rows = []
-    for label, path, user_authored in [("SOUL.md", home / "SOUL.md", True), *_pb.crema_md_paths(cwd, home_override)]:
+    own = {"files": [("SOUL.md", home / "SOUL.md", True)], "custom": [(CUSTOM_FILE, home / CUSTOM_FILE, True)]}
+    for label, path, user_authored in [*own.get(user_text, []), *_pb.crema_md_paths(cwd, home_override, user_text)]:
         if not _pb._exists_or_denied(path):
             continue
         content = _pb._read_context_file(path)
@@ -77,7 +80,7 @@ def context_file_sources_for_agent(agent: Any) -> list[dict[str, Any]]:
     cwd = resolve_context_cwd()
     return list_context_file_sources(
         context_length=ctx_len if isinstance(ctx_len, int) else None, home_override=_agent_home(agent),
-        cwd=str(cwd) if cwd else None,
+        cwd=str(cwd) if cwd else None, user_text=getattr(agent, "_user_text", "files"),
     )
 
 

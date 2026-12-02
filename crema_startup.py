@@ -11,6 +11,10 @@ from pathlib import Path
 # KREMA.md, 옛 이름도 계속 읽음). A home's old file is moved once by ``migrate_instructions_file``.
 INSTRUCTIONS_FILE = "KREMA.md"
 LEGACY_INSTRUCTIONS_FILE = "CREMA.md"
+# What a server account writes for its agent instead (주인님 2026-12-02): a developer's own instructions ('내 지침'),
+# and the persona menu's values that staff and FC choose (written by the service's settings plugin).
+CUSTOM_FILE = "CUSTOM.md"
+PERSONA_FILE = ".persona.json"
 
 
 def migrate_instructions_file(home):
@@ -58,6 +62,20 @@ def connection_policy():
     from hermes_cli.config import load_config_readonly
     startup = engine_input(load_config_readonly()) if os.environ.get("CREMA_ENGINE_INPUT") else None
     return startup["connectionPolicy"] if startup is not None else {}
+
+
+def read_product_skills_in_place():
+    """List the app's skills folder first in skills.external_dirs: the theme's skills are read there, never copied
+    into the user's folder, so no one keeps an own version of them (주인님 2026-12-02). Other listed folders stay."""
+    from hermes_cli.config import load_config_readonly, save_config
+    from tools.skills_sync import _get_bundled_dir
+
+    product = str(_get_bundled_dir())
+    listed = (load_config_readonly().get("skills") or {}).get("external_dirs") or []
+    listed = [listed] if isinstance(listed, str) else [str(entry) for entry in listed]
+    if listed[:1] != [product]:
+        save_config({"skills": {"external_dirs": [product, *(entry for entry in listed if entry != product)]}},
+                    merge_existing=True)
 
 
 def prepare_desktop(isolate_connections):

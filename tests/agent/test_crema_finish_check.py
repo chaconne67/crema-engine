@@ -179,6 +179,31 @@ def test_codex_responses_stream_is_held_until_released():
     assert "".join(deltas) == ANSWER
 
 
+def test_held_text_goes_out_in_one_delta():
+    # 운영 Krema 2026-12-03 18:06: a held answer sent as its hundreds of model deltas at once overran the page's event
+    # queue (256), and the engine closed the page's stream before the run's end.
+    deltas: list = []
+    agent = _armed_agent("codex_responses", deltas)
+    answer = ANSWER * 20
+    events = [SimpleNamespace(type="response.created"),
+              *(SimpleNamespace(type="response.output_text.delta", delta=part) for part in answer),
+              SimpleNamespace(type="response.completed", response=SimpleNamespace(status="completed", id="r1", usage=None))]
+
+    class _Stream:
+        def __iter__(self):
+            return iter(events)
+
+        def close(self):
+            return None
+
+    client = MagicMock()
+    client.responses.create.return_value = _Stream()
+    agent._run_codex_stream({}, client=client)
+    assert deltas == []
+    release_pending(agent)
+    assert deltas == [answer]
+
+
 def test_anthropic_stream_is_held_until_released():
     deltas: list = []
     agent = _armed_agent("anthropic_messages", deltas)

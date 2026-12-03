@@ -1038,8 +1038,9 @@ def start(session_id: str, role: str, message: str, model: str = "", reasoning: 
     if reasoning and reasoning not in REASONING:
         return {"error": "reasoning is low, medium, high or xhigh. Leave it out for this chat's."}
     me = _chat(session_id)
-    rows = _directory()
-    mine = next((row for row in rows if row["session"] == me), None) if me else None
+    # Archived chats too: archiving a chat in the middle of a chain does not shorten it (Codex 점검 2026-12-03).
+    rows = _read_json(CHATS_FILE)
+    mine = next((row for row in rows if row["session"] == me and not row.get("archived")), None) if me else None
     if not mine:
         return {"error": "Only a chat in the sidebar (not archived) can start another chat."}
     depth, above = 0, mine

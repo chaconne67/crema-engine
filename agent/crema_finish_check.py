@@ -85,9 +85,11 @@ def _check(agent: Any) -> _Check | None:
 
 
 def _deliver(agent: Any, parts: list[str]) -> None:
-    for text in parts:
-        if agent._deliver_to_stream_callbacks(text):
-            agent._record_streamed_assistant_text(text)
+    """Held text goes out as one delta: its hundreds of model deltas sent at once overran a watching page's event
+    queue (256), and the engine closed that page's stream before the run's end (운영 Krema 2026-12-03 18:06)."""
+    text = "".join(parts)
+    if text and agent._deliver_to_stream_callbacks(text):
+        agent._record_streamed_assistant_text(text)
 
 
 def note_tool_round(agent: Any) -> None:

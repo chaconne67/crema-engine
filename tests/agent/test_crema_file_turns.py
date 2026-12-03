@@ -862,6 +862,18 @@ def test_a_chain_of_chats_stops_three_below_the_users_chat(api, sidebar):
     assert turns._read_json(turns.CHATS_FILE) == before
 
 
+def test_an_archived_chat_in_the_chain_still_counts(api, sidebar):
+    # Codex 점검 2026-12-03: the walk read only the sidebar, so archiving d1 let d3 start a chat a level deeper.
+    rows = turns._read_json(turns.CHATS_FILE)
+    rows += [{"id": "d1", "session": turns.CHAT_PREFIX + "d1", "title": "", "project": "회사", "parent": "a",
+              "archived": True},
+             {"id": "d2", "session": turns.CHAT_PREFIX + "d2", "title": "", "project": "회사", "parent": "d1"},
+             {"id": "d3", "session": turns.CHAT_PREFIX + "d3", "title": "", "project": "회사", "parent": "d2"}]
+    turns._write_json(turns.CHATS_FILE, rows)
+    assert "3 chats below" in turns.start(turns.CHAT_PREFIX + "d3", "확인", "표를 다시 맞춰 주세요")["error"]
+    assert "not archived" in turns.start(turns.CHAT_PREFIX + "d1", "확인", "표를 다시 맞춰 주세요")["error"]
+
+
 def test_a_childs_first_task_says_why_it_was_made_and_claims_no_approval(api, new_ids, monkeypatch, tmp_path):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     turns.set_chats([{"id": "a", "session": A, "title": "기획", "project": "회사",

@@ -883,6 +883,21 @@ class TestProtectedInstructionFiles:
         assert res.get("error") and "BLOCKED" in res["error"]
         assert len(approvals["calls"]) == 1
 
+    def test_no_approval_step_writes_project_instruction_files_but_not_the_homes(self, tmp_path, approvals, monkeypatch):
+        """Crema 2026-12-03: an account whose server refuses the cards (Jabis) writes its project's AGENTS.md without
+        one; the home's SOUL.md stays refused."""
+        import tools.file_tools_write_guards as ft
+        fake_home = tmp_path / ".hermes"
+        fake_home.mkdir()
+        monkeypatch.setattr(ft, "_get_real_hermes_home", lambda: str(fake_home.resolve()))
+        monkeypatch.setattr(ft, "_server_denies_guarded_writes", lambda: True)
+        res = self._write(tmp_path / "AGENTS.md", "ok")
+        assert not res.get("error"), res
+        res = self._write(fake_home / "SOUL.md")
+        assert ft._SERVER_GUARDED_WRITE_DENIED in res.get("error", ""), res
+        assert not (fake_home / "SOUL.md").exists()
+        assert approvals["calls"] == []
+
     # ---- patch tool -----------------------------------------------------
 
     def test_patch_replace_mode_is_gated(self, tmp_path, approvals):

@@ -783,9 +783,13 @@ def _dispatch_nonstreaming_api_request(agent, api_kwargs: dict, *, make_client):
             api_kwargs.pop("_moa_prepared_request", None)
         return agent.client.chat.completions.create(**api_kwargs)
     request_client = make_client("chat_completion_request")
-    if agent.provider == "gemini-agy" and (callback := getattr(agent, "reasoning_callback", None)) is not None:
-        # Local to the ACP client; this never goes through the API middleware or onto the wire.
-        api_kwargs = {**api_kwargs, "reasoning_callback": callback}
+    if agent.provider == "gemini-agy":
+        # Local ACP callbacks: preserve the common display filters, finish check and
+        # streamed-text tracking instead of replaying prose after the process replies.
+        api_kwargs = {**api_kwargs, "reasoning_callback": getattr(agent, "reasoning_callback", None)}
+        if (callback := getattr(agent, "_fire_stream_delta", None)) is not None:
+            claim_stream_writer(agent)
+            api_kwargs["text_callback"] = callback
     # #93650: keep the bulk wire-format payload out of the SDK's GIL-holding
     # request transform. No-op unless this really is the OpenAI SDK, so the
     # MoA facade above and the suite's stand-in clients are unaffected.

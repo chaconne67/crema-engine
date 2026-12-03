@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from agent.acp_openai_bridge import completion_to_stream_chunks, render_tool_bridge_sections
+from agent.acp_openai_bridge import completion_to_stream_chunks, extract_tool_calls_from_text, render_tool_bridge_sections
 from agent.acp_client import (
     ACPClient, _effective_timeout, _model_selection_request, _render_message_content,
     _session_model_ids, _INITIALIZE_PARAMS, _ROLE_LABELS,
@@ -323,6 +323,44 @@ def probe_models(command, args, timeout):
         _release(entry, ())
 
 
+class _VisibleText:
+    """Project prose through the same parser as storage; hold possible tool syntax until resolved."""
+
+    def __init__(self, callback):
+        self.callback = callback
+        self.raw = ""
+        self.sent = ""
+
+    def feed(self, delta):
+        self.raw += delta
+        cursor = 0
+        while cursor < len(self.raw):
+            char = self.raw[cursor]
+            if char == "{":
+                # Bare-JSON tool calls are accepted by the final parser too. Until the
+                # response ends, a later XML block can change its fallback decision.
+                break
+            if char == "<":
+                tail = self.raw[cursor:]
+                if tail.startswith("<tool_call>"):
+                    end = self.raw.find("</tool_call>", cursor + len("<tool_call>"))
+                    if end < 0:
+                        break
+                    cursor = end + len("</tool_call>")
+                    continue
+                if "<tool_call>".startswith(tail):
+                    break
+            cursor += 1
+        self.finish(extract_tool_calls_from_text(self.raw[:cursor])[1])
+
+    def finish(self, visible):
+        if visible.startswith(self.sent):
+            delta = visible[len(self.sent):]
+            if delta:
+                self.callback(delta)
+                self.sent = visible
+
+
 class GeminiACPClient(ACPClient):
     """A request client leases a conversation-scoped ACP process from the engine."""
 
@@ -343,7 +381,7 @@ class GeminiACPClient(ACPClient):
     def _create_chat_completion(
         self, *, model=None, messages=None, timeout=None, tools=None, tool_choice=None,
         stream=False, crema_session_id=None, crema_run_instructions=None, crema_service_policy=None,
-        reasoning_callback=None, **_,
+        reasoning_callback=None, text_callback=None, **_,
     ):
         messages = messages or []
         conversation = (str(get_hermes_home()), crema_session_id) if crema_session_id else None
@@ -413,10 +451,17 @@ class GeminiACPClient(ACPClient):
 
             for part, final in _prompt_parts(prompt):
                 text, reasoning = [], []
+                visible = _VisibleText(text_callback) if final and text_callback is not None else None
+
+                def on_text(delta):
+                    if not self.is_closed:
+                        visible.feed(_sanitize_surrogates(delta))
+
                 result = entry.request(
                     "session/prompt", {"sessionId": entry.session_id, "prompt": [{"type": "text", "text": part}]},
                     text_parts=text, reasoning_parts=reasoning, deadline=deadline,
                     on_thought=on_thought if final and reasoning_callback is not None else None,
+                    on_text=on_text if visible is not None else None,
                 )
                 stop = result.get("stopReason") if isinstance(result, dict) else None
                 if stop != "end_turn" and not (final and stop == "max_tokens"):
@@ -426,6 +471,8 @@ class GeminiACPClient(ACPClient):
             completion = self._completion("".join(text), "".join(reasoning), model, False, usage=usage,
                                           finish_reason="length" if stop == "max_tokens" else None)
             message = completion.choices[0].message
+            if visible is not None and not self.is_closed:
+                visible.finish(message.content or "")
             message.crema_reasoning_forwarded = reasoning_forwarded
             reply = {"role": "assistant", "content": message.content}
             if message.tool_calls:

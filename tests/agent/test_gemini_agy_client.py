@@ -139,6 +139,8 @@ def test_cancel_unblocks_an_active_gemini_request(monkeypatch):
                 if method == "session/prompt":
                     started.set()
                     assert terminated.wait(5)
+                    if callback := _kwargs.get("on_text"):
+                        callback("late text after cancellation")
                     raise RuntimeError("ACP wire closed")
                 return {}
 
@@ -148,14 +150,16 @@ def test_cancel_unblocks_an_active_gemini_request(monkeypatch):
 
     monkeypatch.setattr(agy, "_GeminiWire", Wire)
     client = agy.GeminiACPClient(command="/fixture/agy", args=["acp"])
+    text = []
     with ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(complete, [{"role": "user", "content": "wait"}], client=client)
+        future = executor.submit(complete, [{"role": "user", "content": "wait"}], client=client, text_callback=text.append)
         try:
             assert started.wait(5)
             ClientLifecycleMixin()._abort_request_openai_client(client, reason="interrupt_abort")
             assert terminated.is_set()
             with pytest.raises(RuntimeError, match="ACP wire closed"):
                 future.result(timeout=5)
+            assert text == []
         finally:
             client.close()
 
@@ -430,3 +434,89 @@ def test_subscription_probe_failure_gives_login_action_and_keeps_catalog_empty(t
         assert profile.fetch_models() is None
     finally:
         reset_hermes_home_override(token)
+
+
+def test_text_reaches_display_before_acp_reply_finishes(tmp_path):
+    import json
+    from agent.chat_completion_helpers import _dispatch_nonstreaming_api_request
+    from agent.stream_delivery import StreamDeliveryMixin
+    from tests.agent.test_acp_client import _CATALOG_SERVER
+
+    seen = tmp_path / "text-received"
+    call = '<tool_call>' + json.dumps({"id": "r1", "type": "function", "function": {
+        "name": "read_file", "arguments": {"path": "fixture.txt"}}}) + '</tool_call>'
+    chunks = ["\n" + call[:5], call[5:25], call[25:]]
+    body = f"""
+        import time
+        from pathlib import Path
+        print(json.dumps({{"jsonrpc": "2.0", "method": "session/update", "params": {{
+            "update": {{"sessionUpdate": "agent_message_chunk", "content": {{"text": "I will check the file."}}}}}}}}), flush=True)
+        deadline = time.monotonic() + 3
+        while not Path({str(seen)!r}).exists():
+            if time.monotonic() >= deadline:
+                raise RuntimeError("the parent did not show text while the request was active")
+            import threading
+            threading.Event().wait(.01)
+        for text in {chunks!r}:
+            print(json.dumps({{"jsonrpc": "2.0", "method": "session/update", "params": {{
+                "update": {{"sessionUpdate": "agent_message_chunk", "content": {{"text": text}}}}}}}}), flush=True)
+        result = {{"stopReason": "end_turn", "usage": {{"inputTokens": 1, "outputTokens": 2}}}}
+"""
+    old = '        print(json.dumps({"jsonrpc": "2.0", "method": "session/update", "params": {\n' + \
+          '            "update": {"sessionUpdate": "agent_message_chunk", "content": {"text": "hello"}}}}), flush=True)\n' + \
+          '        result = {"stopReason": "end_turn"}\n'
+    assert old in _CATALOG_SERVER
+    script = tmp_path / "fake_agy_text.py"
+    script.write_text(_CATALOG_SERVER.replace(old, body), encoding="utf-8")
+    client = agy.GeminiACPClient(command=sys.executable, args=[str(script)])
+    deltas, interim = [], []
+    agent = StreamDeliveryMixin()
+    agent.provider, agent.api_mode = "gemini-agy", "chat_completions"
+    agent.reasoning_callback = None
+    agent._stream_callback = None
+    agent._strip_think_blocks = lambda text: text
+    agent._enqueue_stream_hook = lambda *args, **kwargs: None
+    agent.interim_assistant_callback = lambda text, **kw: interim.append((text, kw))
+    def receive(text):
+        deltas.append(text)
+        seen.touch()
+    agent.stream_delta_callback = receive
+    agent._reset_stream_delivery_tracking()
+    try:
+        reply = _dispatch_nonstreaming_api_request(agent, {
+            "model": "open-model", "messages": [{"role": "user", "content": "check"}], "timeout": 10,
+        }, make_client=lambda reason: client)
+        message = reply.choices[0].message
+        assert message.content == "I will check the file."
+        assert len(message.tool_calls) == 1
+        assert "".join(deltas) == message.content
+        agent._emit_interim_assistant_message({"role": "assistant", "content": message.content})
+        assert len(interim) == 1 and interim[0][1]["already_streamed"] is True
+        assert "".join(deltas) == message.content
+    finally:
+        client.close()
+        agy.close_gemini_sessions()
+
+
+@pytest.mark.parametrize("form", ["xml", "bare", "ordinary_json"])
+def test_text_projection_preserves_prose_without_streaming_tool_syntax(form):
+    import json
+    from agent.gemini_agy_client import _VisibleText
+    from agent.acp_openai_bridge import extract_tool_calls_from_text
+    raw = json.dumps({"id": "r1", "type": "function", "function": {
+        "name": "read_file", "arguments": {"path": "fixture.txt"}}})
+    middle = '<tool_call>' + raw + '</tool_call>' if form == "xml" else raw
+    if form == "ordinary_json":
+        middle = '{"example": "value"}'
+    source = "I will check.\n" + middle + "\nAfter the call."
+    expected = extract_tool_calls_from_text(source)[1]
+    for cut in range(1, len(source)):
+        output = []
+        stream = _VisibleText(output.append)
+        stream.feed(source[:cut])
+        stream.feed(source[cut:])
+        stream.finish(expected)
+        assert "".join(output) == expected
+        if form != "ordinary_json":
+            assert '<tool_call>' not in "".join(output)
+            assert '"function"' not in "".join(output)

@@ -461,7 +461,8 @@ class ACPClient:
 
         def _request(method: str, params: dict[str, Any], *, text_parts: list[str] | None = None,
                      reasoning_parts: list[str] | None = None, deadline: float | None = None,
-                     on_thought: Callable[[str], None] | None = None) -> Any:
+                     on_thought: Callable[[str], None] | None = None,
+                     on_text: Callable[[str], None] | None = None) -> Any:
             request_id = next(request_ids)
             try:
                 proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}) + "\n")
@@ -479,7 +480,8 @@ class ACPClient:
                     msg = inbox.get(timeout=0.1)
                 except queue.Empty:
                     continue
-                thought_count, had_text = len(reasoning_parts or ()), bool(text_parts)
+                thought_count, text_count = len(reasoning_parts or ()), len(text_parts or ())
+                had_text = bool(text_count)
                 handled = self._handle_server_message(
                     msg, process=proc, cwd=self._acp_cwd, text_parts=text_parts,
                     reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests,
@@ -490,6 +492,9 @@ class ACPClient:
                     if not had_text and text_parts:
                         # The first answer chunk closes the last thought paragraph.
                         on_thought("\n\n")
+                if on_text is not None and text_parts:
+                    for delta in text_parts[text_count:]:
+                        on_text(delta)
                 if handled or msg.get("id") != request_id:
                     continue
                 if "error" in msg:

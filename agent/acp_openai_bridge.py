@@ -117,7 +117,11 @@ def render_tool_bridge_sections(
     sections: list[str] = []
     if specs:
         contract = (
-            _TOOL_CALL_SHAPE + " Set arguments to a JSON object with the parameters for that tool."
+            "Available tools (OpenAI function schema). "
+            "Put each tool call in a <tool_call>{...}</tool_call> block with one JSON object "
+            "containing id/type/function{name,arguments}. Set arguments to a JSON object "
+            "with the parameters for that tool. Ordinary text outside the blocks is shown to the user; "
+            "follow the conversation instructions for progress updates before tool calls."
             if arguments_as_object else TOOL_CALL_CONTRACT
         )
         sections.append(contract + "\n" + json.dumps(specs, ensure_ascii=False))

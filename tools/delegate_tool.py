@@ -963,7 +963,10 @@ def session_joins_delegation(agent: Any) -> bool:
         function = tool.get("function") if isinstance(tool, dict) else None
         if isinstance(function, dict) and function.get("name") == "delegate_task":
             return _ONESHOT_DESCRIPTION_DELIVERY in (function.get("description") or "")
-    return False
+    # Crema: a delegate_task deferred behind Tool Search rides no tools[] bytes, so the session follows the gateway
+    # decision frozen at its first tool build (agent_joins_delegation). Without it an inline profile's deferred
+    # delegations detached and waited for the user's next message (2026-12-03 실제 대화).
+    return getattr(agent, "_delegation_inline", None) is True
 
 
 def adopt_session_delegation_mode(agent: Any) -> None:

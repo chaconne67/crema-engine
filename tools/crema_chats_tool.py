@@ -93,8 +93,8 @@ COLLABORATION_FIELDS = ("topic", "path", "mode", "reply_to", "kind", "attempt_id
                         "target_message_id")
 LEAD = ("Message, start or read the user's other chats (search: session_search). list: the chats this chat works with "
         "(number, title, project, state, started_by). models: the models a chat you start may use. send: reaches the "
-        "chat in its current reply or as its next turn. start: after the user approves a card, opens a child chat in "
-        "the sidebar, named by its role, which starts on message right away. If another chat started this chat, send "
+        "chat in its current reply or as its next turn. start: opens a child chat in the sidebar, named by its role, "
+        "which starts on message right away; split work this way when a part runs better on its own. If another chat started this chat, send "
         "it your result once with send. Send more work to a started chat instead of starting another (this brings a "
         "closed one back). ")
 READ = "read: a chat's latest reply{saved}; read instead of asking a chat to send what it found. "
@@ -115,8 +115,8 @@ PARAMETERS = {"type": "object", "properties": {
     "path": {"type": "string", "description": "contacts: a file to find the owner of."},
     "role": {"type": "string", "description": "start: its part of the work, up to 20 characters, in the user's language "
                                               "(e.g. '자료 조사')."},
-    "message": {"type": "string", "description": "send, start, work: complete on its own; up to 4000 characters (put "
-                                                 "details in a file)."},
+    "message": {"type": "string", "description": "send, start, work: complete on its own; up to 20000 characters (put "
+                                                 "longer material in a file)."},
     "mode": {"type": "string", "enum": ["queue", "steer", "interrupt"],
              "description": "send, work: steer = into its current reply (send's default); queue = after that reply "
                             "(work's default); interrupt = stop the run of work this chat gave it, only when the user "
@@ -151,7 +151,7 @@ def _plain_parameters() -> Dict[str, Any]:
     properties = {key: dict(value) for key, value in PARAMETERS["properties"].items() if key not in COLLABORATION_FIELDS}
     properties["action"]["enum"] = [a for a in properties["action"]["enum"] if a not in COLLABORATION_ONLY]
     properties["to"]["description"] = "Chat number from list."
-    properties["message"]["description"] = "send, start: complete on its own; up to 4000 characters (put details in a file)."
+    properties["message"]["description"] = "send, start: complete on its own; up to 20000 characters (put longer material in a file)."
     properties["model"]["description"] = ("start: one from models: a lighter one for clear-step work (collecting, "
                                           "checking against a rule, running tests); leave out for judgment or design.")
     return {"type": "object", "properties": properties, "required": ["action"]}

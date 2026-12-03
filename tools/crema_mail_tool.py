@@ -5,7 +5,8 @@ and sending only, 주인님 2026-11-03) do not let IMAP or SMTP in, nor sort a G
 its company (the servers come from PROVIDERS, the user never types them); its secret stays in this engine's .env and
 never reaches the terminal's commands (tools/environments/local_env_policy.py). Settings → 메일 연결 adds and
 removes accounts (connect / remove, after a real sign-in); the `mail` tool works in them. Sending always asks the
-user first on an approval card, whatever the 명령 승인 chip says: a sent mail cannot be taken back."""
+user first on an approval card, whatever the 명령 승인 chip says: a sent mail cannot be taken back. A scheduled run
+has no one to ask: the schedule the user made is the approval for what it names (주인님 2026-12-03)."""
 from __future__ import annotations
 
 import base64
@@ -39,7 +40,7 @@ PROVIDERS = {
 CONFIG_KEY = "mail_accounts"
 SECRET_PREFIX = "CREMA_MAIL_PASSWORD_"
 TIMEOUT = 30
-BODY_LIMIT = 15000
+BODY_LIMIT = 50000
 # Folder roles by the server's special-use flag, else by the usual names (Korean, or the English ones some
 # servers keep), compared without spaces and case.
 ROLES = {"\\sent": "sent", "\\trash": "trash", "\\drafts": "drafts", "\\junk": "junk"}
@@ -578,7 +579,12 @@ def _addresses(value: Any) -> List[str]:
 def ask_to_send(summary: str, what: str = "메일 보내기", key: str = "mail_send") -> Optional[str]:
     """The approval card in the chat (as for a protected instruction file: every time, one at a time, no "always"),
     for something that reaches other people and cannot be taken back — a mail, or a calendar invite
-    (tools/crema_google.py): None once the user allows it, else why it was not sent."""
+    (tools/crema_google.py): None once the user allows it, else why it was not sent. A scheduled run sends what
+    its schedule names: the user approved that when making the schedule."""
+    from tools.approval_context import _is_cron_approval_context
+    from tools.crema_schedule_tool import scheduled_turn
+    if scheduled_turn() is not None or _is_cron_approval_context():
+        return None
     from tools import approval
     from tools.approval_context import get_current_session_key
     from tools.approval_gateway_wait import _await_gateway_decision
@@ -719,7 +725,8 @@ registry.register(
                            "- Nothing is deleted for good: to delete, move it to the folder whose role is trash.\n"
                            "- A Gmail account (company 구글) is read and sent only: move and mark do not work there.\n"
                            "- send shows the user an approval card (recipients, subject, number of attachments) and "
-                           "sends only once they allow it, so before calling send, write the whole draft — "
+                           "sends only once they allow it (a scheduled run sends what its schedule names without a "
+                           "card), so before calling send, write the whole draft — "
                            "recipients, subject and body — in your reply for the user to read. When the user asks "
                            "only for a draft, show it and do not call send. If they decline, do not send it again "
                            "unless they ask.\n"

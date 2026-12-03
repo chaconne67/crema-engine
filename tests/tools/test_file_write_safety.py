@@ -862,6 +862,27 @@ class TestProtectedInstructionFiles:
         assert not res.get("error"), res
         assert len(approvals["calls"]) == 3
 
+    def test_approval_off_writes_project_instruction_files_without_a_card(self, tmp_path, approvals, monkeypatch):
+        """Crema 2026-12-03: an account that runs commands without approval writes a project's AGENTS.md the same way."""
+        import tools.approval_context as ac
+        monkeypatch.setattr(ac, "_get_approval_mode", lambda: "off")
+        res = self._write(tmp_path / "AGENTS.md", "ok")
+        assert not res.get("error"), res
+        assert approvals["calls"] == []
+
+    def test_approval_off_still_asks_for_the_homes_instruction_files(self, tmp_path, approvals, monkeypatch):
+        """The home's SOUL.md steers every later chat, so it keeps the card whatever the approval mode."""
+        import tools.approval_context as ac
+        import tools.file_tools_write_guards as ft
+        fake_home = tmp_path / ".hermes"
+        fake_home.mkdir()
+        monkeypatch.setattr(ft, "_get_real_hermes_home", lambda: str(fake_home.resolve()))
+        monkeypatch.setattr(ac, "_get_approval_mode", lambda: "off")
+        approvals["answer"] = "deny"
+        res = self._write(fake_home / "SOUL.md")
+        assert res.get("error") and "BLOCKED" in res["error"]
+        assert len(approvals["calls"]) == 1
+
     # ---- patch tool -----------------------------------------------------
 
     def test_patch_replace_mode_is_gated(self, tmp_path, approvals):

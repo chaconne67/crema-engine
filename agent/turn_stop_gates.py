@@ -163,7 +163,7 @@ def apply_stop_gates(
         )
 
     # The answer to a finish-check note: KEEP publishes the held answer, anything else replaces it.
-    final_response = crema_finish_check.resolve(agent, final_msg, final_response)
+    final_response = crema_finish_check.resolve(agent, final_msg, final_response, messages)
 
     _lsp_note = _late_lsp_verdicts(agent)
     if _lsp_note:

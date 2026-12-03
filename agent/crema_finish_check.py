@@ -11,10 +11,13 @@ one note only the model sees. The user sees one answer, never the held one and t
 - The first answer without tool calls is held (``hold_answer``): its row is typed hidden, the note
   goes in as a synthetic user row, the screen is told (status ``finishing``, '마무리 확인 중'), and the
   turn continues.
-- The answer after the note decides, also when the model works more with tools first: exactly ``KEEP``
-  sends the held answer out as the final; any other answer is the final (``resolve``). The note offers
-  KEEP without excluding tool use, so tool rounds keep the answer held (운영 Krema 2026-12-03: dropping
-  it put the word KEEP on screen). A stop while the model answers the note leaves the held answer hidden
+- The answer after the note decides, also when the model works more with tools first: ``KEEP`` alone
+  (marked up, with a full stop, or followed only by the end lines the app strips) sends the held answer out
+  as the final; any other answer is the final (``resolve``). The note offers KEEP without excluding tool
+  use, so tool rounds keep the answer held (운영 Krema 2026-12-03: dropping it put the word KEEP on screen).
+  Once answered, the note stays in the chat as a hidden user row, so the next turn reads the held answer,
+  the note and the reply to it in order (운영 점검 2026-12-03: without the note a later turn took its own
+  KEEP for words said to the user). A stop while the model answers the note leaves the held answer hidden
   (주인님 2026-12-01).
 
 Once per user turn (state is keyed by ``_current_turn_id``). ``agent.finish_check: false`` in
@@ -24,6 +27,7 @@ config turns it off. Not for subagents or the codex app-server runtime (its own 
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -44,6 +48,9 @@ FINISH_CHECK_NOTE = (
     "looking things up. To keep the reply above as it is, answer with exactly KEEP and nothing else."
 )
 KEEP = "KEEP"
+# KEEP as models write it: marked up or with a full stop; end lines the app strips may follow.
+_KEEP_LINE = re.compile(r"[\s>*_`\"'“”‘’]*KEEP[\s*_`\"'“”‘’.!。]*")
+_END_LINE = re.compile(r"[ \t>*_`]*(?:CHAT_ROLE:|CHAT_TITLE:|NEXT_INPUT:|\[\[(?:TITLE|ROLE|NEXT_INPUT):)")
 FINISHING_STATUS = "finishing"
 
 
@@ -143,16 +150,28 @@ def _show_finishing(agent: Any) -> None:
             logger.debug("finish check: status callback failed", exc_info=True)
 
 
-def resolve(agent: Any, final_msg: dict[str, Any], final_response: Any) -> Any:
-    """The answer after the note: exactly KEEP publishes the held answer (the row shows it, the wire
-    keeps KEEP); anything else is the new final. Returns the final response."""
+def _says_keep(text: Any) -> bool:
+    first, _, rest = str(text or "").strip().partition("\n")
+    return bool(_KEEP_LINE.fullmatch(first)) and all(not line.strip() or _END_LINE.match(line)
+                                                     for line in rest.splitlines())
+
+
+def resolve(agent: Any, final_msg: dict[str, Any], final_response: Any, messages: list[dict[str, Any]]) -> Any:
+    """The answer after the note: KEEP publishes the held answer (the row shows it, the wire keeps the
+    model's words); anything else is the new final. The note becomes a lasting hidden row. Returns the
+    final response."""
     check = _check(agent)
     if check is None or check.phase != "asked":
         return final_response
     check.phase = "done"
+    note = next((row for row in reversed(messages) if row.get("role") == "user"
+                 and row.get("content") == FINISH_CHECK_NOTE and row.get("_verification_stop_synthetic")), None)
+    if note is not None:
+        del note["_verification_stop_synthetic"]
+        note["display_kind"] = "hidden"
     held_parts, held_text = check.held_parts, check.held_text
     check.held_parts, check.held_text = [], ""
-    if (final_response or "").strip() != KEEP or not held_text:
+    if not _says_keep(final_response) or not held_text:
         release_pending(agent)
         return final_response
     check.pending = []

@@ -71,7 +71,11 @@ def test_keep_shows_the_held_answer_once():
     # The held row stays hidden; the KEEP row shows the held answer and keeps KEEP for the model.
     assert rows[0]["content"] == ANSWER and rows[0]["display_kind"] == "hidden"
     assert rows[1]["content"] == ANSWER and rows[1]["api_content"] == "KEEP" and not rows[1].get("display_kind")
-    assert all(m.get("content") != FINISH_CHECK_NOTE for m in result["messages"])
+    # The note stays as a hidden user row: the next turn reads the held answer, the note and KEEP in order
+    # (운영 점검 2026-12-03: without it a later turn took its own KEEP for words said to the user).
+    notes = [m for m in result["messages"] if m.get("content") == FINISH_CHECK_NOTE]
+    assert len(notes) == 1 and notes[0]["role"] == "user" and notes[0]["display_kind"] == "hidden"
+    assert not any(key.endswith("_synthetic") for key in notes[0])
 
 
 def test_the_screen_is_told_once_while_the_answer_is_held():
@@ -300,3 +304,13 @@ def test_a_stop_while_the_model_answers_the_note_keeps_the_held_answer_hidden(mo
     rows = [m for m in result["messages"] if m.get("role") == "assistant" and m.get("content") == ANSWER]
     assert len(rows) == 1 and rows[0].get("display_kind") == "hidden"
     assert not any("not shown to the user" in str(m.get("content")) for m in result["messages"])
+
+
+@pytest.mark.parametrize("text, keep", [
+    ("KEEP", True), ("KEEP.", True), ("**KEEP**", True), ("`KEEP`", True), ("KEEP\nNEXT_INPUT: 다음 할 일", True),
+    ("KEEP\n\nCHAT_TITLE: 포트 변경", True), ("KEEP 합니다", False), ("KEEP\n추가로 확인했습니다", False), ("keep", False),
+])
+def test_keep_as_models_write_it(text, keep):
+    """운영 점검 2026-12-03: 'KEEP.' or KEEP with the end lines put the word KEEP on screen."""
+    from agent.crema_finish_check import _says_keep
+    assert _says_keep(text) is keep

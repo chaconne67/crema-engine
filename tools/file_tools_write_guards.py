@@ -297,15 +297,30 @@ def _request_protected_instruction_approval(reasons: list[str], task_id: str = "
     return None if why is None else blocked.format(why=why)
 
 
+def _in_hermes_home(filepath: str, task_id: str) -> bool:
+    try:
+        resolved = os.path.realpath(str(_resolve_path_for_task(filepath, task_id)))
+    except (OSError, ValueError, RuntimeError):
+        return True
+    return any(resolved == home or resolved.startswith(home + os.sep) for home in _hermes_exempt_homes())
+
+
 def _check_protected_instruction_write(paths: list[str], task_id: str = "default") -> str | None:
     """Gate a write/patch touching protected instruction files. ONE protected file gates
-    the ENTIRE multi-file patch (one prompt, all-or-nothing)."""
+    the ENTIRE multi-file patch (one prompt, all-or-nothing). Crema: an account whose command approval is off
+    writes a project's instruction files without a card, as it runs commands (주인님 2026-12-03: the user decides the
+    risk). The account's own instruction files in its Hermes home keep the card: text written there steers every later
+    chat."""
     enabled, extra = _protected_instruction_config()
     if not enabled:
         return None
     reasons = [r for r in (_protected_instruction_reason(p, task_id, enabled=enabled, extra_patterns=extra)
                            for p in paths) if r]
     if not reasons:
+        return None
+    from tools.approval_context import _get_approval_mode
+    if _get_approval_mode() == "off" and not _server_denies_guarded_writes() and not any(
+            _in_hermes_home(p, task_id) for p in paths):
         return None
     if _server_denies_guarded_writes():
         return _SERVER_GUARDED_WRITE_DENIED

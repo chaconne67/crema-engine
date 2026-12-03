@@ -179,6 +179,20 @@ def test_send_goes_only_after_the_user_allows_it_and_lands_in_the_sent_folder(fa
     assert folder == '"&vPSwuLpUx3zVaA-"' and flags == "(\\Seen)"
 
 
+def test_a_scheduled_run_sends_without_a_card(monkeypatch):
+    """The schedule the user made is the approval for what it names (주인님 2026-12-03): no card, no one to ask."""
+    from tools.crema_schedule_tool import _scheduled_turn
+    token = _scheduled_turn.set({})
+    try:
+        assert mail_tool.ask_to_send("받는 사람 a@example.com") is None
+    finally:
+        _scheduled_turn.reset(token)
+    monkeypatch.setenv("HERMES_CRON_SESSION", "1")
+    assert mail_tool.ask_to_send("받는 사람 a@example.com") is None
+    monkeypatch.delenv("HERMES_CRON_SESSION")
+    assert mail_tool.ask_to_send("받는 사람 a@example.com") == "not sent: there is no one here to approve it"
+
+
 def test_delete_is_a_move_to_trash(fake):
     connected(fake)
     assert call(action="move", uid="9", to_folder="trash") == {"moved": "9", "from": "INBOX", "to": "휴지통"}

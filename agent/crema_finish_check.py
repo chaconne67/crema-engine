@@ -11,9 +11,11 @@ one note only the model sees. The user sees one answer, never the held one and t
 - The first answer without tool calls is held (``hold_answer``): its row is typed hidden, the note
   goes in as a synthetic user row, the screen is told (status ``finishing``, '마무리 확인 중'), and the
   turn continues.
-- The next response decides: tool calls drop the held answer (``note_tool_round``); exactly
-  ``KEEP`` sends the held answer out as the final; any other answer is the final (``resolve``). A stop
-  while the model answers the note leaves the held answer hidden (주인님 2026-12-01).
+- The answer after the note decides, also when the model works more with tools first: exactly ``KEEP``
+  sends the held answer out as the final; any other answer is the final (``resolve``). The note offers
+  KEEP without excluding tool use, so tool rounds keep the answer held (운영 Krema 2026-12-03: dropping
+  it put the word KEEP on screen). A stop while the model answers the note leaves the held answer hidden
+  (주인님 2026-12-01).
 
 Once per user turn (state is keyed by ``_current_turn_id``). ``agent.finish_check: false`` in
 config turns it off. Not for subagents or the codex app-server runtime (its own turn loop).
@@ -82,16 +84,12 @@ def _deliver(agent: Any, parts: list[str]) -> None:
 
 
 def note_tool_round(agent: Any) -> None:
-    """A response called tools: show its text, arm the check on the turn's first tool round, and
-    drop an answer held for the note (the model went back to work instead of keeping it)."""
+    """A response called tools: show its text and arm the check on the turn's first tool round. An answer
+    held for the note stays held: after more work the model may still answer KEEP."""
     release_pending(agent)
-    check = _check(agent)
-    if check is None:
-        if (getattr(agent, "api_mode", "") != "codex_app_server" and not getattr(agent, "is_subagent", False)
-                and finish_check_enabled()):
-            agent._crema_finish_check = _Check(turn_id=getattr(agent, "_current_turn_id", "") or "")
-    elif check.phase == "asked":
-        check.phase, check.held_parts, check.held_text = "done", [], ""
+    if (_check(agent) is None and getattr(agent, "api_mode", "") != "codex_app_server"
+            and not getattr(agent, "is_subagent", False) and finish_check_enabled()):
+        agent._crema_finish_check = _Check(turn_id=getattr(agent, "_current_turn_id", "") or "")
 
 
 def hold_delta(agent: Any, text: str) -> bool:

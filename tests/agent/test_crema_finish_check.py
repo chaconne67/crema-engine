@@ -96,6 +96,20 @@ def test_more_work_drops_the_held_answer():
     assert ANSWER not in shown and ANSWER not in interims and shown.strip() == DONE
 
 
+def test_keep_after_more_work_shows_the_held_answer():
+    """After the note the model checks more with tools, then keeps the held answer: the screen gets that
+    answer once, never the word KEEP (운영 Krema 2026-12-03 12:56)."""
+    result, shown, interims, requests = _run(
+        [ToolCall("todo_list", {}), Text(ANSWER), ToolCall("todo_list", {}), Text("KEEP")])
+
+    assert result["final_response"] == ANSWER
+    assert len(requests) == 4 and len(_notes(requests[3])) == 1
+    assert shown.strip() == ANSWER and "KEEP" not in shown + "".join(interims)
+    rows = [m for m in result["messages"] if m.get("role") == "assistant" and not m.get("tool_calls")]
+    assert rows[0]["content"] == ANSWER and rows[0]["display_kind"] == "hidden"
+    assert rows[-1]["content"] == ANSWER and rows[-1]["api_content"] == "KEEP" and not rows[-1].get("display_kind")
+
+
 def test_a_new_answer_replaces_the_held_one():
     result, shown, interims, requests = _run([ToolCall("todo_list", {}), Text(ANSWER), Text(DONE)])
 

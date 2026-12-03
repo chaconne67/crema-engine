@@ -2295,7 +2295,13 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
             from hermes_constants import get_hermes_home
 
             reset_gemini_session(str(get_hermes_home()), session_id)
-        agent = AIAgent(**agent_kwargs)
+        # Crema: the profile's delegation.gateway_mode reaches API turns too, read by the messaging gateway's own
+        # function (gateway/session_execution.py): "inline" builds the delegate_task whose children finish inside
+        # the call. Under "auto" the API surface keeps the background path.
+        from tools.delegate_tool_config import gateway_delegation_inline, gateway_delegation_inline_scope
+        with gateway_delegation_inline_scope(gateway_delegation_inline(
+                user_config, "api_server", interim_enabled=interim_assistant_callback is not None)):
+            agent = AIAgent(**agent_kwargs)
         attach_primary_auth_failure(agent, failure_for_route(_primary_auth_failure, resolved_route, runtime_kwargs))
         route_source = (
             "session_model_lock" if confirmed_runtime_lock

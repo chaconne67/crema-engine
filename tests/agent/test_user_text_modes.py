@@ -8,7 +8,7 @@ import pytest
 
 from agent import system_prompt as sp
 from agent.prompt_builder import (
-    CREMA_CUSTOM_HEADING, CREMA_PERSONA_HEADING, CREMA_PERSONA_MENU_HEADING, crema_persona_block,
+    CREMA_CUSTOM_HEADING, CREMA_DEFAULT_SPEECH, CREMA_PERSONA_HEADING, CREMA_PERSONA_MENU_HEADING, crema_persona_block,
 )
 from agent.system_prompt import build_system_prompt
 from tests.agent.test_system_prompt import _make_agent
@@ -55,6 +55,20 @@ def test_custom_mode_reaches_scheduled_runs_and_skips_an_empty_file(folders):
     assert CREMA_CUSTOM_HEADING not in _prompt(home, project, _user_text="custom")
 
 
+def test_custom_mode_speaks_formal_polite_by_default_ahead_of_the_developers_own_text(folders):
+    """주인님 2026-12-03 (기본 말투는 '다·까'): a developer has no persona menu, so 합니다체 is said ahead of 내 지침,
+    which comes after it and wins; with no 내 지침 the default stays. The other modes say their own speech level."""
+    home, project = folders
+    assert "합니다체" in CREMA_DEFAULT_SPEECH
+    prompt = _prompt(home, project, _user_text="custom")
+    assert prompt.count(CREMA_DEFAULT_SPEECH) == 1
+    assert prompt.index(CREMA_DEFAULT_SPEECH) < prompt.index(CREMA_CUSTOM_HEADING + "\n\nCUSTOM_SENTINEL")
+    (home / "CUSTOM.md").write_text("  \n")
+    assert _prompt(home, project, _user_text="custom").count(CREMA_DEFAULT_SPEECH) == 1
+    for mode in ("files", "persona"):
+        assert CREMA_DEFAULT_SPEECH not in _prompt(home, project, _user_text=mode)
+
+
 def test_persona_mode_renders_the_chosen_values_last_in_the_assistant_prompt(folders):
     home, project = folders
     values = {"agent_name": "루나", "address": "팀장님", "tone": "formal", "personality": "direct", "length": "detailed"}
@@ -77,7 +91,7 @@ def test_persona_menu_defaults_fill_a_missing_or_broken_file(folders):
         expected = crema_persona_block({})
     assert expected in missing and expected in broken
     assert expected.startswith(CREMA_PERSONA_MENU_HEADING)
-    for line in ("Your name is Jabis.", "don't call them by a name or title", "해요체", "Calm:"):
+    for line in ("Your name is Jabis.", "don't call them by a name or title", "합니다체", "Calm:"):
         assert line in expected
     assert "Short:" not in expected and "Detailed:" not in expected
 

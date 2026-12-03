@@ -556,7 +556,14 @@ CREMA_PERSONA_LINES = {
                     "behind it.",
     },
 }
-CREMA_PERSONA_DEFAULTS = {"tone": "soft", "personality": "calm", "length": "auto"}
+CREMA_PERSONA_DEFAULTS = {"tone": "formal", "personality": "calm", "length": "auto"}
+# Replies speak 합니다체 unless the user chooses otherwise (주인님 2026-12-03: 기본 말투는 '다·까'): the persona menu's
+# default above, and for a developer, who has no menu, this section ahead of their own instructions.
+CREMA_DEFAULT_SPEECH = (
+    "# Speech level (default)\n"
+    f"{CREMA_PERSONA_LINES['tone']['formal']} The user's own instructions, or what they ask in the chat, win over "
+    "this. Text you write for someone else, such as a document or an email, takes the speech level its reader needs."
+)
 
 
 def _persona_word(value: Any) -> str:
@@ -582,18 +589,18 @@ def crema_persona_block(values: Any) -> str:
 
 
 def build_user_text_prompt(mode: str, home: "Path | None", context_length: Optional[int]) -> str:
-    """The account's own text for *mode* (agent._user_text): CUSTOM.md for "custom", the persona menu for
-    "persona"; "files" has SOUL.md and KREMA.md in their own places, so nothing here."""
+    """The account's own text for *mode* (agent._user_text): the default speech level and CUSTOM.md for "custom",
+    the persona menu for "persona"; "files" has SOUL.md and KREMA.md in their own places, so nothing here."""
     from crema_startup import CUSTOM_FILE, PERSONA_FILE
     home = Path(home) if home is not None else get_hermes_home()
     if mode == "custom":
         path = home / CUSTOM_FILE
         content = _read_context_file(path)
         if not content:
-            return ""
+            return CREMA_DEFAULT_SPEECH
         body = _truncate_content(_scan_context_content(content, CUSTOM_FILE, user_authored=True), CUSTOM_FILE,
                                  context_length=context_length, read_path=str(path))
-        return f"{CREMA_CUSTOM_HEADING}\n\n{body.strip()}"
+        return f"{CREMA_DEFAULT_SPEECH}\n\n{CREMA_CUSTOM_HEADING}\n\n{body.strip()}"
     if mode == "persona":
         try:
             values = json.loads(_read_context_file(home / PERSONA_FILE) or "{}")

@@ -80,8 +80,9 @@ async def test_run_steer_before_adoption_reaches_the_turns_agent_not_the_cached_
         store.close_all_db_handles()
 
 
+@pytest.mark.parametrize("subject_mode", [False, True])
 @pytest.mark.asyncio
-async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monkeypatch):
+async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monkeypatch, subject_mode):
     from gateway.session_results import execution_result
     from tests.gateway.test_api_unknown_resolution import _OTHER_AUTH_HEADERS
 
@@ -96,7 +97,7 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
         if len(executed) == 1:
             started.set()
             await finish.wait()
-        result = {"final_response": "결과를 확인했습니다.", "messages": []}
+        result = {"final_response": "결과를 확인했습니다.", "messages": [], "turn_id": "turn-result"}
         execution_result.get()["result"] = result
         return result["final_response"]
 
@@ -122,6 +123,10 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
 
     def model(parent, prompt, history, *, inherit_route):
         assert parent is resident and inherit_route
+        if isinstance(prompt, list):
+            assert prompt[-1]["type"] == "image_url"
+            assert prompt[-1]["image_url"]["url"].startswith("data:image/")
+            prompt = prompt[0]["text"]
         data = json.loads(prompt.splitlines()[-1])
         calls.append(data)
         text = data["user_message"]
@@ -138,6 +143,16 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
     try:
         code, first = await post("schedule", {"input": "이미지 확인", "krema_intake": {"mode": "auto"}})
         assert code == 202 and "receipt" not in first and not calls
+        recovered = await client.get("/v1/krema-inputs/schedule", params={"session_id": session},
+                                     headers=_AUTH_HEADERS)
+        recovered_body = await recovered.json()
+        assert recovered.status == 200
+        assert recovered_body["run_id"] == first["run_id"]
+        assert recovered_body["status"] == "queued"
+        assert (await client.get("/v1/krema-inputs/schedule", params={"session_id": "agent-client-other"},
+                                 headers=_AUTH_HEADERS)).status == 404
+        assert (await client.get("/v1/krema-inputs/schedule", params={"session_id": session},
+                                 headers=_OTHER_AUTH_HEADERS)).status == 404
         await asyncio.wait_for(started.wait(), 5)
         adapter._set_run_status(first["run_id"], "running", scheduled=True)
         commit = {"input": "커밋", "krema_intake": {"mode": "auto"}}
@@ -145,11 +160,28 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
         assert left[0] == right[0] == 202
         assert left[1]["receipt"] == right[1]["receipt"] == {"queued": True, "message": "사진을 확인한 뒤 변경 사항을 기록할게요."}
         assert left[1]["run_id"] == right[1]["run_id"] and len(calls) == 1
-        status = {"input": "아까 말한 변경 사항은 어찌 되어 가요?", "krema_intake": {"mode": "auto"}}
-        code, reply = await post("ask", status)
+        if subject_mode:
+            status_key = "ask-subject"
+            status = {"input": "THIS INPUT MUST NOT BE SENT", "krema_intake": {
+                "subject": "이 사진에서 진행 중인 작업을 설명해 주세요.",
+                "images": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,BB=="}}],
+            }}
+            expected_text = "이 사진에서 진행 중인 작업을 설명해 주세요."
+        else:
+            status_key = "ask"
+            status = {"input": [{"role": "user", "content": [
+                {"type": "text", "text": "아까 말한 변경 사항은 어찌 되어 가요?"},
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+            ]}], "krema_intake": {"mode": "auto"}}
+            expected_text = "아까 말한 변경 사항은 어찌 되어 가요?\n[첨부 이미지]"
+        code, reply = await post(status_key, status)
         assert code == 200 and reply == {"message": "앞선 확인이 끝나기를 기다려요."}
-        assert await post("ask", status) == (200, reply) and len(calls) == 2
-        assert (await post("ask", commit))[0] == 409
+        assert calls[-1]["user_message"] == expected_text
+        assert await post(status_key, status) == (200, reply) and len(calls) == 2
+        recovered_inline = await client.get(f"/v1/krema-inputs/{status_key}", params={"session_id": session},
+                                            headers=_AUTH_HEADERS)
+        assert (await recovered_inline.json())["krema_inline"] == reply["message"]
+        assert (await post(status_key, commit))[0] == 409
         legacy = {"krema_intake": {"subject": "커밋"}}
         assert (await post("ask-other", legacy, _OTHER_AUTH_HEADERS))[0] == 404
         assert (await post("ask-chat", {**legacy, "session_id": "agent-client-other"}))[0] == 404
@@ -159,8 +191,13 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
         await asyncio.wait_for(asyncio.gather(*list(adapter._active_run_tasks.values())), 8)
         _, done = await post("ask-again", legacy)
         assert done == {"message": "결과를 확인했습니다."}
-        assert await post("ask", status) == (200, reply)
+        assert await post(status_key, status) == (200, reply)
         assert executed == ["이미지 확인", "커밋"]
+        recovered_done = await client.get("/v1/krema-inputs/schedule", params={"session_id": session},
+                                          headers=_AUTH_HEADERS)
+        recovered_done_body = await recovered_done.json()
+        assert recovered_done_body["output"] == "결과를 확인했습니다."
+        assert recovered_done_body["turn_id"] == "turn-result"
     finally:
         finish.set()
         await client.close()

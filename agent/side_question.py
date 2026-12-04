@@ -120,7 +120,13 @@ def _answer_via_fork(parent_agent: Any, question: str, history: Optional[list[di
             "Side question (/btw) denied tool call: {tool_name}. "
             "Tools are disabled here — answer directly from the conversation context."))
         snapshot = trim_snapshot_for_fork(history)
-        result = fork.run_conversation(user_message=f"{_FORK_PROMPT}\n\nSide question: {question}",
+        if isinstance(question, list):
+            user_message = list(question)
+            if user_message and isinstance(user_message[0], dict) and user_message[0].get("type") == "text":
+                user_message[0] = {**user_message[0], "text": f"{_FORK_PROMPT}\n\n{user_message[0].get('text', '')}"}
+        else:
+            user_message = f"{_FORK_PROMPT}\n\nSide question: {question}"
+        result = fork.run_conversation(user_message=user_message,
                                        conversation_history=_digest_history(snapshot) if routed else snapshot)
         answer = (result or {}).get("final_response", "") or ""
         if not answer and result and result.get("error"):

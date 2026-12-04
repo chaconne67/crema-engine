@@ -2234,6 +2234,20 @@ class TestRunIdempotency:
         assert done_record is None
         store.close()
 
+    def test_krema_input_receipt_survives_replay_retention(self, tmp_path):
+        from gateway.platforms.api_server_run_idempotency import RunIdempotencyStore
+
+        store = RunIdempotencyStore(str(tmp_path / "idem.db"))
+        with patch("gateway.platforms.api_server.time.time", return_value=100):
+            store.reserve("tenant", "krema-input:42", "fp", "run_42",
+                          {"status": "completed", "session_id": "agent-client-chat", "output": "done"})
+        with patch("gateway.platforms.api_server.time.time",
+                   return_value=100 + RunIdempotencyStore.RETENTION_SECONDS + 1):
+            record = store.status_for_key("tenant", "krema-input:42")
+        assert record["run_id"] == "run_42"
+        assert record["status"]["output"] == "done"
+        store.close()
+
     def test_room_terminal_receipt_survives_offline_home_until_grant_horizon(
         self, tmp_path, monkeypatch
     ):

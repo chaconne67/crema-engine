@@ -59,12 +59,15 @@ def check_api_turn(authority, ref, payload):
         # browser-extension control existed may carry it and must still recover. 'krema_direct_text' likewise
         # (old web compatibility, not read): admissions from before the child approval card may carry it.
         if (set(data) - {'history', 'settings', 'turn_author', 'media', 'run_owner_scope', 'browser_control',
-                         'relay_metadata', 'resume_unanswered', 'heartbeat', 'crema_scheduled', 'krema_direct_text'}
+                         'relay_metadata', 'resume_unanswered', 'heartbeat', 'crema_scheduled', 'krema_direct_text',
+                         'api_run_id', 'krema_input_id'}
                 or not isinstance(data.get('krema_direct_text', ''), str)
                 or data.get('resume_unanswered', True) is not True
                 or data.get('crema_scheduled', True) is not True
                 or not {'history', 'settings'} <= set(data)
                 or not isinstance(data.get('relay_metadata', {}), dict)
+                or ('api_run_id' in data and not isinstance(data['api_run_id'], str))
+                or ('krema_input_id' in data and not isinstance(data['krema_input_id'], str))
                 or (data['history'] is not None and not isinstance(data['history'], list))
                 or ('run_owner_scope' in data and not _valid_owner_scope(data['run_owner_scope']))):
             raise AuthorityRefusal('invalid_params')
@@ -81,6 +84,15 @@ def check_api_turn(authority, ref, payload):
 
 def _valid_owner_scope(value):
     return isinstance(value, str) and _OWNER_SCOPE_RE.fullmatch(value) is not None
+
+
+def current_api_run_context() -> dict[str, str]:
+    """Return the public API run identifiers for the currently executing API turn."""
+    current = api_execution.get()
+    if not isinstance(current, dict):
+        return {}
+    return {key: str(current[key]) for key in ("run_id", "krema_input_id")
+            if isinstance(current.get(key), str) and current[key]}
 
 
 def api_session_vars():
@@ -201,6 +213,10 @@ def admit_api_steps(adapter, **kwargs):
         payload['api_turn_v1']['heartbeat'] = kwargs['heartbeat']
     if kwargs.get('krema_direct_text'):
         payload['api_turn_v1']['krema_direct_text'] = kwargs['krema_direct_text']
+    if kwargs.get('active_run_id'):
+        payload['api_turn_v1']['api_run_id'] = str(kwargs['active_run_id'])
+    if kwargs.get('krema_input_id'):
+        payload['api_turn_v1']['krema_input_id'] = str(kwargs['krema_input_id'])
     if kwargs.get('crema_scheduled') is True:
         payload['api_turn_v1']['crema_scheduled'] = True
     if kwargs.get('relay_metadata'):
@@ -441,7 +457,9 @@ def prepare_api_execution(authority, ref, payload):
             'content': content, 'turn_author': data.get('turn_author') if data else None,
             'relay_metadata': data.get('relay_metadata') if data else None,
             'crema_scheduled': bool(data and data.get('crema_scheduled')),
-            'resume_unanswered': bool(data and data.get('resume_unanswered'))}
+            'resume_unanswered': bool(data and data.get('resume_unanswered')),
+            'run_id': data.get('api_run_id') if data else None,
+            'krema_input_id': data.get('krema_input_id') if data else None}
 
 
 def _api_observers(authority, session_id):

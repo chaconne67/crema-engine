@@ -208,6 +208,10 @@ class RunIdempotencyStore:
             (now - self.ACKNOWLEDGED_RETENTION_SECONDS, now, now - self.RETENTION_SECONDS),
         ).fetchall()
         for stale_scope, stale_key, stale_status in stale:
+            # Krema request receipts are the durable link used after a client loses its
+            # acceptance response; they outlive the short POST replay window.
+            if stale_key.startswith("krema-input:"):
+                continue
             try:
                 terminal = json.loads(stale_status).get("status") in TERMINAL_STATUSES
             except Exception:

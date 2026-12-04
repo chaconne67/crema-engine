@@ -457,6 +457,9 @@ class TestDelivery:
             interrupted=False,
             model="test-model",
             platform="cli",
+            turn_id="turn_e2e",
+            run_id="run_public_1",
+            krema_input_id="msg-42",
         )
         assert outbound_webhooks.flush()
 
@@ -468,6 +471,9 @@ class TestDelivery:
         assert payload["session_id"] == "sess_e2e"
         assert payload["extra"]["completed"] is True
         assert payload["extra"]["model"] == "test-model"
+        assert payload["extra"]["turn_id"] == "turn_e2e"
+        assert payload["extra"]["run_id"] == "run_public_1"
+        assert payload["extra"]["krema_input_id"] == "msg-42"
 
         assert req["headers"]["X-Hermes-Event"] == "on_session_end"
         assert req["headers"]["X-Hermes-Delivery"]

@@ -854,6 +854,7 @@ def finalize_turn(
             (getattr(agent, "request_overrides", {}) or {}).get("extra_body") or {}
         ).get("service_tier"),
         "session_id": agent.session_id,
+        "turn_id": turn_id,
     }
     if agent._tool_guardrail_halt_decision is not None:
         result["guardrail"] = agent._tool_guardrail_halt_decision.to_metadata()
@@ -917,8 +918,19 @@ def finalize_turn(
     # Memory provider on_session_end()/shutdown_all() are NOT called here:
     # run_conversation() runs once per message; CLI/gateway own session-end cleanup.
     if not getattr(agent, "_persist_disabled", False):
+        run_fields = {}
+        try:
+            from gateway.session_api_turn import current_api_run_context
+            run_fields.update(current_api_run_context())
+        except ImportError:
+            pass
+        if not run_fields and getattr(agent, "_crema_run_id", None):
+            run_fields["run_id"] = agent._crema_run_id
+            if getattr(agent, "_crema_input_id", None):
+                run_fields["krema_input_id"] = agent._crema_input_id
         _invoke_hook_safely(
             "on_session_end", logger,
+            **run_fields,
             session_id=agent.session_id,
             task_id=effective_task_id,
             turn_id=turn_id,

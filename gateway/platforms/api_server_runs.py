@@ -307,6 +307,7 @@ def _initialize_run_state(self, *, store_factory) -> None:
 def _http_routes(self) -> list[tuple[str, str, Any]]:
     return [
         ("POST", "/v1/runs", self._handle_runs), ("GET", "/v1/runs/{run_id}", self._handle_get_run),
+        ("GET", "/v1/krema-inputs/{request_id}", self._handle_krema_input_status),
         ("GET", "/v1/runs/{run_id}/events", self._handle_run_events),
         ("POST", "/v1/runs/{run_id}/approval", self._handle_run_approval),
         ("POST", "/v1/runs/{run_id}/clarify", self._handle_run_clarify),
@@ -698,6 +699,7 @@ class _RunLaunch:
     turn_author: Optional[dict[str, Any]] = None  # memory-attribution label only; grants nothing
     admission: Any = None
     task_label: str = ""
+    krema_input_id: Optional[str] = None
     walked_from: Optional[str] = None  # the swept stored session the chain moved past (``bind_api_steps``)
     cwd: str = ""  # Crema: the folder this run works in ("" = the engine's TERMINAL_CWD)
     scheduled: Optional[dict] = None
@@ -856,6 +858,8 @@ async def _admit_run_to_authority(
         with self._profile_scope(launch.request_profile):
             launch.admission = await admit_api_turn_async(self, user_message=launch.user_message,
                 conversation_history=launch.conversation_history, active_run_id=run_id,
+                krema_input_id=(idempotency_key.removeprefix("krema-input:")
+                                if idempotency_key.startswith("krema-input:") else None),
                 run_owner_scope=self._run_owners[run_id],
                 turn_author=launch.turn_author, krema_direct_text=launch.task_label,
                 crema_scheduled=launch.scheduled is not None,
@@ -938,10 +942,23 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
             return _json_error(_openai_error, "Invalid chat input", status=400)
         if not self._run_idempotency_store.durable or getattr(self.gateway_runner, 'session_authority', None) is None:
             return _json_error(_openai_error, "Chat input storage unavailable", status=503)
+        intake_images = []
         if "subject" in intake:
             subject = intake["subject"]
-            if not isinstance(subject, str) or len(subject) > 180 or set(intake) != {"subject"}:
+            if (not isinstance(subject, str) or len(subject) > 180
+                    or set(intake) not in ({"subject"}, {"subject", "images"})):
                 return _json_error(_openai_error, "Invalid status question", status=400)
+            raw_images = intake.get("images", [])
+            if not isinstance(raw_images, list) or len(raw_images) > 10:
+                return _json_error(_openai_error, "Invalid status question images", status=400)
+            if raw_images:
+                try:
+                    normalized = _api_server._normalize_multimodal_content(raw_images)
+                except ValueError as exc:
+                    return _api_server._multimodal_validation_error(exc, param="krema_intake.images")
+                if not isinstance(normalized, list) or any(part.get("type") != "image_url" for part in normalized):
+                    return _json_error(_openai_error, "Status question images must contain images only", status=400)
+                intake_images = normalized
         elif set(intake) == {"mode"}:
             if intake["mode"] not in ("auto", "queue"):
                 return _json_error(_openai_error, "Invalid input mode", status=400)
@@ -1058,7 +1075,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
             for attempt in range(2):
                 try:
                     decision = await asyncio.to_thread(chat_intake_answer, self, session_id, conversation_history,
-                                                       work, intake_text(user_message), mode, options, shared_history)
+                                                       work, user_message, mode, options, shared_history, images=intake_images)
                 except Exception:
                     logger.warning("Chat intake agent failed", exc_info=True)
                     return _json_error(_openai_error, "Chat agent could not answer", code="intake_unavailable", status=503)
@@ -1124,6 +1141,8 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
         task_label=intake.get("label", "") if intake else "",
+        krema_input_id=(idempotency_key.removeprefix("krema-input:")
+                        if idempotency_key.startswith("krema-input:") else None),
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its
@@ -1269,9 +1288,16 @@ def _run_agent_sync(self, run: _RunLaunch, agent, approval_notify, *, _api_serve
             # the existing capture lease until the agent has written the path to history.
             if isinstance(user_message, list) and (media := commit_api_images(user_message, max_images=None)):
                 user_message = restore_api_images(user_message, media)
-            r = agent.run_conversation(
-                user_message=user_message, conversation_history=run.conversation_history,
-                task_id=effective_task_id, **author_kwargs)
+            agent._crema_run_id = run.run_id
+            if run.krema_input_id:
+                agent._crema_input_id = run.krema_input_id
+            try:
+                r = agent.run_conversation(
+                    user_message=user_message, conversation_history=run.conversation_history,
+                    task_id=effective_task_id, **author_kwargs)
+            finally:
+                agent.__dict__.pop("_crema_run_id", None)
+                agent.__dict__.pop("_crema_input_id", None)
         finally:
             # Clear ownership now so a later stop can't reap work this run left running.
             _api_server._clear_turn_process_ownership(agent)
@@ -1716,6 +1742,41 @@ async def _handle_get_run(self, request: web.Request, *, _api_server) -> web.Res
     _, status, _, _, err = _load_owned_run(
         self, request, _api_server=_api_server, permission="status", active_fallback=True)
     return err or web.json_response(status)
+
+
+async def _handle_krema_input_status(self, request: web.Request, *, _api_server) -> web.Response:
+    """Recover one Krema request by its existing idempotency key, without admitting work."""
+    auth_err = self._check_run_auth(request, permission="status")
+    if auth_err:
+        return auth_err
+    request_id = request.match_info["request_id"]
+    session_id = request.query.get("session_id", "")
+    if (not request_id or len(request_id) > 180 or any(ord(ch) < 33 for ch in request_id)
+            or not session_id.startswith("agent-client-") or len(session_id) > 255):
+        return _run_not_found(_api_server._openai_error, request_id)
+    scope = self._run_idempotency_scope(request)
+    record = self._run_idempotency_store.status_for_key(scope, f"krema-input:{request_id}")
+    if not record:
+        return _run_not_found(_api_server._openai_error, request_id)
+    status = record["status"]
+    if status.get("session_id") != session_id:
+        return _run_not_found(_api_server._openai_error, request_id)
+    projection = None
+    try:
+        from gateway.platforms.api_server_authority_runs import run_projection
+        projection = run_projection(self, record["run_id"])
+    except Exception:
+        logger.warning("Krema input status projection failed", exc_info=True)
+    if projection and projection.get("session_id") == session_id:
+        status = {**status, **projection}
+    result = {"run_id": record["run_id"], "status": status.get("status", "unknown"),
+              "session_id": session_id, "updated_at": record.get("updated_at")}
+    for name in ("output", "krema_inline", "turn_id", "error", "partial", "interrupted", "completed",
+                 "progress_at", "tool", "tool_started_at", "tool_completed_at", "last_tool",
+                 "last_tool_started_at", "last_tool_completed_at", "pending_controls"):
+        if name in status:
+            result[name] = status[name]
+    return web.json_response(result)
 
 
 async def _handle_run_events(self, request: web.Request, *, _api_server) -> web.StreamResponse:

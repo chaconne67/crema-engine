@@ -36,7 +36,7 @@ def _runs_client(adapter):
     adapter._expected_api_key = lambda: _API_KEYS[_OWNER.get()]
     app = web.Application(middlewares=[select_owner])
     for method, path, handler in adapter._http_route_table():
-        if path.startswith("/v1/runs"):
+        if path.startswith("/v1/runs") or path.startswith("/v1/krema-inputs"):
             app.router.add_route(method, path, handler)
     return TestClient(TestServer(app))
 

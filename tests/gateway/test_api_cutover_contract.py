@@ -63,7 +63,8 @@ def test_api_author_is_admission_scoped_not_session_identity(api, owner):
     from gateway.turn_context import TurnContext
     from persistence.core.errors import AuthorityRefusal
     author = {'id': 'bot:peer', 'name': 'Peer', 'is_bot': True}
-    args = dict(session_id='author', request_id='one', user_message='hello', conversation_history=[], turn_author=author)
+    args = dict(session_id='author', request_id='one', active_run_id='run_author',
+                krema_input_id='input_author', user_message='hello', conversation_history=[], turn_author=author)
     _, ref, row = admit_api_turn(api, **args)
     assert row['payload']['api_turn_v1']['turn_author'] == author
     author['name'] = 'changed'
@@ -74,7 +75,12 @@ def test_api_author_is_admission_scoped_not_session_identity(api, owner):
     restore_api_session(owner, ref.session_id)
     seen = []
     def run(message, *, turn_author=None, **kwargs):
-        seen.append(turn_author)
+        from concurrent.futures import ThreadPoolExecutor
+        from gateway.session_api_turn import current_api_run_context
+        from tools.thread_context import propagate_context_to_thread
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            run_context = executor.submit(propagate_context_to_thread(current_api_run_context)).result(timeout=5)
+        seen.append((turn_author, run_context))
         return {'final_response': 'ok'}
     agent = SimpleNamespace(run_conversation=run)
     turn = TurnRunner(SimpleNamespace(session_authority=None, _consume_pending_native_image_paths=lambda key: []),
@@ -87,7 +93,32 @@ def test_api_author_is_admission_scoped_not_session_identity(api, owner):
             turn._run_conversation_with_approval(agent, [], None, None, None)
         finally:
             api_execution.reset(token)
-    assert seen == [row['payload']['api_turn_v1']['turn_author'], None]
+    assert seen == [
+        (row['payload']['api_turn_v1']['turn_author'],
+         {'run_id': 'run_author', 'krema_input_id': 'input_author'}),
+        (None, {}),
+    ]
+
+
+
+def test_api_run_identity_and_krema_input_id_survive_the_admission(api, owner):
+    from gateway.session_api_turn import current_api_run_context, prepare_api_execution
+
+    authority, ref, row = admit_api_turn(
+        api, session_id="run-identity", active_run_id="run_public_1", krema_input_id="user-msg-9",
+        user_message="hello", conversation_history=[], run_owner_scope="a" * 64)
+    saved = row["payload"]["api_turn_v1"]
+    assert saved["api_run_id"] == "run_public_1"
+    assert saved["krema_input_id"] == "user-msg-9"
+    prepared = prepare_api_execution(authority, ref, row["payload"])
+    assert prepared["run_id"] == "run_public_1"
+    assert prepared["krema_input_id"] == "user-msg-9"
+    from gateway.session_api_turn import api_execution
+    token = api_execution.set(prepared)
+    try:
+        assert current_api_run_context() == {"run_id": "run_public_1", "krema_input_id": "user-msg-9"}
+    finally:
+        api_execution.reset(token)
 
 
 def test_persisted_owner_scope_is_private_strict_and_legacy_safe(api, owner):

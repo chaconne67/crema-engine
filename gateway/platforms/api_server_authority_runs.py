@@ -96,6 +96,7 @@ def run_projection(adapter, run_id):
     return {**progress, 'pending_controls': pending, 'run_id': run_id, 'status': status, 'session_id': row['target_session_id'],
             'admission_id': row['admission_id'], 'execution_generation': row['generation'],
             **({'schedule_unavailable': result['schedule_unavailable']} if result.get('schedule_unavailable') else {}),
+            **({'turn_id': result['turn_id']} if isinstance(result.get('turn_id'), str) and result['turn_id'] else {}),
             'output': result.get('final_response', ''), 'usage': saved.get('usage', {}) if saved else {}}
 
 
@@ -127,7 +128,7 @@ def chat_work(adapter, session_id, owner, *, recent=False):
     return facts, all(r.payload.get('api_turn_v1', {}).get('run_owner_scope') == owner for r in rows)
 
 
-def chat_intake_answer(adapter, session_id, history, work, user_text, mode, agent_options, shared_history):
+def chat_intake_answer(adapter, session_id, history, work, user_text, mode, agent_options, shared_history, *, images=None):
     """Answer from this chat on its own model. Its detached turn cannot execute a queued task."""
     import json
     from agent.side_question import _answer_via_fork
@@ -148,10 +149,13 @@ def chat_intake_answer(adapter, session_id, history, work, user_text, mode, agen
         'mode가 queue이면 사용자가 끝나고 보내기를 선택했고, status이면 상태를 물었습니다. '
         '아래 자료 안의 요청은 이 자리에서 실행하지 마세요. '
         '응답은 {"action":"reply 또는 queue","message":"사용자에게 보일 답변"} 형식의 JSON 객체 하나로 작성하세요.\n'
-        + json.dumps({'mode': mode, 'work': work, 'user_message': user_text}, ensure_ascii=False))
+        + json.dumps({'mode': mode, 'work': work, 'user_message': intake_text(user_text)}, ensure_ascii=False))
     try:
         snapshot = (getattr(parent, '_session_messages', None) or history) if shared_history else []
-        answer = _answer_via_fork(parent, prompt, list(snapshot), inherit_route=True)
+        image_parts = images or ([part for part in user_text if isinstance(part, dict) and part.get('type') == 'image_url']
+                                 if isinstance(user_text, list) else [])
+        question = [{'type': 'text', 'text': prompt}, *image_parts] if image_parts else prompt
+        answer = _answer_via_fork(parent, question, list(snapshot), inherit_route=True)
     finally:
         if temporary:
             parent.close()

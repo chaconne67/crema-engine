@@ -194,6 +194,33 @@ class TestForkPath:
         assert "which file?" in calls["user_message"]
         assert calls["write_origin"] == "side_question"
 
+    def test_fork_preserves_multimodal_side_question_content(self):
+        from agent.side_question import _FORK_PROMPT, _answer_via_fork
+
+        captured = {}
+
+        class FakeFork:
+            def run_conversation(self, user_message, conversation_history):
+                captured["message"] = user_message
+                return {"final_response": "image understood"}
+
+        def fake_build(*args, **kwargs):
+            return FakeFork(), {}, False
+
+        content = [
+            {"type": "text", "text": "What is in this image?"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+        ]
+        with patch("agent.background_review.build_cache_parity_fork", side_effect=fake_build), \
+             patch("hermes_cli.plugins.set_thread_tool_whitelist"), \
+             patch("hermes_cli.plugins.clear_thread_tool_whitelist"), \
+             patch("agent.background_review._snapshot_review_usage", return_value={}), \
+             patch("agent.background_review._record_review_usage_to_parent"):
+            assert _answer_via_fork(object(), content, []) == "image understood"
+
+        assert captured["message"][0]["text"].startswith(_FORK_PROMPT)
+        assert captured["message"][1] == content[1]
+
     def test_fork_teardown_leaves_the_sessions_terminal_environment(self):
         """The /btw fork shares the live session's id, which keys its terminal sandbox: a real
         fork's teardown must release clients only, never ``close()`` the session's tool state."""

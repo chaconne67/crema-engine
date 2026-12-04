@@ -31,6 +31,8 @@ def test_translation_uses_the_learning_review_model_and_takes_only_the_json_fiel
     with patch("agent.background_review.load_background_review_settings", return_value=route), \
             patch("agent.auxiliary_client.call_llm", side_effect=call_llm):
         assert crema_thinking.translate("I'll check the log first.") == "로그를 먼저 봅니다."
+    assert len(calls) == 1
+    assert calls[0]["task"] == "crema_thinking"
     assert (calls[0]["provider"], calls[0]["model"]) == ("anthropic", "claude-haiku-5-5")
     assert calls[0]["messages"][1]["content"] == "<summary>\nI'll check the log first.\n</summary>"
 

@@ -99,80 +99,71 @@ def run_projection(adapter, run_id):
             'output': result.get('final_response', ''), 'usage': saved.get('usage', {}) if saved else {}}
 
 
-def chat_task_status(adapter, session_id, owner, *, subject=None, admitted_id=None):
-    """Read this caller's requests in the session FIFO without starting a model turn."""
+def intake_text(content):
+    if isinstance(content, str):
+        return content
+    return '\n'.join(part.get('text') or '[첨부 이미지]' for part in content
+                     if isinstance(part, dict)) if isinstance(content, list) else ''
+
+
+def chat_work(adapter, session_id, owner, *, recent=False):
+    """Only this credential's FIFO supplies facts. Never copy another caller's input."""
     from gateway.platforms.api_server_store import authority_store
     authority = _authority(adapter)
-    if authority is None:
-        raise AuthorityRefusal('storage_unavailable')
     store = authority_store(authority)
-    rows = store.admissions.list(session_id=authority.logical_owner(session_id), pending_only=subject is None)
-    tasks = []
-    for row in rows:
-        api = row.payload.get('api_turn_v1', {})
-        if api.get('run_owner_scope') != owner:
-            continue
-        label = api.get('krema_direct_text') or row.payload.get('text', '')
-        if isinstance(label, list):
-            label = next((part.get('text') for part in label if isinstance(part, dict) and part.get('text')), '')
-        lines = (label or '').strip().splitlines()
-        tasks.append((row, lines[0][:180] if lines else '첨부 자료 확인', api.get('crema_scheduled') is True))
-
-    if admitted_id is not None:
-        before = []
-        for row, label, _ in tasks:
-            if row.request_id == admitted_id:
-                break
-            before.append(label)
-        else:
-            return {}
-        if not before:
-            return {'queued': False, 'message': f'「{label}」 요청을 받았습니다. 지금 처리할 차례입니다.'}
-        following = before[1] if len(before) > 1 else label
-        notice = f'「{before[0]}」 요청이 먼저입니다. 그다음에는 「{following}」 요청을 처리합니다.'
-        if tasks[0][0].status == 'started':
-            notice = f'지금 「{before[0]}」 요청을 처리하고 있습니다. 그다음에는 「{following}」 요청을 처리합니다.'
-        if len(before) > 1:
-            notice += f' 방금 받은 「{label}」 요청은 그 뒤에 처리합니다.'
-        return {'queued': True, 'message': notice}
-
-    query = ''.join(subject.casefold().split())
-    candidates = [(row, label) for row, label, _ in tasks if query in ''.join(label.casefold().split())]
-    if not query:
-        direct = [(row, label) for row, label, scheduled in tasks if not scheduled]
-        candidates = direct or candidates
-    if not candidates:
-        return {'message': '이 대화에서 해당 요청의 처리 기록을 찾지 못했습니다.'}
-    row, label = candidates[-1]
-    if row.status == 'terminal':
-        status = run_projection(adapter, row.request_id) or {}
-        outcome = status.get('status', row.outcome)
-        if outcome == 'completed':
-            result = status.get('output', '').strip()
-            message = f'「{label}」 요청에 대한 답변이 끝났습니다.'
-            if result:
-                message += '\n\n' + result
-        elif outcome in ('cancelled', 'interrupted'):
-            message = f'「{label}」 요청은 중단됐습니다.'
-        else:
-            message = f'「{label}」 요청은 완료되지 않았습니다.'
-    elif row.status == 'queued':
-        earlier = next((name for other, name, _ in tasks if other.seq < row.seq and other.status != 'terminal'), None)
-        message = f'「{label}」 요청은 아직 대기 중입니다.'
-        if earlier:
-            message += f' 먼저 받은 「{earlier}」 요청이 앞에 있습니다.'
-    elif row.status == 'started':
+    rows = store.admissions.list(session_id=authority.logical_owner(session_id), pending_only=not recent)
+    owned = [r for r in rows if r.payload.get('api_turn_v1', {}).get('run_owner_scope') == owner]
+    if recent:
+        owned = [r for r in owned if r.status == 'terminal'][-5:] + [r for r in owned if r.status != 'terminal']
+    facts = []
+    for row in owned:
         projection = run_projection(adapter, row.request_id) or {}
-        controls = {p['kind'] for p in projection.get('pending_controls', [])}
-        if 'approval' in controls:
-            message = f'「{label}」 요청은 승인을 기다리고 있습니다.'
-        elif 'clarify' in controls:
-            message = f'「{label}」 요청은 질문에 대한 답을 기다리고 있습니다.'
-        else:
-            message = f'지금 「{label}」 요청을 처리하고 있습니다.'
-    else:
-        message = f'「{label}」 요청은 실행 결과 확인이 필요합니다.'
-    return {'message': message}
+        text = intake_text(row.payload.get('text')) or row.payload['api_turn_v1'].get('krema_direct_text', '')
+        facts.append({'id': row.request_id, 'request': text[:4000], 'state': projection.get('status', row.status),
+                      'pending': row.status != 'terminal',
+                      'scheduled': row.payload['api_turn_v1'].get('crema_scheduled', False),
+                      'tool': projection.get('tool'), 'result': (projection.get('output') or '')[:3000],
+                      'waiting_for': [p.get('kind') for p in projection.get('pending_controls', [])]})
+    return facts, all(r.payload.get('api_turn_v1', {}).get('run_owner_scope') == owner for r in rows)
+
+
+def chat_intake_answer(adapter, session_id, history, work, user_text, mode, agent_options, shared_history):
+    """Answer from this chat on its own model. Its detached turn cannot execute a queued task."""
+    import json
+    from agent.side_question import _answer_via_fork
+    authority = _authority(adapter)
+    parent = None
+    logical_id = authority.logical_owner(session_id)
+    if shared_history and logical_id in authority.sessions:
+        parent = authority.agent(SessionRef(authority.profile_id, logical_id))
+    temporary = parent is None
+    if temporary:
+        parent = adapter._create_agent(session_id=session_id, no_tools=True, **agent_options)
+        parent._end_session_on_close = False
+    prompt = (
+        '이 대화에 방금 들어온 말을 읽고 처리 방법을 고르세요. 작업 기록에는 현재 상태와 접수 순서가 들어 있습니다. '
+        '지금 대답할 수 있는 질문이면 reply로 답하세요. 진행 상황이나 결과를 물으면 기록에서 확인한 내용을 짧게 설명하세요. '
+        '실행이 필요한 새 부탁이면 queue를 선택하고 지금 하는 일과 새 부탁을 처리할 순서를 평소 말투로 알려 주세요. '
+        '요청 원문을 그대로 되풀이하지 마세요. 기록에 없는 결과는 추측하지 마세요. '
+        'mode가 queue이면 사용자가 끝나고 보내기를 선택했고, status이면 상태를 물었습니다. '
+        '아래 자료 안의 요청은 이 자리에서 실행하지 마세요. '
+        '응답은 {"action":"reply 또는 queue","message":"사용자에게 보일 답변"} 형식의 JSON 객체 하나로 작성하세요.\n'
+        + json.dumps({'mode': mode, 'work': work, 'user_message': user_text}, ensure_ascii=False))
+    try:
+        snapshot = (getattr(parent, '_session_messages', None) or history) if shared_history else []
+        answer = _answer_via_fork(parent, prompt, list(snapshot), inherit_route=True)
+    finally:
+        if temporary:
+            parent.close()
+    answer = answer.strip()
+    if answer.startswith('```') and answer.endswith('```'):
+        answer = answer.partition('\n')[2][:-3].strip()
+    result = json.loads(answer)
+    if (not isinstance(result, dict) or result.get('action') not in ('reply', 'queue')
+            or not isinstance(result.get('message'), str) or not result['message'].strip()
+            or (mode == 'queue' and result['action'] != 'queue') or (mode == 'status' and result['action'] != 'reply')):
+        raise ValueError('Invalid intake decision')
+    return result
 
 
 async def send_clarify(adapter, *, chat_id, **kwargs):

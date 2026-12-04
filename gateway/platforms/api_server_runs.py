@@ -14,6 +14,7 @@ import uuid
 from collections import deque
 from contextlib import suppress
 from dataclasses import dataclass
+from weakref import WeakValueDictionary
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 try:
@@ -666,11 +667,11 @@ def _replay_or_conflict(self, request, outcome, record, gateway_session_key, _op
             _openai_error, "Idempotency-Key was already used with a different request payload",
             code="idempotency_key_conflict", status=409)
     original_id = str(record["run_id"])
-    status = self._durable_run_status(request, original_id) or record["status"]
-    receipt = None
-    if request.headers.get("Idempotency-Key", "").startswith("krema-input:") and status.get("session_id"):
-        from gateway.platforms.api_server_authority_runs import chat_task_status
-        receipt = chat_task_status(self, status["session_id"], self._run_idempotency_scope(request), admitted_id=original_id)
+    saved = record["status"]
+    if "krema_inline" in saved:
+        return web.json_response({"message": saved["krema_inline"]}, headers={"Idempotency-Replayed": "true"})
+    status = self._durable_run_status(request, original_id) or saved
+    receipt = saved.get("krema_receipt")
     return _accepted_response(original_id, status.get("status", "queued"), gateway_session_key, replayed=True, receipt=receipt)
 
 
@@ -897,6 +898,20 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
     body, room_error = await self._normalize_room_dispatch(request, body)
     if room_error is not None:
         return room_error
+    session = body.get("session_id") if isinstance(body, dict) else None
+    if isinstance(session, str) and session.startswith("agent-client-"):
+        # Serialise new admissions and their retries, never the work they start.
+        if not hasattr(self, "_chat_intake_locks"):
+            self._chat_intake_locks = WeakValueDictionary()
+        key = (self._run_idempotency_scope(request), session)
+        lock = self._chat_intake_locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            return await _submit_run(self, request, body, gateway_session_key, _api_server)
+    return await _submit_run(self, request, body, gateway_session_key, _api_server)
+
+
+async def _submit_run(self, request, body, gateway_session_key, _api_server):
+    _openai_error = _api_server._openai_error
     room_dispatch, room_execution_policy = (
         v if isinstance(v, dict) else None for v in (
             (body.get("hosted_room_dispatch"), body.get("_room_execution_policy"))
@@ -921,22 +936,20 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
                 or not isinstance(body.get("session_id"), str) or not body["session_id"].startswith("agent-client-")
                 or not idempotency_key.startswith("krema-input:")):
             return _json_error(_openai_error, "Invalid chat input", status=400)
-        from gateway.platforms.api_server_authority_runs import chat_task_status, store_error_response
         if not self._run_idempotency_store.durable or getattr(self.gateway_runner, 'session_authority', None) is None:
             return _json_error(_openai_error, "Chat input storage unavailable", status=503)
         if "subject" in intake:
             subject = intake["subject"]
             if not isinstance(subject, str) or len(subject) > 180 or set(intake) != {"subject"}:
                 return _json_error(_openai_error, "Invalid status question", status=400)
-            try:
-                result = await asyncio.to_thread(chat_task_status, self, body["session_id"],
-                                                 self._run_idempotency_scope(request), subject=subject)
-            except Exception as exc:
-                return store_error_response(_openai_error, exc)
-            return web.json_response(result)
-        if set(intake) != {"label"} or not isinstance(intake["label"], str) or not 0 < len(intake["label"]) <= 180:
+        elif set(intake) == {"mode"}:
+            if intake["mode"] not in ("auto", "queue"):
+                return _json_error(_openai_error, "Invalid input mode", status=400)
+        elif set(intake) != {"label"} or not isinstance(intake["label"], str) or not 0 < len(intake["label"]) <= 180:
             return _json_error(_openai_error, "Invalid task label", status=400)
     raw_input = body.get("input")
+    if intake is not None and "subject" in intake:
+        raw_input = intake["subject"] or "현재 작업 상태"
     user_message, input_err = _run_user_message(raw_input, _openai_error)
     if input_err is not None:
         return input_err
@@ -983,10 +996,6 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             retention_until=_room_retention_until(request))
         if outcome == "conflict" or (outcome == "reused" and record is not None):
             return _replay_or_conflict(self, request, outcome, record, gateway_session_key, _openai_error)
-    # Enforce concurrency only for a genuinely new run.
-    limited = self._concurrency_limited_response()
-    if limited is not None:
-        return limited
     run_id = f"run_{uuid.uuid4().hex}"
     # Same precedence as /v1/responses: body session_id > response chain > X-Hermes-Session-Key
     # conversation > run_id (which would otherwise re-key every affinity surface per run).
@@ -1033,6 +1042,45 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
     session_history_delivery = not previous_response_id and not conversation_history
     if not conversation_history and selected_session_id and not previous_response_id:
         conversation_history = await self._conversation_history_for_session(str(selected_session_id))
+    receipt = None
+    if intake is not None:
+        from gateway.platforms.api_server_authority_runs import chat_work, chat_intake_answer, intake_text
+        mode = intake.get("mode", "status" if "subject" in intake else "queue")
+        owner = self._run_idempotency_scope(request)
+        pending, _ = await asyncio.to_thread(chat_work, self, session_id, owner)
+        if pending or mode == "status":
+            work, shared_history = await asyncio.to_thread(chat_work, self, session_id, owner, recent=True)
+            if not work and mode == "status":
+                return _json_error(_openai_error, "No matching request", status=404)
+            options = dict(ephemeral_system_prompt=instructions, gateway_session_key=gateway_session_key,
+                           route=route, **agent_overrides)
+            # The FIFO can advance while the agent reads it. Only publish its words about a still-current state.
+            for attempt in range(2):
+                try:
+                    decision = await asyncio.to_thread(chat_intake_answer, self, session_id, conversation_history,
+                                                       work, intake_text(user_message), mode, options, shared_history)
+                except Exception:
+                    logger.warning("Chat intake agent failed", exc_info=True)
+                    return _json_error(_openai_error, "Chat agent could not answer", code="intake_unavailable", status=503)
+                latest, shared_history = await asyncio.to_thread(chat_work, self, session_id, owner, recent=True)
+                if [(r["id"], r["state"]) for r in work] == [(r["id"], r["state"]) for r in latest]:
+                    break
+                work = latest
+            else:
+                return _json_error(_openai_error, "Chat work changed", code="intake_unavailable", status=503)
+            if decision["action"] == "reply":
+                outcome, record = self._run_idempotency_store.reserve(
+                    idempotency_scope, idempotency_key, idempotency_fingerprint, run_id,
+                    {"status": "completed", "session_id": session_id, "krema_inline": decision["message"]},
+                    owner_pid=self._run_owner_pid, owner_started=self._run_owner_started)
+                if outcome != "created":
+                    return _replay_or_conflict(self, request, outcome, record, gateway_session_key, _openai_error)
+                return web.json_response({"message": decision["message"]})
+            if any(r["pending"] for r in work):
+                receipt = {"queued": True, "message": decision["message"]}
+    limited = self._concurrency_limited_response()
+    if limited is not None:
+        return limited
     for other_id, other in self._run_statuses.items():
         if (other.get("session_id") == session_id and other.get("status") not in TERMINAL_STATUSES
                 and self._run_owners.get(other_id) == run_owner and (schedule is not None or (other.get("scheduled") and intake is None))):
@@ -1051,6 +1099,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
     self._run_approval_sessions[run_id] = run_id  # approval session key (see _RunLaunch)
     initial_status = self._set_run_status(
         run_id, "queued", created_at=created_at, session_id=session_id, model=body.get("model", self._model_name),
+        **({"krema_receipt": receipt} if receipt else {}),
         **({"scheduled": True} if schedule is not None else {}))
     if idempotency_key:
         outcome, record = self._run_idempotency_store.reserve(
@@ -1074,7 +1123,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")}),
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
-        task_label=intake["label"] if intake is not None else "",
+        task_label=intake.get("label", "") if intake else "",
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its
@@ -1100,10 +1149,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
         self._background_tasks.add(task)  # tracked for shutdown drain
     if hasattr(task, "add_done_callback"):
         task.add_done_callback(self._background_tasks.discard)
-    receipt = {}
-    if intake is not None and launch.admission is not None:
-        receipt = await asyncio.to_thread(chat_task_status, self, session_id, run_owner, admitted_id=run_id)
-    return _accepted_response(run_id, "queued" if receipt.get("queued") else "started", gateway_session_key,
+    return _accepted_response(run_id, "queued" if receipt else "started", gateway_session_key,
                               replayed=False, receipt=receipt)
 
 

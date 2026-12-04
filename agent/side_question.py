@@ -100,7 +100,7 @@ def _side_question_task_config() -> dict[str, Any]:
 
 
 def _answer_via_fork(parent_agent: Any, question: str, history: Optional[list[dict[str, Any]]],
-                     on_fork: Optional[Callable[[Any], None]] = None) -> str:
+                     on_fork: Optional[Callable[[Any], None]] = None, *, inherit_route: bool = False) -> str:
     """Answer via a cache-parity fork of ``parent_agent`` on the calling thread.
 
     An empty thread-scoped tool whitelist denies every tool call at dispatch: ``tools[]``
@@ -111,7 +111,7 @@ def _answer_via_fork(parent_agent: Any, question: str, history: Optional[list[di
     from agent.background_review import _digest_history, build_cache_parity_fork, release_cache_parity_fork
     from hermes_cli.plugins import clear_thread_tool_whitelist, set_thread_tool_whitelist
 
-    fork, _rt, routed = build_cache_parity_fork(parent_agent, _side_question_task_config(),
+    fork, _rt, routed = build_cache_parity_fork(parent_agent, {} if inherit_route else _side_question_task_config(),
                                                 max_iterations=_FORK_MAX_ITERATIONS, write_origin="side_question")
     if on_fork is not None:
         on_fork(fork)

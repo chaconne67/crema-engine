@@ -113,29 +113,53 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
                                      json={"session_id": session, **body})
         return response.status, await response.json()
 
+    from agent import side_question
+    import json
+    calls = []
+    resident = SimpleNamespace(close=lambda: None)
+    monkeypatch.setattr(adapter, "_create_agent", lambda **kwargs: resident)
+    runner._resident_agent_for = lambda key: resident
+
+    def model(parent, prompt, history, *, inherit_route):
+        assert parent is resident and inherit_route
+        data = json.loads(prompt.splitlines()[-1])
+        calls.append(data)
+        text = data["user_message"]
+        if text == "모델 오류 시험":
+            return "bad output"
+        if text == "커밋" and data["mode"] != "status":
+            assert data["work"][0]["request"] == "이미지 확인"
+            assert data["work"][0]["state"] == "running"
+            return json.dumps({"action": "queue", "message": "사진을 확인한 뒤 변경 사항을 기록할게요."})
+        return json.dumps({"action": "reply", "message": "앞선 확인이 끝나기를 기다려요." if
+                           data["work"][-1]["state"] == "queued" else data["work"][-1]["result"]})
+
+    monkeypatch.setattr(side_question, "_answer_via_fork", model)
     try:
-        code, first = await post("schedule", {"input": "이미지 확인"})
-        assert code == 202, first
+        code, first = await post("schedule", {"input": "이미지 확인", "krema_intake": {"mode": "auto"}})
+        assert code == 202 and "receipt" not in first and not calls
         await asyncio.wait_for(started.wait(), 5)
         adapter._set_run_status(first["run_id"], "running", scheduled=True)
-        commit = {"input": "커밋", "krema_intake": {"label": "커밋"}}
-        code, receipt = await post("commit", commit)
-        assert code == 202 and receipt["receipt"]["queued"], receipt
-        assert "이미지 확인" in receipt["receipt"]["message"] and "커밋" in receipt["receipt"]["message"]
-        _, duplicate = await post("commit", commit)
-        assert duplicate["replayed"] and duplicate["run_id"] == receipt["run_id"]
-        status = {"krema_intake": {"subject": "커밋"}}
+        commit = {"input": "커밋", "krema_intake": {"mode": "auto"}}
+        left, right = await asyncio.gather(post("commit", commit), post("commit", commit))
+        assert left[0] == right[0] == 202
+        assert left[1]["receipt"] == right[1]["receipt"] == {"queued": True, "message": "사진을 확인한 뒤 변경 사항을 기록할게요."}
+        assert left[1]["run_id"] == right[1]["run_id"] and len(calls) == 1
+        status = {"input": "아까 말한 변경 사항은 어찌 되어 가요?", "krema_intake": {"mode": "auto"}}
         code, reply = await post("ask", status)
-        assert code == 200 and "대기 중" in reply["message"]
-        _, other = await post("ask-other", status, _OTHER_AUTH_HEADERS)
-        assert "찾지 못" in other["message"]
-        _, other_chat = await post("ask-chat", {**status, "session_id": "agent-client-other"})
-        assert "찾지 못" in other_chat["message"]
-        assert executed == ["이미지 확인"]
+        assert code == 200 and reply == {"message": "앞선 확인이 끝나기를 기다려요."}
+        assert await post("ask", status) == (200, reply) and len(calls) == 2
+        assert (await post("ask", commit))[0] == 409
+        legacy = {"krema_intake": {"subject": "커밋"}}
+        assert (await post("ask-other", legacy, _OTHER_AUTH_HEADERS))[0] == 404
+        assert (await post("ask-chat", {**legacy, "session_id": "agent-client-other"}))[0] == 404
+        assert len(calls) == 2 and executed == ["이미지 확인"]
+        assert (await post("bad", {**commit, "input": "모델 오류 시험"}))[0] == 503
         finish.set()
         await asyncio.wait_for(asyncio.gather(*list(adapter._active_run_tasks.values())), 8)
-        _, done = await post("ask-again", status)
-        assert "결과를 확인했습니다." in done["message"]
+        _, done = await post("ask-again", legacy)
+        assert done == {"message": "결과를 확인했습니다."}
+        assert await post("ask", status) == (200, reply)
         assert executed == ["이미지 확인", "커밋"]
     finally:
         finish.set()

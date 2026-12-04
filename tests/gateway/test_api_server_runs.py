@@ -589,7 +589,8 @@ class TestStartRun:
         assert next(e for e in events if e["event"] == "run.completed")["output"] == "Done."
 
     @pytest.mark.asyncio
-    async def test_a_step_thinking_mostly_in_english_is_translated_once_it_ends(self, adapter):
+    @pytest.mark.parametrize("translated_ok", [True, False])
+    async def test_a_step_thinking_mostly_in_english_is_translated_once_it_ends(self, adapter, translated_ok):
         """Existing English paragraphs are translated once, tagged as guides, and kept in source order."""
         app = _create_runs_app(adapter)
         delivered = {1: threading.Event(), 3: threading.Event()}
@@ -597,7 +598,7 @@ class TestStartRun:
 
         def observe(stream, event):
             original_put(stream, event)
-            if event and event.get("event") == "reasoning.step" and event.get("summary") and event.get("text"):
+            if event and event.get("event") == "reasoning.step" and event.get("step") in delivered and event.get("text"):
                 delivered[event["step"]].set()
 
         def create_agent(**kwargs):
@@ -624,7 +625,7 @@ class TestStartRun:
 
         def translate(text):
             translated.append(text)
-            return f"번역: {text}"
+            return f"번역: {text}" if translated_ok else None
 
         async with TestClient(TestServer(app)) as cli:
             with patch.object(adapter, "_create_agent", side_effect=create_agent), \
@@ -637,9 +638,12 @@ class TestStartRun:
         events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
         assert translated == ["I'll check the log first.", "The process is alive."]
         thoughts = [(e["step"], e["text"]) for e in events if e["event"] == "reasoning.step"]
-        assert sorted(thoughts) == [(1, ""), (1, "번역: I'll check the log first."), (2, "로그가 멈춘 이유를 찾습니다."),
-                                    (3, ""), (3, "번역: The process is alive.")]
-        assert [e["step"] for e in events if e.get("summary") and e.get("text")] == [1, 3]
+        prefix = "번역: " if translated_ok else ""
+        assert sorted(thoughts) == [(1, ""), (1, prefix + "I'll check the log first."), (2, "로그가 멈춘 이유를 찾습니다."),
+                                    (3, ""), (3, prefix + "The process is alive.")]
+        assert [e["step"] for e in events if e.get("summary") and e.get("text")] == ([1, 3] if translated_ok else [])
+        for step, original in [(1, "I'll check the log first."), (3, "The process is alive.")]:
+            assert all(e.get("raw_text") == original for e in events if e["event"] == "reasoning.step" and e["step"] == step)
         names = [e["event"] for e in events]
         assert thoughts[0] == (1, "")
         assert names.index("reasoning.step") < names.index("tool.started")

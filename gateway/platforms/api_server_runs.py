@@ -1414,19 +1414,21 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
     # whether this run still accepts their results.
     thought: Dict[str, Any] = {"step": 0, "text": "", "provider": None, "closed": False}
 
-    def _put_thought(step: int, text: str, provider: Optional[str], *, summary: Optional[bool] = None) -> None:
+    def _put_thought(step: int, text: str, provider: Optional[str], *, summary: Optional[bool] = None, raw_text: Optional[str] = None) -> None:
         def publish() -> None:
             if run_id in self._run_streams and not thought["closed"]:
                 source = {"provider": provider} if provider else {}
                 if summary is not None:
                     source["summary"] = summary
+                if raw_text is not None:
+                    source["raw_text"] = raw_text
                 run.put_event(_run_event(run_id, "reasoning.step", step=step, text=text, **source))
 
         with suppress(Exception):
             loop.call_soon_threadsafe(publish)
 
     def _put_paragraph(text: str) -> None:
-        # Thinking goes out a whole paragraph at a time, so English is never shown (주인님 2026-11-01). One mostly in
+        # Keep original paragraphs for detail; only the short default guide is put into Korean. One mostly in
         # English goes out empty to hold its place, and again in Korean once translated beside the turn, so the
         # work does not wait for it.
         from agent import crema_thinking
@@ -1436,7 +1438,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
         step = thought["step"]
         provider = thought["provider"]
         english = crema_thinking.needs_translation(text)
-        _put_thought(step, "" if english else text, provider, summary=True if english else None)
+        _put_thought(step, "" if english else text, provider, summary=True if english else None, raw_text=text if english else None)
         if not english:
             return
 
@@ -1445,7 +1447,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
             # model call could not read that profile's credentials (UnscopedSecretError) and the English stayed.
             with self._profile_scope(run.request_profile):
                 translated = crema_thinking.translate(text)
-                _put_thought(step, translated or text, provider, summary=bool(translated))
+                _put_thought(step, translated or text, provider, summary=bool(translated), raw_text=text)
 
         worker = threading.Thread(target=_translate, name=f"crema-thinking-{run_id}", daemon=True)
         worker.start()

@@ -589,12 +589,17 @@ class TestStartRun:
         assert next(e for e in events if e["event"] == "run.completed")["output"] == "Done."
 
     @pytest.mark.asyncio
-    async def test_a_step_thinking_mostly_in_english_is_translated_once_it_ends(self, adapter):
-        """Once a step ends (a tool starts, text comes) its thinking goes out with its number; one mostly in English
-        first goes out empty in its place and then in Korean, before the run's end, and its English never does."""
-        import json
-
+    @pytest.mark.parametrize("translated_ok", [True, False])
+    async def test_a_step_thinking_mostly_in_english_is_translated_once_it_ends(self, adapter, translated_ok):
+        """Existing English paragraphs are translated once, tagged as guides, and kept in source order."""
         app = _create_runs_app(adapter)
+        delivered = {1: threading.Event(), 3: threading.Event()}
+        original_put = _RunStream.put_nowait
+
+        def observe(stream, event):
+            original_put(stream, event)
+            if event and event.get("event") == "reasoning.step" and event.get("step") in delivered and event.get("text"):
+                delivered[event["step"]].set()
 
         def create_agent(**kwargs):
             reasoning, progress, text = (
@@ -604,10 +609,12 @@ class TestStartRun:
             def run_conversation(**_kw):
                 reasoning("I'll check the log first.")
                 progress("tool.started", "terminal", "tail log", {})
+                assert delivered[1].wait(3)
                 reasoning("로그가 멈춘 이유를 찾습니다.")
                 progress("tool.started", "terminal", "ps", {})
                 reasoning("The process is alive.")
                 text("Done.")
+                assert delivered[3].wait(3)
                 return {"final_response": "Done."}
 
             agent.run_conversation.side_effect = run_conversation
@@ -618,11 +625,12 @@ class TestStartRun:
 
         def translate(text):
             translated.append(text)
-            return f"번역: {text}"
+            return f"번역: {text}" if translated_ok else None
 
         async with TestClient(TestServer(app)) as cli:
             with patch.object(adapter, "_create_agent", side_effect=create_agent), \
-                    patch("agent.crema_thinking.translate", side_effect=translate):
+                    patch("agent.crema_thinking.translate", side_effect=translate), \
+                    patch.object(_RunStream, "put_nowait", observe):
                 resp = await cli.post("/v1/runs", json={"input": "hello"})
                 run_id = (await resp.json())["run_id"]
                 body = await (await cli.get(f"/v1/runs/{run_id}/events")).text()
@@ -630,13 +638,69 @@ class TestStartRun:
         events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
         assert translated == ["I'll check the log first.", "The process is alive."]
         thoughts = [(e["step"], e["text"]) for e in events if e["event"] == "reasoning.step"]
-        assert sorted(thoughts) == [(1, ""), (1, "번역: I'll check the log first."), (2, "로그가 멈춘 이유를 찾습니다."),
-                                    (3, ""), (3, "번역: The process is alive.")]
+        prefix = "번역: " if translated_ok else ""
+        assert sorted(thoughts) == [(1, ""), (1, prefix + "I'll check the log first."), (2, "로그가 멈춘 이유를 찾습니다."),
+                                    (3, ""), (3, prefix + "The process is alive.")]
+        assert [e["step"] for e in events if e.get("summary") and e.get("text")] == ([1, 3] if translated_ok else [])
+        for step, original in [(1, "I'll check the log first."), (3, "The process is alive.")]:
+            assert all(e.get("raw_text") == original for e in events if e["event"] == "reasoning.step" and e["step"] == step)
         names = [e["event"] for e in events]
-        # Step 1 holds its place before the tool that followed it.
         assert thoughts[0] == (1, "")
         assert names.index("reasoning.step") < names.index("tool.started")
         assert max(i for i, n in enumerate(names) if n == "reasoning.step") < names.index("run.completed")
+
+    @pytest.mark.asyncio
+    async def test_run_finishes_without_waiting_for_translation_and_fences_late_result(self, adapter):
+        app = _create_runs_app(adapter)
+        started, release, finished = threading.Event(), threading.Event(), threading.Event()
+        accepted = []
+        original_put = _RunStream.put_nowait
+
+        def observe(stream, event):
+            if event:
+                accepted.append(event)
+            original_put(stream, event)
+
+        def translate(text):
+            started.set()
+            try:
+                assert release.wait(6)
+                return "늦게 완성된 번역입니다."
+            finally:
+                finished.set()
+
+        def create_agent(**kwargs):
+            agent = MagicMock()
+            agent.provider = "anthropic"
+
+            def run_conversation(**_kw):
+                kwargs["reasoning_callback"]("I am checking the file.")
+                kwargs["tool_progress_callback"]("tool.started", "read_file", "file.md", {})
+                assert started.wait(3)
+                return {"final_response": "완료했습니다."}
+
+            agent.run_conversation.side_effect = run_conversation
+            agent.session_prompt_tokens = agent.session_completion_tokens = agent.session_total_tokens = 0
+            return agent
+
+        async with TestClient(TestServer(app)) as cli:
+            with patch.object(adapter, "_create_agent", side_effect=create_agent), \
+                    patch("agent.crema_thinking.translate", side_effect=translate) as translation, \
+                    patch.object(_RunStream, "put_nowait", observe):
+                try:
+                    resp = await cli.post("/v1/runs", json={"input": "hello"})
+                    run_id = (await resp.json())["run_id"]
+                    body = await asyncio.wait_for((await cli.get(f"/v1/runs/{run_id}/events")).text(), 3)
+                    assert not release.is_set()
+                    assert '"run.completed"' in body
+                    decoded = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+                    assert next(e for e in decoded if e["event"] == "run.completed")["output"] == "완료했습니다."
+                finally:
+                    release.set()
+                assert await asyncio.to_thread(finished.wait, 3)
+                await asyncio.sleep(0)
+                translation.assert_called_once_with("I am checking the file.")
+                assert not any(e.get("text") == "늦게 완성된 번역입니다." for e in accepted)
 
     @pytest.mark.asyncio
     async def test_thinking_goes_out_a_paragraph_at_a_time(self, adapter):

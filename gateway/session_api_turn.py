@@ -199,6 +199,8 @@ def admit_api_steps(adapter, **kwargs):
         payload['api_turn_v1']['resume_unanswered'] = True
     if kwargs.get('heartbeat'):
         payload['api_turn_v1']['heartbeat'] = kwargs['heartbeat']
+    if kwargs.get('krema_direct_text'):
+        payload['api_turn_v1']['krema_direct_text'] = kwargs['krema_direct_text']
     if kwargs.get('crema_scheduled') is True:
         payload['api_turn_v1']['crema_scheduled'] = True
     if kwargs.get('relay_metadata'):

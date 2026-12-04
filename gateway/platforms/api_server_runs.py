@@ -650,13 +650,13 @@ async def _resolve_chained_history(self, body: dict, raw_input: Any, *, _openai_
         chain_root if stored_session_id and stored_session_id != chain_root else None)
 
 
-def _accepted_response(run_id: str, status: str, gateway_session_key, *, replayed: bool) -> web.Response:
+def _accepted_response(run_id: str, status: str, gateway_session_key, *, replayed: bool, receipt=None) -> web.Response:
     """202 admission response; replays are flagged via ``Idempotency-Replayed``."""
     headers = {"Idempotency-Replayed": "true"} if replayed else {}
     if gateway_session_key:
         headers["X-Hermes-Session-Key"] = gateway_session_key
     return web.json_response(
-        {"run_id": run_id, "status": status, "replayed": replayed}, status=202, headers=headers)
+        {"run_id": run_id, "status": status, "replayed": replayed, **({"receipt": receipt} if receipt else {})}, status=202, headers=headers)
 
 
 def _replay_or_conflict(self, request, outcome, record, gateway_session_key, _openai_error) -> web.Response:
@@ -667,7 +667,11 @@ def _replay_or_conflict(self, request, outcome, record, gateway_session_key, _op
             code="idempotency_key_conflict", status=409)
     original_id = str(record["run_id"])
     status = self._durable_run_status(request, original_id) or record["status"]
-    return _accepted_response(original_id, status.get("status", "queued"), gateway_session_key, replayed=True)
+    receipt = None
+    if request.headers.get("Idempotency-Key", "").startswith("krema-input:") and status.get("session_id"):
+        from gateway.platforms.api_server_authority_runs import chat_task_status
+        receipt = chat_task_status(self, status["session_id"], self._run_idempotency_scope(request), admitted_id=original_id)
+    return _accepted_response(original_id, status.get("status", "queued"), gateway_session_key, replayed=True, receipt=receipt)
 
 
 @dataclass(slots=True)
@@ -692,6 +696,7 @@ class _RunLaunch:
     request_profile: Any
     turn_author: Optional[dict[str, Any]] = None  # memory-attribution label only; grants nothing
     admission: Any = None
+    task_label: str = ""
     walked_from: Optional[str] = None  # the swept stored session the chain moved past (``bind_api_steps``)
     cwd: str = ""  # Crema: the folder this run works in ("" = the engine's TERMINAL_CWD)
     scheduled: Optional[dict] = None
@@ -851,7 +856,7 @@ async def _admit_run_to_authority(
             launch.admission = await admit_api_turn_async(self, user_message=launch.user_message,
                 conversation_history=launch.conversation_history, active_run_id=run_id,
                 run_owner_scope=self._run_owners[run_id],
-                turn_author=launch.turn_author,
+                turn_author=launch.turn_author, krema_direct_text=launch.task_label,
                 crema_scheduled=launch.scheduled is not None,
                 history_from_session=session_history_delivery,
                 session_history_delivery='1' if session_history_delivery else '',
@@ -907,6 +912,30 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
                            code="collab_unconfirmed", status=503)
     idempotency_scope, idempotency_fingerprint = _run_idempotency_identity(
         self, request, body, gateway_session_key, idempotency_key)
+    intake = body.get("krema_intake")
+    if intake is not None:
+        denied = self._check_auth(request)
+        if denied is not None:
+            return denied
+        if (not isinstance(intake, dict) or self._room_grant_token(request)
+                or not isinstance(body.get("session_id"), str) or not body["session_id"].startswith("agent-client-")
+                or not idempotency_key.startswith("krema-input:")):
+            return _json_error(_openai_error, "Invalid chat input", status=400)
+        from gateway.platforms.api_server_authority_runs import chat_task_status, store_error_response
+        if not self._run_idempotency_store.durable or getattr(self.gateway_runner, 'session_authority', None) is None:
+            return _json_error(_openai_error, "Chat input storage unavailable", status=503)
+        if "subject" in intake:
+            subject = intake["subject"]
+            if not isinstance(subject, str) or len(subject) > 180 or set(intake) != {"subject"}:
+                return _json_error(_openai_error, "Invalid status question", status=400)
+            try:
+                result = await asyncio.to_thread(chat_task_status, self, body["session_id"],
+                                                 self._run_idempotency_scope(request), subject=subject)
+            except Exception as exc:
+                return store_error_response(_openai_error, exc)
+            return web.json_response(result)
+        if set(intake) != {"label"} or not isinstance(intake["label"], str) or not 0 < len(intake["label"]) <= 180:
+            return _json_error(_openai_error, "Invalid task label", status=400)
     raw_input = body.get("input")
     user_message, input_err = _run_user_message(raw_input, _openai_error)
     if input_err is not None:
@@ -1006,7 +1035,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
         conversation_history = await self._conversation_history_for_session(str(selected_session_id))
     for other_id, other in self._run_statuses.items():
         if (other.get("session_id") == session_id and other.get("status") not in TERMINAL_STATUSES
-                and self._run_owners.get(other_id) == run_owner and (schedule is not None or other.get("scheduled"))):
+                and self._run_owners.get(other_id) == run_owner and (schedule is not None or (other.get("scheduled") and intake is None))):
             return _json_error(_openai_error, "The conversation is already replying", code="conversation_busy", status=409)
     from agent.crema_file_turns import CHAT_PREFIX
     if (not client_keyed and self._run_idempotency_store.durable and session_id.startswith(CHAT_PREFIX)
@@ -1045,6 +1074,7 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
             **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")}),
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
+        task_label=intake["label"] if intake is not None else "",
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its
@@ -1070,7 +1100,11 @@ async def _handle_runs(self, request: web.Request, *, _api_server) -> web.Respon
         self._background_tasks.add(task)  # tracked for shutdown drain
     if hasattr(task, "add_done_callback"):
         task.add_done_callback(self._background_tasks.discard)
-    return _accepted_response(run_id, "started", gateway_session_key, replayed=False)
+    receipt = {}
+    if intake is not None and launch.admission is not None:
+        receipt = await asyncio.to_thread(chat_task_status, self, session_id, run_owner, admitted_id=run_id)
+    return _accepted_response(run_id, "queued" if receipt.get("queued") else "started", gateway_session_key,
+                              replayed=False, receipt=receipt)
 
 
 def _skill_invocation(text: Any) -> Any:

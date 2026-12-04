@@ -78,3 +78,69 @@ async def test_run_steer_before_adoption_reaches_the_turns_agent_not_the_cached_
         adapter._run_idempotency_store.close()
         db.close()
         store.close_all_db_handles()
+
+
+@pytest.mark.asyncio
+async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monkeypatch):
+    from gateway.session_results import execution_result
+    from tests.gateway.test_api_unknown_resolution import _OTHER_AUTH_HEADERS
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    store = SessionStore(tmp_path / "sessions", GatewayConfig())
+    db = storage_handle(tmp_path)
+    started, finish = asyncio.Event(), asyncio.Event()
+    executed = []
+
+    async def answer(event):
+        executed.append(event.text)
+        if len(executed) == 1:
+            started.set()
+            await finish.wait()
+        result = {"final_response": "결과를 확인했습니다.", "messages": []}
+        execution_result.get()["result"] = result
+        return result["final_response"]
+
+    runner = SimpleNamespace(session_store=store, _draining=False, _handle_message=answer, persistence=db)
+    await initialize_session_authority(runner, profile_id="default", instance_id="chat-intake")
+    adapter = _adapter(runner, db)
+    runner._adapter_for_source = lambda source: adapter
+    client = _runs_client(adapter)
+    await client.start_server()
+    session = "agent-client-receipt"
+
+    async def post(key, body, headers=_AUTH_HEADERS):
+        response = await client.post("/v1/runs", headers={**headers, "Idempotency-Key": "krema-input:" + key},
+                                     json={"session_id": session, **body})
+        return response.status, await response.json()
+
+    try:
+        code, first = await post("schedule", {"input": "이미지 확인"})
+        assert code == 202, first
+        await asyncio.wait_for(started.wait(), 5)
+        adapter._set_run_status(first["run_id"], "running", scheduled=True)
+        commit = {"input": "커밋", "krema_intake": {"label": "커밋"}}
+        code, receipt = await post("commit", commit)
+        assert code == 202 and receipt["receipt"]["queued"], receipt
+        assert "이미지 확인" in receipt["receipt"]["message"] and "커밋" in receipt["receipt"]["message"]
+        _, duplicate = await post("commit", commit)
+        assert duplicate["replayed"] and duplicate["run_id"] == receipt["run_id"]
+        status = {"krema_intake": {"subject": "커밋"}}
+        code, reply = await post("ask", status)
+        assert code == 200 and "대기 중" in reply["message"]
+        _, other = await post("ask-other", status, _OTHER_AUTH_HEADERS)
+        assert "찾지 못" in other["message"]
+        _, other_chat = await post("ask-chat", {**status, "session_id": "agent-client-other"})
+        assert "찾지 못" in other_chat["message"]
+        assert executed == ["이미지 확인"]
+        finish.set()
+        await asyncio.wait_for(asyncio.gather(*list(adapter._active_run_tasks.values())), 8)
+        _, done = await post("ask-again", status)
+        assert "결과를 확인했습니다." in done["message"]
+        assert executed == ["이미지 확인", "커밋"]
+    finally:
+        finish.set()
+        await client.close()
+        adapter._response_store.close()
+        adapter._run_idempotency_store.close()
+        db.close()
+        store.close_all_db_handles()

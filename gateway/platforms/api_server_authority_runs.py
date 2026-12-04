@@ -99,6 +99,82 @@ def run_projection(adapter, run_id):
             'output': result.get('final_response', ''), 'usage': saved.get('usage', {}) if saved else {}}
 
 
+def chat_task_status(adapter, session_id, owner, *, subject=None, admitted_id=None):
+    """Read this caller's requests in the session FIFO without starting a model turn."""
+    from gateway.platforms.api_server_store import authority_store
+    authority = _authority(adapter)
+    if authority is None:
+        raise AuthorityRefusal('storage_unavailable')
+    store = authority_store(authority)
+    rows = store.admissions.list(session_id=authority.logical_owner(session_id), pending_only=subject is None)
+    tasks = []
+    for row in rows:
+        api = row.payload.get('api_turn_v1', {})
+        if api.get('run_owner_scope') != owner:
+            continue
+        label = api.get('krema_direct_text') or row.payload.get('text', '')
+        if isinstance(label, list):
+            label = next((part.get('text') for part in label if isinstance(part, dict) and part.get('text')), '')
+        lines = (label or '').strip().splitlines()
+        tasks.append((row, lines[0][:180] if lines else '첨부 자료 확인', api.get('crema_scheduled') is True))
+
+    if admitted_id is not None:
+        before = []
+        for row, label, _ in tasks:
+            if row.request_id == admitted_id:
+                break
+            before.append(label)
+        else:
+            return {}
+        if not before:
+            return {'queued': False, 'message': f'「{label}」 요청을 받았습니다. 지금 처리할 차례입니다.'}
+        following = before[1] if len(before) > 1 else label
+        notice = f'「{before[0]}」 요청이 먼저입니다. 그다음에는 「{following}」 요청을 처리합니다.'
+        if tasks[0][0].status == 'started':
+            notice = f'지금 「{before[0]}」 요청을 처리하고 있습니다. 그다음에는 「{following}」 요청을 처리합니다.'
+        if len(before) > 1:
+            notice += f' 방금 받은 「{label}」 요청은 그 뒤에 처리합니다.'
+        return {'queued': True, 'message': notice}
+
+    query = ''.join(subject.casefold().split())
+    candidates = [(row, label) for row, label, _ in tasks if query in ''.join(label.casefold().split())]
+    if not query:
+        direct = [(row, label) for row, label, scheduled in tasks if not scheduled]
+        candidates = direct or candidates
+    if not candidates:
+        return {'message': '이 대화에서 해당 요청의 처리 기록을 찾지 못했습니다.'}
+    row, label = candidates[-1]
+    if row.status == 'terminal':
+        status = run_projection(adapter, row.request_id) or {}
+        outcome = status.get('status', row.outcome)
+        if outcome == 'completed':
+            result = status.get('output', '').strip()
+            message = f'「{label}」 요청에 대한 답변이 끝났습니다.'
+            if result:
+                message += '\n\n' + result
+        elif outcome in ('cancelled', 'interrupted'):
+            message = f'「{label}」 요청은 중단됐습니다.'
+        else:
+            message = f'「{label}」 요청은 완료되지 않았습니다.'
+    elif row.status == 'queued':
+        earlier = next((name for other, name, _ in tasks if other.seq < row.seq and other.status != 'terminal'), None)
+        message = f'「{label}」 요청은 아직 대기 중입니다.'
+        if earlier:
+            message += f' 먼저 받은 「{earlier}」 요청이 앞에 있습니다.'
+    elif row.status == 'started':
+        projection = run_projection(adapter, row.request_id) or {}
+        controls = {p['kind'] for p in projection.get('pending_controls', [])}
+        if 'approval' in controls:
+            message = f'「{label}」 요청은 승인을 기다리고 있습니다.'
+        elif 'clarify' in controls:
+            message = f'「{label}」 요청은 질문에 대한 답을 기다리고 있습니다.'
+        else:
+            message = f'지금 「{label}」 요청을 처리하고 있습니다.'
+    else:
+        message = f'「{label}」 요청은 실행 결과 확인이 필요합니다.'
+    return {'message': message}
+
+
 async def send_clarify(adapter, *, chat_id, **kwargs):
     from gateway.platforms.base import SendResult
     authority = _authority(adapter)

@@ -303,3 +303,78 @@ class TestPrefetchProviderModelsParallel:
         _prefetch_provider_models_parallel(["openrouter"])
 
         assert mod._load_provider_models_cache()["openrouter"]["at"] == stale_at
+
+    def test_parallel_prefetch_preserves_profile_contextvars(self, tmp_path, monkeypatch):
+        """Multiplexed server profiles bind HERMES_HOME and secret scope in contextvars.
+        Parallel revalidation workers must inherit that context so the first picker open
+        writes fresh models to the calling profile's cache instead of failing unscoped."""
+        import hermes_cli.models as mod
+        from agent.secret_scope import get_secret, reset_secret_scope, set_secret_scope
+        from hermes_cli.model_switch_providers import _prefetch_provider_models_parallel
+        from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
+
+        default_home = tmp_path / "default-home"
+        profile_home = tmp_path / "profiles" / "dev-owner"
+        default_home.mkdir(parents=True)
+        profile_home.mkdir(parents=True)
+        monkeypatch.setenv("HERMES_HOME", str(default_home))
+        monkeypatch.setattr(mod, "_credential_fingerprint", lambda provider: "fp")
+
+        observed = {}
+
+        def fake_provider_model_ids(slug, force_refresh=False):
+            observed[slug] = (get_hermes_home(), get_secret("ANTHROPIC_API_KEY"))
+            return [f"{slug}/live-1"]
+
+        monkeypatch.setattr(mod, "provider_model_ids", fake_provider_model_ids)
+
+        home_tok = set_hermes_home_override(profile_home)
+        secret_tok = set_secret_scope({"ANTHROPIC_API_KEY": "sk-profile-test"}, profile_home=str(profile_home))
+        try:
+            _prefetch_provider_models_parallel(["openai-codex", "anthropic"], revalidate=True)
+            profile_cache = mod._load_provider_models_cache()
+        finally:
+            reset_secret_scope(secret_tok)
+            reset_hermes_home_override(home_tok)
+
+        assert observed == {
+            "openai-codex": (profile_home, "sk-profile-test"),
+            "anthropic": (profile_home, "sk-profile-test"),
+        }
+        assert sorted(profile_cache) == ["anthropic", "openai-codex"]
+        assert not (default_home / "provider_models_cache.json").exists()
+
+    def test_prewarm_picker_cache_async_preserves_profile_contextvars(self, tmp_path, monkeypatch):
+        """Background picker prewarm must also inherit the calling profile's contextvars."""
+        import hermes_cli.model_switch as switch_mod
+        import hermes_cli.model_switch_providers as msp
+        from agent.secret_scope import get_secret, reset_secret_scope, set_secret_scope
+        from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
+
+        default_home = tmp_path / "default-home"
+        profile_home = tmp_path / "profiles" / "dev-owner"
+        default_home.mkdir(parents=True)
+        profile_home.mkdir(parents=True)
+        monkeypatch.setenv("HERMES_HOME", str(default_home))
+        monkeypatch.setattr(msp._picker_prewarm_done, "is_set", lambda: False)
+        monkeypatch.setattr(msp._picker_prewarm_done, "set", lambda: None)
+
+        seen = []
+
+        def fake_list(**kwargs):
+            seen.append((get_hermes_home(), get_secret("ANTHROPIC_API_KEY")))
+            return []
+
+        monkeypatch.setattr(switch_mod, "list_authenticated_providers", fake_list)
+
+        home_tok = set_hermes_home_override(profile_home)
+        secret_tok = set_secret_scope({"ANTHROPIC_API_KEY": "sk-prewarm-test"}, profile_home=str(profile_home))
+        try:
+            thread = msp.prewarm_picker_cache_async()
+        finally:
+            reset_secret_scope(secret_tok)
+            reset_hermes_home_override(home_tok)
+
+        assert thread is not None
+        thread.join(timeout=5)
+        assert seen == [(profile_home, "sk-prewarm-test")]

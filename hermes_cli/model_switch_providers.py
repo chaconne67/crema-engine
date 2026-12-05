@@ -6,6 +6,7 @@ Split out of ``hermes_cli/model_switch.py``; every moved name is re-imported the
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import http.client
 import os
@@ -206,7 +207,8 @@ def prewarm_picker_cache_async() -> Optional[_threading.Thread]:
         except Exception:
             logger.debug("picker cache prewarm failed", exc_info=True)
 
-    t = _threading.Thread(target=_warm, daemon=True, name="picker-cache-prewarm")
+    ctx = contextvars.copy_context()
+    t = _threading.Thread(target=ctx.run, args=(_warm,), daemon=True, name="picker-cache-prewarm")
     t.start()
     return t
 
@@ -251,7 +253,7 @@ def _prefetch_provider_models_parallel(provider_slugs: list[str], *, revalidate:
     executor = concurrent.futures.ThreadPoolExecutor(
         max_workers=min(8, len(stale_slugs)), thread_name_prefix="model-cache-prefetch",
     )
-    futures = [executor.submit(_fetch_one, slug) for slug in stale_slugs]
+    futures = [executor.submit(contextvars.copy_context().run, _fetch_one, slug) for slug in stale_slugs]
     concurrent.futures.wait(futures, timeout=_REVALIDATE_WAIT_SECONDS if revalidate else None)
     executor.shutdown(wait=False)
 

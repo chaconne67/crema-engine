@@ -40,7 +40,7 @@
   - 새 판은 홈페이지가 아니라 Store에 묻는다. Store 심사를 마쳐 Store에서 받을 수 있게 된 판만 알린다.
   - 누르면 Store의 설치 창이 Krema Local 위에 뜬다. 설치하면 Windows가 Krema Local을 껐다가 다시 켠다.
   - Store의 자동 업데이트가 켜져 있으면 버튼을 누르기 전에 Store가 먼저 설치할 수도 있다.
-- 지금 앱 판을 늘 보여 주는 곳은 없다. `/status`의 "엔진 v…"는 엔진 번호라서 Krema Local 판(예: 0.2.38)과 다르다.
+- 지금 앱 판은 설정 › 계정 맨 아래(로그아웃 위)에 "Krema Local 0.3.1"처럼 보이고, `/status`의 **버전** 줄에도 나온다. **엔진** 줄의 "Hermes …"는 엔진 번호라서 앱 판과 다르다.
 - 0.2.17 이하 판은 업데이트 주소가 달라서 `https://crema-agent.site/download/`에서 한 번 직접 받아 설치해야 한다.
 - Krema Local이 업데이트되면 이 설명서도 그 판 내용으로 바뀐다.
 

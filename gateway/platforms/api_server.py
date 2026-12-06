@@ -165,9 +165,16 @@ async def _call_verifier(verifier, *args, **kwargs):
 
 
 def _hermes_version() -> str:
-    """Canonical base version for API protocol and compatibility payloads."""
+    """Canonical base version for API protocol and compatibility payloads.
+
+    Krema: an assembled engine has no Git tags and no install stamp, so Hermes would say "unknown";
+    the release the engine is built on then answers (crema_startup.hermes_base_version)."""
     from hermes_cli.version_info import get_version_info
-    return get_version_info().base_version
+    version = get_version_info().base_version
+    if version == "unknown":
+        from crema_startup import hermes_base_version
+        return hermes_base_version()
+    return version
 
 
 # Default settings

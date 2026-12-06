@@ -801,7 +801,9 @@ class TestHealthEndpoint:
             assert "version" in data
             assert isinstance(data["version"], str)
             from hermes_cli.version_info import get_version_info
-            assert data["version"] == get_version_info().base_version
+            from crema_startup import hermes_base_version
+            known = get_version_info().base_version
+            assert data["version"] == (hermes_base_version() if known == "unknown" else known)
 
     @pytest.mark.asyncio
     async def test_health_names_the_pinned_engine_commit_of_an_assembled_app(self, adapter, monkeypatch, tmp_path):

@@ -54,6 +54,12 @@ def product_name():
     return name
 
 
+def hermes_base_version():
+    """The Hermes release this engine is built on (HERMES_BASE_VERSION, rewritten with each upstream merge, ENGINE.md).
+    Hermes finds its version from Git tags or an install stamp; an assembled engine has neither."""
+    return Path(__file__).with_name("HERMES_BASE_VERSION").read_text(encoding="utf-8").strip()
+
+
 def engine_commit():
     """The engine commit the assembled input pins (pin.engineCommit), shown beside the Hermes version on /status.
     A development run or a test has no assembled input and so none; an assembled input without it is a broken build."""

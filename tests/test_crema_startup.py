@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 import logging
 import os
 import shutil
@@ -335,6 +336,20 @@ def test_product_name_is_the_assembled_services_the_familys_without_one_and_fail
         crema_startup.product_name()
     # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
     assert is_legacy_template_soul(_CREMA_SOUL_MD)
+
+
+def test_hermes_base_version_is_the_recorded_release_and_health_falls_back_to_it(monkeypatch):
+    import crema_startup
+    from gateway.platforms import api_server
+    from hermes_cli import version_info
+
+    assert re.fullmatch(r"\d+\.\d+\.\d+", crema_startup.hermes_base_version())
+    unknown = version_info.VersionInfo("unknown", "unknown", None, None, None, "unknown")
+    monkeypatch.setattr(version_info, "get_version_info", lambda: unknown)
+    assert api_server._hermes_version() == crema_startup.hermes_base_version()
+    known = version_info.VersionInfo("0.24.0", "0.24.0", 0, "a" * 40, None, "build")
+    monkeypatch.setattr(version_info, "get_version_info", lambda: known)
+    assert api_server._hermes_version() == "0.24.0"
 
 
 def test_engine_commit_is_the_assembled_pin_none_without_input_and_fails_without_one(monkeypatch, tmp_path):

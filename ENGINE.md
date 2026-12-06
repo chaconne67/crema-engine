@@ -264,5 +264,7 @@ The merge for Hermes v0.23.3 uses upstream commit `caafe5389ae585ef77387a962aee0
 as its second parent. While the shared `hermes-upstream` branch still marks the old release,
 point the local branch of that name at the new upstream commit in a separate shared clone.
 Check out the update commit there and run `python3 scripts/check_crema_changes.py`.
+Write the new release's version in `HERMES_BASE_VERSION`: an assembled engine has no Git tags or
+install stamp, so `/health` (and the apps' `/status`) report that file's release.
 Compare clean `git archive` bundles under the same theme inputs and run the linked feature
 tests before accepting a new upstream base.

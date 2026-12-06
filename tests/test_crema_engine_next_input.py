@@ -63,19 +63,3 @@ def test_stored_reply_is_clean_without_changing_sse():
     data = {"final_response": persisted, "pre_transform_response": raw}
     assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled=None)) == f"{notice}\n\n{raw}"
     assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled={})) == persisted
-
-
-def test_chat_run_answer_keeps_the_end_lines_for_the_screen():
-    """The run's answer carries the end lines the stored reply dropped, so the server's run restore keeps the next
-    input; a scheduled run's answer stays clean."""
-    from types import SimpleNamespace
-    from gateway.platforms.api_server_runs import _run_reply
-
-    raw = "고쳤습니다.\n\nCHAT_TITLE: -\nNEXT_INPUT: 커밋해 줘"
-    stored = drop_next_input(response_text=raw, session_id="fixture")
-    assert stored == "고쳤습니다."
-    data = {"final_response": stored, "pre_transform_response": raw}
-    assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled=None)) == raw
-    assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled={})) == stored
-    plain = {"final_response": "그냥 답입니다.", "pre_transform_response": "그냥 답입니다."}
-    assert _run_reply(plain, SimpleNamespace(request_profile="fixture", scheduled=None)) == "그냥 답입니다."

@@ -54,6 +54,18 @@ def product_name():
     return name
 
 
+def engine_commit():
+    """The engine commit the assembled input pins (pin.engineCommit), shown beside the Hermes version on /status.
+    A development run or a test has no assembled input and so none; an assembled input without it is a broken build."""
+    path = os.environ.get("CREMA_ENGINE_INPUT")
+    if not path:
+        return None
+    commit = (_deployment(path).get("pin") or {}).get("engineCommit")
+    if not commit:
+        raise RuntimeError(f"The engine input {path} does not name its engine commit (pin.engineCommit).")
+    return commit
+
+
 def server_tools_use_desktop():
     return (engine_input({}) or {}).get("serverToolsBackend") == "desktop"
 

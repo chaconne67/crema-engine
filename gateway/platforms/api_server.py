@@ -2317,8 +2317,12 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
     # -- HTTP handlers ----------------------------------------------------------------
 
     async def _handle_health(self, request: web.Request) -> web.Response:
-        """GET /health — simple health check."""
-        return web.json_response({"status": "ok", "platform": "hermes-agent", "version": _hermes_version()})
+        """GET /health — simple health check, with the engine commit an assembled app pins (shown on /status)."""
+        from crema_startup import engine_commit
+
+        commit = engine_commit()
+        return web.json_response({"status": "ok", "platform": "hermes-agent", "version": _hermes_version(),
+                                  **({"commit": commit} if commit else {})})
 
     @_require_auth
     async def _handle_health_detailed(self, request: web.Request) -> web.Response:

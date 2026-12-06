@@ -803,6 +803,21 @@ class TestHealthEndpoint:
             from hermes_cli.version_info import get_version_info
             assert data["version"] == get_version_info().base_version
 
+    @pytest.mark.asyncio
+    async def test_health_names_the_pinned_engine_commit_of_an_assembled_app(self, adapter, monkeypatch, tmp_path):
+        """Krema: /status shows "Hermes <version> · 우리 변경 <commit>"; a run without an assembled input has no commit."""
+        import json
+
+        app = _create_app(adapter)
+        monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
+        async with TestClient(TestServer(app)) as cli:
+            assert "commit" not in await (await cli.get("/health")).json()
+        assembled = tmp_path / "engine-input.json"
+        assembled.write_text(json.dumps({"pin": {"engineCommit": "b" * 40}}), encoding="utf-8")
+        monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
+        async with TestClient(TestServer(app)) as cli:
+            assert (await (await cli.get("/health")).json())["commit"] == "b" * 40
+
 
 # ---------------------------------------------------------------------------
 # /health/detailed endpoint

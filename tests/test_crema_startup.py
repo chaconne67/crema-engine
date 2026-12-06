@@ -337,6 +337,21 @@ def test_product_name_is_the_assembled_services_the_familys_without_one_and_fail
     assert is_legacy_template_soul(_CREMA_SOUL_MD)
 
 
+def test_engine_commit_is_the_assembled_pin_none_without_input_and_fails_without_one(monkeypatch, tmp_path):
+    import crema_startup
+
+    monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
+    assert crema_startup.engine_commit() is None
+    pinned, unpinned = tmp_path / "pinned.json", tmp_path / "unpinned.json"
+    pinned.write_text(json.dumps({"pin": {"engineCommit": "a" * 40}}), encoding="utf-8")
+    unpinned.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
+    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(pinned))
+    assert crema_startup.engine_commit() == "a" * 40
+    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unpinned))
+    with pytest.raises(RuntimeError, match="pin.engineCommit"):
+        crema_startup.engine_commit()
+
+
 def test_the_apps_skills_folder_is_read_in_place_and_other_folders_stay(monkeypatch, tmp_path):
     """Crema (주인님 2026-12-02): the theme's skills are read where the app installed them, never copied."""
     from crema_startup import read_product_skills_in_place

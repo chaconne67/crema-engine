@@ -1,5 +1,9 @@
-"""Check Crema's file and feature inventories against Git and export rules."""
+"""Check Crema's file and feature inventories against Git and export rules, and the old names left.
 
+`--write-legacy-names` first lowers the limits in LEGACY_NAMES.tsv to the counts now and drops names gone.
+"""
+
+from datetime import date
 from pathlib import Path
 import re
 import subprocess
@@ -22,6 +26,19 @@ EMPTY = "-"
 EXPORT_LABEL = "# crema-feature "
 # The first field is a pattern, possibly C-quoted by Git. Only later fields are attributes.
 ATTRIBUTE_RULE = re.compile(r'(?:"(?:[^"\\]|\\.)*"|\S+)\s+(.+)')
+# Old product names (Crema and the names made from it) left here. LEGACY_NAMES.tsv lists every one; a name not
+# on it fails, and so does a bare name (Crema, crema, CREMA) found more often than its limit: new code and text
+# say Krema, Jabis or Krema Local. Names leave the list as they are renamed (controlroom
+# crema/docs/Krema-이름-체계-정리-계획-2026-11-29.md 3절 '옛 이름 목록'). 크레마 is how Krema is written in Korean too.
+LEGACY = ROOT / "LEGACY_NAMES.tsv"
+LEGACY_HEADER = "old\twhat\tnew\tremove_by\tlimit"
+OLD_NAME = re.compile(r"[A-Za-z0-9_-]*crema[A-Za-z0-9_-]*", re.IGNORECASE)
+BARE_NAME = re.compile(r"crema", re.IGNORECASE)
+UNLIMITED = "-"
+# This check and its test spell the old names on purpose.
+LEGACY_OWN = {LEGACY.name, "scripts/check_crema_changes.py", "tests/test_legacy_names.py"}
+# A Git repository kept in the folder (a bare *.git) is not this one's text.
+NESTED_REPOSITORY = re.compile(r"(?:^|/)[^/]+\.git/")
 
 
 def git(*args):
@@ -158,9 +175,95 @@ def check_exports(features, errors):
     return count, linked
 
 
+def count_old_names(root=ROOT):
+    """Each old name in this repository's files, tracked or new and not ignored, with how often and where."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=root, capture_output=True, check=True,
+    ).stdout.decode("utf-8").split("\0")
+    found = {}
+    for name in dict.fromkeys(listing):
+        if not name or name in LEGACY_OWN or NESTED_REPOSITORY.search(name):
+            continue
+        path = Path(root, name)
+        # Links and submodules are not text of this repository; a file deleted in the working tree is gone.
+        if path.is_symlink() or not path.is_file():
+            continue
+        data = path.read_bytes()
+        if b"\0" in data:
+            continue
+        for match in OLD_NAME.finditer(data.decode("utf-8", errors="replace")):
+            count, paths = found.get(match.group(), (0, []))
+            if name not in paths:
+                paths.append(name)
+            found[match.group()] = (count + 1, paths)
+    return found
+
+
+def read_legacy_list(root=ROOT):
+    lines = Path(root, LEGACY.name).read_bytes().decode("utf-8").replace("\r\n", "\n").rstrip("\n").split("\n")
+    if lines[0] != LEGACY_HEADER:
+        raise ValueError(f"{LEGACY.name}: the first line must be {LEGACY_HEADER!r}")
+    rows = []
+    for number, line in enumerate(lines[1:], 2):
+        fields = line.split("\t")
+        where = f"{LEGACY.name}:{number}"
+        if len(fields) != 5 or not fields[0]:
+            raise ValueError(f"{where}: an old name and five columns ({LEGACY_HEADER})")
+        old, what, new, remove_by, limit = fields
+        if remove_by and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", remove_by):
+            raise ValueError(f"{where}: remove_by is YYYY-MM-DD or empty")
+        if not (limit.isdigit() if BARE_NAME.fullmatch(old) else limit == UNLIMITED):
+            raise ValueError(f"{where}: limit is a number for a bare name ({old}) and {UNLIMITED} for others")
+        rows.append((old, what, new, remove_by, None if limit == UNLIMITED else int(limit)))
+    return rows
+
+
+def _sample(paths):
+    return ", ".join(paths[:5]) + (f" 외 {len(paths) - 5}곳" if len(paths) > 5 else "")
+
+
+def legacy_name_problems(root=ROOT, today=None):
+    """What fails, one sentence each; empty when the old names are as the list says. `today` is YYYY-MM-DD."""
+    today = today or date.today().isoformat()
+    found = count_old_names(root)
+    rows = read_legacy_list(root)
+    listed = {row[0] for row in rows}
+    problems = [
+        f'새 옛 이름 "{name}" {count}곳({_sample(paths)}): Krema, Jabis, Krema Local 같은 새 이름을 쓰세요.'
+        for name, (count, paths) in found.items() if name not in listed
+    ]
+    write = "python scripts/check_crema_changes.py --write-legacy-names"
+    for old, _what, _new, remove_by, limit in rows:
+        count, paths = found.get(old, (0, []))
+        if count == 0:
+            problems.append(f'"{old}"이 더 없습니다: {write} 로 {LEGACY.name}에서 지우세요.')
+        elif remove_by and today > remove_by:
+            problems.append(f'"{old}"을 {remove_by}까지 없애기로 했는데 {count}곳 남았습니다({_sample(paths)}).')
+        elif limit is not None and count > limit:
+            problems.append(f'"{old}"이 {limit}곳에서 {count}곳으로 늘었습니다: 바뀐 파일(git status, git diff)에서 '
+                            "새로 쓴 곳을 찾아 Krema, Jabis, Krema Local 같은 새 이름으로 쓰세요.")
+        elif limit is not None and count < limit:
+            problems.append(f'"{old}"이 {limit}곳에서 {count}곳으로 줄었습니다: {write} 로 상한을 낮추세요.')
+    return problems
+
+
+def write_lower_legacy_limits(root=ROOT):
+    """Lowers each limit to the count now and drops names no longer here. It never adds a name or raises a limit."""
+    found = count_old_names(root)
+    lines = [LEGACY_HEADER]
+    for old, what, new, remove_by, limit in read_legacy_list(root):
+        count = found.get(old, (0, []))[0]
+        if count:
+            lines.append("\t".join((old, what, new, remove_by, UNLIMITED if limit is None else str(min(limit, count)))))
+    Path(root, LEGACY.name).write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
 def main():
     errors = []
     try:
+        if "--write-legacy-names" in sys.argv[1:]:
+            write_lower_legacy_limits()
         expected, counts, deleted = git_changes()
         tracked = set(git("ls-tree", "-r", "--name-only", "-z", "HEAD").decode("utf-8").split("\0")[:-1])
         features = check_features(tracked, errors)
@@ -172,6 +275,7 @@ def main():
                 errors.append(f"{FEATURES.name}: {feature_id!r} has no export-ignore rule")
             elif kind != EXCLUDED and status != "없다" and feature_id not in linked:
                 errors.append(f"{FEATURES.name}: {feature_id!r} has no changed file")
+        errors.extend(legacy_name_problems())
     except subprocess.CalledProcessError as error:
         detail = error.stderr.decode("utf-8", errors="replace").strip()
         errors = [detail or str(error)]

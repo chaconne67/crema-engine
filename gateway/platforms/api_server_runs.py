@@ -1421,12 +1421,15 @@ async def _execute_run_via_live_owner(self, run: _RunLaunch, home, record: dict[
 
 
 def _run_reply(result, run):
+    """A chat run's answer with the end lines the stored reply left out (title, role, next input): the server's
+    run restore writes the screen's message from this answer and keeps its next input (주인님 2026-12-06)."""
     output = result.get("final_response", "")
     original = result.get("pre_transform_response")
     if run.request_profile and run.scheduled is None and isinstance(original, str):
-        from crema_engine import SERVER_REPLY_MARKERS
-        if match := SERVER_REPLY_MARKERS.search(original):
-            return output + original[match.start():]
+        from crema_engine import NEXT_INPUT_LINE, SERVER_REPLY_MARKERS
+        for markers in (SERVER_REPLY_MARKERS, NEXT_INPUT_LINE):
+            if match := markers.search(original):
+                return output + original[match.start():]
     return output
 
 

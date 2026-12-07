@@ -550,12 +550,14 @@ class TestStartRun:
     @pytest.mark.asyncio
     async def test_events_stream_forwards_thinking_and_compaction(self, adapter):
         """The model's thinking reaches /v1/runs clients whole once its step ends (``reasoning.step``), and automatic
-        compaction's start and end and the finish check's hold as ``status.update`` {kind}; other statuses stay in
-        the engine."""
+        compaction's start and end, the finish check's hold and the wait before the model is tried again as
+        ``status.update`` {kind}; other statuses stay in the engine."""
         import json
         from agent.conversation_compression import COMPACTION_DONE_STATUS, COMPACTION_STATUS
+        from agent.turn_recovery_autorecover import ladder_notice
 
         app = _create_runs_app(adapter)
+        waiting = ladder_notice(MagicMock(platform="api_server"), wait_s=15, cycle=1, total=5)
 
         def create_agent(**kwargs):
             reasoning, status = kwargs["reasoning_callback"], kwargs["status_callback"]
@@ -567,6 +569,8 @@ class TestStartRun:
                 status("compacted", COMPACTION_DONE_STATUS)
                 status("finishing", "")
                 status("warn", "Something degraded.")
+                status("lifecycle", waiting)
+                status("lifecycle", str(waiting))
                 reasoning("로그를 먼저 ")
                 reasoning("봅니다.")
                 return {"final_response": "Done."}
@@ -585,7 +589,9 @@ class TestStartRun:
         assert [(e["step"], e["text"], e["provider"]) for e in events if e["event"] == "reasoning.step"] == [
             (1, "로그를 먼저 봅니다.", "gemini-agy")
         ]
-        assert [e["kind"] for e in events if e["event"] == "status.update"] == ["compacting", "compacted", "finishing"]
+        # The model tried again after failing is said by its marked wait line only, not by any lifecycle line.
+        assert [e["kind"] for e in events if e["event"] == "status.update"] == [
+            "compacting", "compacted", "finishing", "recovering"]
         assert next(e for e in events if e["event"] == "run.completed")["output"] == "Done."
 
     @pytest.mark.asyncio

@@ -1555,13 +1555,15 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
         return run_event_cb(event_type, *args, **kwargs)
 
     def _status_cb(kind: str, text: Any = None) -> None:
-        # Only automatic compaction's start and end go out, tagged as the TUI gateway does, and the finish
-        # check holding the answer (agent/krema_finish_check.py): both otherwise look like a stalled turn
-        # (주인님 2026-11-01, 2026-12-01).
+        # Only automatic compaction's start and end go out, tagged as the TUI gateway does, the finish
+        # check holding the answer (agent/krema_finish_check.py) and the wait before the model is tried again
+        # after it kept failing (agent/turn_recovery_autorecover.py): all otherwise look like a stalled turn
+        # (주인님 2026-11-01, 2026-12-01; 재설계 4단계 B8).
         from agent.conversation_compression import compaction_status_kind
         from agent.krema_finish_check import FINISHING_STATUS
-        kind = compaction_status_kind(kind, text)
-        if kind not in ("compacting", "compacted", FINISHING_STATUS, "fallback") or run_id not in self._run_streams:
+        from agent.turn_recovery_autorecover import RecoveryWaitText
+        kind = "recovering" if kind == "lifecycle" and isinstance(text, RecoveryWaitText) else compaction_status_kind(kind, text)
+        if kind not in ("compacting", "compacted", FINISHING_STATUS, "fallback", "recovering") or run_id not in self._run_streams:
             return
         with suppress(Exception):
             loop.call_soon_threadsafe(run.put_event, _run_event(run_id, "status.update", kind=kind))

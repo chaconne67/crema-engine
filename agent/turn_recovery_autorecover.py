@@ -17,8 +17,14 @@ import logging
 from typing import Any, Dict, Optional
 
 from agent.error_classifier import TRANSIENT_REASONS
+from gateway.warning_notifications import DiagnosticText
 
 logger = logging.getLogger("agent.conversation_loop")
+
+
+class RecoveryWaitText(DiagnosticText):
+    """Krema: the ladder's wait line, marked so the Krema screen's run stream says the model is being tried again
+    (gateway/platforms/api_server_runs.py ``recovering``) instead of a bare "thinking"."""
 
 _LADDER_BASE_DELAY_S = 15.0
 _LADDER_CAP_S = 60.0
@@ -64,7 +70,7 @@ def ladder_eligible(agent: Any, classified: Any) -> bool:
 def ladder_notice(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
     hint = _STOP_HINTS.get(str(getattr(agent, "platform", "") or "").lower(), _DEFAULT_STOP_HINT)
     text = f"⏳ Provider temporarily unavailable — retrying automatically in {wait_s:.0f}s (cycle {cycle}/{total})"
-    return f"{text}; {hint}" if hint else text
+    return RecoveryWaitText(f"{text}; {hint}" if hint else text)
 
 
 def auto_recover_after_exhaustion(

@@ -2796,13 +2796,18 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
         latest_page = order == "latest" or (order is None and default_page)
         limit = 500 if default_page else min(requested_limit, 500)
         include_compacted = _coerce_request_bool(request.query.get("include_compacted"), default=False)
+        inline_images = _coerce_request_bool(request.query.get("inline_images"), default=True)
         # Compression lineage: return root→tip messages, matching the REST router (#51058).
         messages = await store.aio.messages.read_transcript(resolved_id, TranscriptRead(
             view=TranscriptView.DISPLAY if include_compacted else TranscriptView.ACTIVE, limit=limit, offset=offset,
             latest=latest_page, include_lineage=True))
+        from gateway.krema_transcript import krema_message_rows
+        rows = await asyncio.to_thread(
+            krema_message_rows, [m.as_wire_row() for m in messages], home=store.scope.profile_dir,
+            inline_images=inline_images)
         return web.json_response({
             "object": "list", "session_id": resolved_id,
-            "data": [self._message_response(m.as_wire_row()) for m in messages],
+            "data": rows,
             "pagination": {
                 "limit": limit, "offset": offset,
                 "order": order or ("latest" if default_page else "oldest"),

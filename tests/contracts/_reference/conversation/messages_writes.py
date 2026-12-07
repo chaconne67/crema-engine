@@ -285,6 +285,16 @@ class MessageWritesMixin(MessageBase):
         self._bump_transcript_revision(scope, session_id)
         return True
 
+    def merge_display_metadata(self, session_id: SessionId, message_id: MessageId, display_metadata: Mapping[str, JsonValue]) -> bool:
+        scope = self._backend.scope
+        row = self._row_in_session(scope, session_id, message_id)
+        if row is None:
+            return False
+        merged = _merge_patch(row.message.display_metadata or {}, display_metadata)
+        row.message = replace(row.message, display_metadata=_payload(replace(row.message, display_metadata=merged)).display_metadata)
+        self._bump_transcript_revision(scope, session_id)
+        return True
+
     def deactivate_message(self, session_id: SessionId, message_id: MessageId) -> bool:
         scope = self._backend.scope
         row = self._row_in_session(scope, session_id, message_id)

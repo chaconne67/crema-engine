@@ -41,7 +41,7 @@ from ._store.messages import (
     get_messages_around, get_messages_as_conversation, get_resume_conversations, has_gateway_input_owner,
     has_platform_message_id, latest_conversation_boundary, latest_conversation_role, latest_message_row_id,
     message_count, purge_stale_tool_call_markers, replace_messages, resolve_active_row_id,
-    set_latest_matching_message_display_kind, set_message_reaction, set_user_message_content, take_unseen_reactions,
+    merge_message_display_metadata, set_latest_matching_message_display_kind, set_message_reaction, set_user_message_content, take_unseen_reactions,
 )
 from ._store.messages_sql import _parse_tool_calls
 from ._store.prune_rewrite import rewrite_pruned_rows, rewritten_held_row_ids
@@ -420,6 +420,12 @@ class SQLiteMessageRepository:
         metadata = dict(display_metadata) if display_metadata is not None else None
         with _refusals(holder, session_id):
             return bool(set_user_message_content(holder, session_id, message_id, content, metadata))
+
+    def merge_display_metadata(self, session_id: SessionId, message_id: MessageId,
+                               display_metadata: Mapping[str, JsonValue]) -> bool:
+        holder = self._store.holder()
+        with _refusals(holder, session_id):
+            return bool(merge_message_display_metadata(holder, session_id, message_id, dict(display_metadata)))
 
     def deactivate_message(self, session_id: SessionId, message_id: MessageId) -> bool:
         holder = self._store.holder()

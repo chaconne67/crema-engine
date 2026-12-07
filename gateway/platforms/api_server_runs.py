@@ -1449,6 +1449,8 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
     # The paragraph of thinking being written, the number of the last one sent in this run, and the
     # whether this run still accepts their results.
     thought: Dict[str, Any] = {"step": 0, "text": "", "provider": None, "closed": False}
+    from gateway.krema_answer_display import TurnDisplay, answer_display, record_turn_display, turn_end
+    turn = TurnDisplay(run_id)  # how the turn ended, and its answer's end lines, model, context and translations
 
     def _put_thought(step: int, text: str, provider: Optional[str], *, summary: Optional[bool] = None, raw_text: Optional[str] = None) -> None:
         def publish() -> None:
@@ -1484,6 +1486,8 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
             with self._profile_scope(run.request_profile):
                 translated = crema_thinking.translate(text)
                 _put_thought(step, translated or text, provider, summary=bool(translated), raw_text=text)
+                if translated:
+                    turn.thought(text, translated)
 
         worker = threading.Thread(target=_translate, name=f"krema-thinking-{run_id}", daemon=True)
         worker.start()
@@ -1636,6 +1640,10 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
         # The committed outcome decides: a stop issued over WS by another viewer interrupts
         # this run just as much as one issued through this adapter's own /stop.
         status, fields = terminal_run_status(result)
+        await record_turn_display(self, run, turn, turn_end(
+            "interrupted" if run_id in self._shutdown_interrupted_run_ids else status,
+            error=_redact_api_error_text(result["error"]) if status != "completed" and result.get("error") else "",
+            reason=str(result.get("failure_reason") or "")), answer_display(result, usage, served_runtime))
         if run.scheduled and run.scheduled.get("pc_unavailable"):
             fields["schedule_unavailable"] = run.scheduled["pc_unavailable"]
         if status == "cancelled":

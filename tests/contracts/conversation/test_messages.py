@@ -671,6 +671,26 @@ def test_set_user_message_content_with_display_metadata_merges_it_and_clears_api
     assert stored() == ("[withheld]", None, {"old": 1, "withheld_prompt": "typed"})
 
 
+def test_merge_display_metadata_patches_one_row_of_the_session_any_role(backend, scope_a):
+    """CONTRACT: ``merge_display_metadata`` merge-patches one row of the session whatever its role (its keys win, a ``None`` value removes the key, a key another writer added such as a reaction stays, a nested mapping merges); content stays; False for a row of another session or an unknown row."""
+    store_a = backend.open(scope_a)
+    store_a.sessions.create(NewSession(session_id=W, source="tui"))
+    repo = store_a.messages
+    ask = repo.append(W, new("user", "ask", 0, display_metadata={"submission_id": "run_1"}))
+    reply = repo.append(W, new("assistant", "reply", 1))
+    assert [r.emoji for r in repo.set_reaction(W, reply, "👍", author="user")] == ["👍"]
+    assert repo.merge_display_metadata(W, reply, {"krema_context": {"used": 1, "max": 9}, "gone": None}) is True
+    assert repo.merge_display_metadata(W, reply, {"krema_context": {"used": 2}}) is True
+    assert repo.merge_display_metadata(W, ask, {"krema_end": {"status": "completed"}}) is True
+    rows = repo.read_transcript(W)
+    assert rows[0].display_metadata == {"submission_id": "run_1", "krema_end": {"status": "completed"}}
+    assert rows[1].content == "reply" and rows[1].api_content is None
+    assert {k: v for k, v in rows[1].display_metadata.items() if k != "reactions"} == {"krema_context": {"used": 2, "max": 9}}
+    assert [r["emoji"] for r in rows[1].display_metadata["reactions"]] == ["👍"]
+    assert repo.merge_display_metadata(SessionId("elsewhere"), reply, {"x": 1}) is False
+    assert repo.merge_display_metadata(W, MessageId(999_999), {"x": 1}) is False
+
+
 def test_set_latest_user_api_content_addresses_only_the_newest_active_user_row(backend, scope_a):
     """CONTRACT: the positional form stamps the newest ACTIVE user row when its content matches, never an older one; a rewind moves which row is newest."""
     ids = _seed_dialogue(backend, scope_a)

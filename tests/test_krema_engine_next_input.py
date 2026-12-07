@@ -63,3 +63,11 @@ def test_stored_reply_is_clean_without_changing_sse():
     data = {"final_response": persisted, "pre_transform_response": raw}
     assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled=None)) == f"{notice}\n\n{raw}"
     assert _run_reply(data, SimpleNamespace(request_profile="fixture", scheduled={})) == persisted
+
+
+def test_split_end_lines_gives_the_lines_it_drops():
+    from krema_engine import split_end_lines
+
+    assert split_end_lines("옮겼습니다.\nCHAT_TITLE: 결제 화면\n\nNEXT_INPUT: 커밋해 줘\n") == (
+        "옮겼습니다.", "CHAT_TITLE: 결제 화면\n\nNEXT_INPUT: 커밋해 줘")
+    assert split_end_lines("그냥 답입니다.") == ("그냥 답입니다.", "")

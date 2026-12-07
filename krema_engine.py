@@ -499,20 +499,27 @@ async def main() -> None:
 
 
 # Crema asks a reply to end with lines of its own (the app's desktop.js): the chat's title (CHAT_TITLE, when
-# asked) and the user's likely next input (NEXT_INPUT). The app takes them from the stream; the stored chat
-# leaves them out so later turns do not read old guesses or titles.
+# asked) and the user's likely next input (NEXT_INPUT). The stored reply leaves them out so later turns do not read
+# old guesses or titles; the answer row keeps them in its display info for the screen.
 # The app (app.js splitNextInput) takes up to three end lines with blank lines between them; the stored chat drops
 # the same, so a CHAT_TITLE or CHAT_ROLE line above a blank line does not stay in later turns' history.
 NEXT_INPUT_LINE = re.compile(r"(?:\s*(?:\A|\n)[ \t>*_`]*(?:CHAT_ROLE|CHAT_TITLE|NEXT_INPUT):[^\n]*){1,3}\s*\Z")
 SERVER_REPLY_MARKERS = re.compile(r"(?:\s*\[\[(?:TITLE|ROLE|NEXT_INPUT):[^\n]*?\]\]){1,3}\s*\Z")
 
 
+def split_end_lines(response_text: str) -> tuple[str, str]:
+    """A reply -> (the reply without its end lines, the end lines as written; "" when it has none). The stored
+    reply is the first; the second goes to the answer row's display info (gateway/krema_answer_display.py)."""
+    text = NEXT_INPUT_LINE.sub("", SERVER_REPLY_MARKERS.sub("", response_text or "")).rstrip()
+    return text, (response_text or "")[len(text):].strip()
+
+
 def drop_next_input(response_text: str = "", session_id: str = "", **_) -> str | None:
     """The `transform_llm_output` hook: the reply without its end lines (CHAT_TITLE, NEXT_INPUT), or None to keep it."""
-    text = NEXT_INPUT_LINE.sub("", SERVER_REPLY_MARKERS.sub("", response_text or "")).rstrip()
-    # The stored chat loses the line, so the log says what it was: a chat without the grey suggestion then shows
+    text, tail = split_end_lines(response_text)
+    # The stored reply loses the line, so the log says what it was: a chat without the grey suggestion then shows
     # whether the model left the line out or wrote "-" (주인님 2026-11-05).
-    end = re.search(r"NEXT_INPUT:([^\n]*)", (response_text or "")[len(text):])
+    end = re.search(r"NEXT_INPUT:([^\n]*)", tail)
     kind = "missing" if not end else "none" if end.group(1).strip(" *_`") in ("", "-") else "given"
     logging.getLogger(__name__).info("next input: session=%s %s", session_id, kind)
     if text and text != response_text.rstrip():

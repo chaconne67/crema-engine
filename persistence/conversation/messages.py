@@ -1011,6 +1011,10 @@ class MessageRepository(Protocol):
         """Rewrite the content of one active ``user`` row of the session; False when no such row. With ``display_metadata`` the same write also merge-patches it into the row's display metadata (its keys win, a ``None`` value removes the key, keys another writer added such as reactions stay) and clears its ``api_content`` sidecar, so the replay sends the new content."""
         ...
 
+    def merge_display_metadata(self, session_id: SessionId, message_id: MessageId, display_metadata: Mapping[str, JsonValue]) -> bool:
+        """Merge-patch ``display_metadata`` into one row of the session, any role or visibility (its keys win, a ``None`` value removes the key, keys another writer added such as reactions stay); content and replay are untouched. False when the session has no such row."""
+        ...
+
     def deactivate_message(self, session_id: SessionId, message_id: MessageId) -> bool:
         """Mark one row of the session rewound (an inactive row stays as it is); False for a row outside the session."""
         ...

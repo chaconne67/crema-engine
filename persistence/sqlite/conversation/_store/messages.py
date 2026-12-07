@@ -1005,6 +1005,18 @@ def set_user_message_content(holder: StoreHolder, session_id: str, row_id: int, 
         (_encode_content(content), _encode_display_metadata(display_metadata), row_id, session_id))
 
 
+def merge_message_display_metadata(holder: StoreHolder, session_id: str, row_id: int,
+                                   display_metadata: dict[str, Any]) -> int:
+    """Merge-patch ``display_metadata`` into ONE row of the session, any role (its keys win, a ``None``
+    value removes the key, keys another writer added such as reactions stay). Krema keeps what its screen
+    shows with an answer this way (``gateway/krema_answer_display.py``); content and replay are untouched."""
+    if not session_id or isinstance(row_id, bool) or not isinstance(row_id, int) or row_id <= 0:
+        return 0
+    return holder._write_rowcount(
+        f"UPDATE messages SET display_metadata = {_MERGE_DISPLAY_META} WHERE id = ? AND session_id = ?",
+        (_encode_display_metadata(display_metadata), row_id, session_id))
+
+
 def deactivate_message(holder: StoreHolder, session_id: str, row_id: int) -> int:
     """Deactivate ONE known row (id-addressed, idempotent; returns the affected row count). Used by
     the queued-prompt drain: the row written at accept time sits ahead of the in-flight turn's

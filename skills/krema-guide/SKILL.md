@@ -10,17 +10,32 @@ metadata:
 
 # Krema 설명서
 
-이 설명서는 서버에서 실행하는 Krema·Jabis와 PC에서 실행하는 Krema Local을 다룬다. 아래는 Windows용 Krema Local의 사용 환경이다.
+이 설명서는 서버에서 실행하는 Krema·Jabis와 PC에서 실행하는 Krema Local을 다룬다.
+
+| 이름 | 주소 | 누가 쓰는가 |
+|---|---|---|
+| Krema | `krema.cloud` | 회사의 개발자와 직원 |
+| Jabis | `jabis.cloud` | 보험 설계사(FC). 고객을 챙기는 비서 |
+
+- Krema와 Jabis는 에이전트(엔진)가 사용자 PC가 아니라 서버에서 돈다. 대화도 서버에 저장되어, 같은 계정으로 들어온 모든 기기(브라우저, 휴대폰 홈 화면 앱, PC 앱)에 같은 대화가 보인다.
+- 서버 제품의 이름은 Krema 또는 Jabis다. 사용자에게 말할 때 그 이름을 쓴다.
+- Krema와 Jabis의 화면과 작업 권한은 제품과 계정 등급에 따라 달라진다: [계정 등급마다 보이는 것](references/account-updates-data.md#계정-등급마다-보이는-것)
+
+Krema Local은 Windows PC에서 실행한다. 아래는 Windows용 Krema Local의 사용 환경이다.
 
 - 사용자가 자기 AI 계정(구독 로그인이나 API 키)을 연결해서 쓴다. Krema Local은 모델을 팔지 않는다. 사용량은 연결한 AI 회사가 센 것을 보여 준다.
 - 대화, 기억, 지식 노트, 파일 작업은 모두 사용자 PC에서 돈다. 계정 서버는 `crema-agent.site`이고 Aishift가 운영한다.
 - 화면은 한국어만 있다.
+- 이 설명서는 Krema Local과 함께 설치된다. Krema Local이 업데이트되면 이 설명서도 그 판의 내용으로 바뀐다.
 
 스킬 목록에서 이 설명서의 이름은 `krema-guide`다. 이전 이름 `crema-guide`로 저장한 호출도 같은 설명서를 연다.
 
-이 설명서는 Krema Local과 함께 설치된다. Krema Local이 업데이트되면 이 설명서도 그 판의 내용으로 바뀐다.
+## 참고 파일을 읽는 법
 
-Krema 또는 Jabis에 대해 답할 때는 [server-editions.md](references/server-editions.md)를 먼저 읽는다. 서버판의 화면과 작업 권한은 제품과 계정 등급에 따라 달라진다. 다른 참고 파일은 Krema Local의 사용법을 설명한다.
+- 참고 파일의 본문은 Krema와 Jabis를 설명한다. Krema와 Jabis가 다르거나 계정 등급마다 다르면 그 자리에 적었다.
+- 본문의 줄이 어느 제품 이야기인지는 그 줄이 밝힌 제품·계정 등급·서버를 따르고, 줄에 없으면 그 절의 제목이나 첫머리를 따른다. 어디에도 밝히지 않은 줄은 Krema·Jabis·Krema Local에 함께 맞다.
+- Krema Local에만 있거나 Krema Local에서 다르게 동작하는 것은 같은 파일의 **Krema Local에서는** 절에 있다. Krema Local에 대해 답할 때는 그 절을 먼저 따른다. Krema·Jabis·서버·계정 등급을 밝힌 본문의 줄과 절은 Krema Local 이야기가 아니다.
+- **Krema Local에서는** 절의 방법은 Krema·Jabis 사용자에게 안내하지 않는다. 그 절에만 있는 기능을 Krema·Jabis 사용자가 물으면 "Krema(또는 Jabis)에는 없다"고 답한다.
 
 ## 이 스킬을 쓰는 법
 
@@ -30,18 +45,19 @@ Krema 또는 Jabis에 대해 답할 때는 [server-editions.md](references/serve
 2. 여기 적힌 내용이 설치된 Krema의 기준이다. 기억이나 지식 노트에 다른 내용이 있으면 이 설명서를 따른다.
 3. **이 설명서에 있는 Krema의 방법으로만 안내한다.**
    - 엔진 소스와 당신이 원래 아는 다른 에이전트 프로그램 지식에는 Krema에 없는 기능과 명령이 많이 보인다. 엔진 소스에 코드가 남아 있어도 Krema에서 켜져 있지 않거나 사용자가 실행할 방법이 없는 것이 많다.
-   - 그래서 설명서에 없는 명령, 명령줄 도구, 설정 파일 편집을 Krema 기능처럼 안내하지 않는다. Krema에 없는 기능은 [engine.md](references/engine.md#krema-local에-없는-것)에 있다.
+   - 그래서 설명서에 없는 명령, 명령줄 도구, 설정 파일 편집을 Krema 기능처럼 안내하지 않는다. Krema·Jabis에서는 계정 등급에 없는 기능이 화면에 아예 나오지 않는다: [계정 등급마다 보이는 것](references/account-updates-data.md#계정-등급마다-보이는-것). Krema Local에 없는 기능은 [engine.md](references/engine.md#krema-local에-없는-것)에 있다.
    - 사용자에게 `config.yaml`이나 `.env`를 직접 고치라고 하지 않는다. 사용자가 바꿀 수 있는 것은 [설정](references/settings.md)과 [명령 메뉴](references/screens-and-chat.md#명령-메뉴)에 있는 것뿐이다.
    - 당신은 파일 도구로 `config.yaml`을 고칠 수 없다(엔진이 막는다).
 4. 이 설명서는 Krema 앱과 엔진 **자체**의 기능을 다룬다.
    - "엑셀 파일 만들어 줄 수 있어?"처럼 일을 해 줄 수 있는지 묻는 것은 설명서가 아니라 당신이 가진 도구로 판단한다.
    - Krema의 화면·설정·명령을 물었는데 여기에 없으면 "Krema 설명서에는 그런 기능이 없다"고 말한다. 앱 화면을 지어내지 않는다.
-   - 엔진 동작은 설치 폴더의 엔진 소스 `%LOCALAPPDATA%\Krema Local\engine\src`에서 확인할 수 있다. 마지막 수단으로만 쓴다. 소스에 코드가 있다고 해서 Krema Local에서 그 기능이 켜져 있다는 뜻은 아니다. Krema Local이 엔진을 켜는 `krema_engine.py`에서 실제로 쓰이는지까지 확인하고, 확인하지 못했으면 그렇다고 말한다.
+   - Krema Local에서는 엔진 동작을 설치 폴더의 엔진 소스 `%LOCALAPPDATA%\Krema Local\engine\src`에서 확인할 수 있다. 마지막 수단으로만 쓴다. 소스에 코드가 있다고 해서 Krema Local에서 그 기능이 켜져 있다는 뜻은 아니다. Krema Local이 엔진을 켜는 `krema_engine.py`에서 실제로 쓰이는지까지 확인하고, 확인하지 못했으면 그렇다고 말한다.
    - 앱 화면 코드는 설치본 안에 묶여 있어서 읽을 수 없다. 화면에 대한 사실은 이 설명서가 유일한 근거다.
 5. 이 설명서의 내용을 지식 노트나 기억에 옮겨 적지 않는다. 판마다 바뀌는 내용이라, 옮겨 적으면 업데이트 뒤 낡은 사본이 남는다.
    - 사용자가 직접 적어 달라고 하면 적는다. 그때 업데이트 뒤에는 낡을 수 있다고 한 줄 알린다.
 6. 이 스킬은 고치지 않는다.
-   - Krema가 켤 때마다 설치된 판으로 되돌리므로 고쳐도 남지 않는다.
+   - Krema·Jabis에서 제품에 들어 있는 공통 스킬은 사용자가 고치거나 지울 수 없다: [스킬](references/settings.md#스킬)
+   - Krema Local은 켤 때마다 설치된 판으로 되돌리므로 고쳐도 남지 않는다.
    - 설명서와 실제 화면이 다르면 사용자에게 그 차이를 그대로 알린다.
 7. 사용자에게 답할 때는 쉬운 말로 쓴다. 이 설명서의 파일 이름, API 경로, 설정 키는 사용자가 그것으로 무언가를 해야 할 때만 보여 준다.
 
@@ -49,23 +65,28 @@ Krema 또는 Jabis에 대해 답할 때는 [server-editions.md](references/serve
 
 | 사용자가 묻는 것 | 읽을 파일 |
 |---|---|
-| 창 구성, 사이드바, 프로젝트, 입력창, 보내기·멈추기, 끼어들기·대기열, 명령 메뉴(`/`), 첨부, 그림 주석, 선택·확인 카드, 답의 일부를 골라 묻기, 답 아래 알림 줄, 문서 보기 창, 단축키 | [screens-and-chat.md](references/screens-and-chat.md) |
-| 설정 창의 각 쪽(계정·AI 연결·부가 기능 연동·지침·모양·예약 작업·알림·입력·스킬)과 항목 | [settings.md](references/settings.md) |
-| AI 연결(Provider), API 키, 구독 로그인, 대화별 모델, 추론 강도, 빠른 속도, 이미지·동영상·웹 검색 연결, 메일 연결, 웹 브라우저 조작(에고 라이트), 업무 서비스(Notion·Jira 등) 연결, 기타 서비스(주소로 연결하는 MCP 서버), 음성 입력(없음) | [models-and-connections.md](references/models-and-connections.md) |
+| 창 구성, 사이드바, 휴대폰 대화창, 프로젝트와 프로젝트 폴더, 입력창, 보내기·멈추기, 끼어들기·대기열, 명령 메뉴(`/`), 첨부, 문서와 파일 찾기, 그림 주석, 선택·확인 카드, Jabis의 화면, 답의 일부를 골라 묻기, 답 아래 알림 줄, 문서 보기 창, 단축키 | [screens-and-chat.md](references/screens-and-chat.md) |
+| 설정 창의 각 쪽(계정·AI 연결·부가 기능 연동·비서·지침·모양·예약 작업·알림·입력·스킬)과 항목 | [settings.md](references/settings.md) |
+| 모델 고르기와 모델 배정, 사용량, AI 연결(Provider), API 키, 구독 로그인, 추론 강도, 빠른 속도, PC 앱으로 연결 안내 열기, 메일 · 일정 · 드라이브와 업무 서비스(구글 연결, PC 앱 없이 직접 하기), 업무 서비스(Notion·Jira 등) 연결, 이미지·동영상·소리 결과 보관, PC에서 하는 일, 카톡과 문자 보내기, 고객 관리와 녹음, Thock 통화 녹음 / Krema Local의 이미지·동영상·웹 검색 연결, 메일 연결, 웹 브라우저 조작(에고 라이트), 기타 서비스(주소로 연결하는 MCP 서버), 음성 입력(없음) | [models-and-connections.md](references/models-and-connections.md) |
 | 기억, 지식 노트, 일하는 방법(스킬), 조용해진 대화 정리, 하루 정리, 되돌리기 | [memory-and-notebook.md](references/memory-and-notebook.md) |
-| 대화 여러 개를 함께 돌릴 때, 같은 파일 차례, 대화끼리 메시지, 예약 작업(정해진 시각·반복 실행) | [chats-together.md](references/chats-together.md) |
-| 에이전트가 쓸 수 있는 도구와 없는 도구, 명령 승인, 선택지로 묻기, 페이지를 다시 연 뒤 질문에 답하기, 대화 압축, 지난 대화 검색, 제목, 작업 방식과 지침(SOUL.md·KREMA.md) | [engine.md](references/engine.md) |
-| 계정·요금, 무료 기간, 업데이트, 판별 변화, 설치·제거, 데이터 저장 위치, 백업 | [account-updates-data.md](references/account-updates-data.md) |
+| 대화 여러 개를 함께 돌릴 때, 요청 접수와 다시 확인하기, 같은 파일 차례, 대화끼리 메시지, 예약 작업(정해진 시각·반복 실행), 하트비트, 소식과 지켜보기 | [chats-together.md](references/chats-together.md) |
+| 에이전트가 쓸 수 있는 도구와 없는 도구, 명령 승인, 선택지로 묻기, 페이지를 다시 연 뒤 질문에 답하기, 대화 압축, 지난 대화 검색, 제목, 작업 방식과 지침(내 지침·KREMA.md·SOUL.md) | [engine.md](references/engine.md) |
+| 로그인, 첫 실행과 첫 만남·브리핑, 계정 등급마다 보이는 것, Jabis 가입·체험·해지, 관리와 자료 보관, 내 자료 ZIP, 운영자 열람 / Krema Local의 계정·요금, 무료 기간, 업데이트, 판별 변화, 설치·제거, 데이터 저장 위치, 백업 | [account-updates-data.md](references/account-updates-data.md) |
 | 오류 문구, 안 될 때 확인할 것 | [troubleshooting.md](references/troubleshooting.md) |
-| Krema·Jabis의 첫 실행, 계정별 설정, PC로 일하기, 대화 예약, 첨부와 내 자료 ZIP | [server-editions.md](references/server-editions.md) |
 
 ## 늘 맞는 핵심 사실
 
-- Krema Local의 설정에는 **계정 · AI 연결 · 부가 기능 연동 · 지침 · 모양 · 예약 작업 · 알림 · 입력 · 스킬**이 있다. 개인 스킬은 설정에서 관리하고, 기억·지식 노트·백업은 대화에서 다룬다.
-- 모델은 대화마다 따로다.
+- Krema와 Jabis의 계정에는 등급(Krema의 개발자·직원, Jabis의 FC)이 있고, 등급에 없는 기능은 화면에 아예 나오지 않는다: [계정 등급마다 보이는 것](references/account-updates-data.md#계정-등급마다-보이는-것)
+- Krema에서는 개발자 계정만 모델을 고른다. 직원과 FC 계정은 서버가 정한 모델로 답한다.
+- 모델을 고를 수 있는 계정에서 모델은 대화마다 따로다.
   - 입력창의 모델 칩이나 `/model`은 지금 대화만 바꾼다.
   - 설정 › AI 연결 › 대표 모델 선택은 새 대화(아직 질문하지 않은 대화)가 시작할 모델이다. 사용 가능한 Provider 목록을 눌러도 바뀌지 않는다.
-- 승인 모드(**승인 요청** / **승인 없이 실행**)는 대화마다 따로가 아니라 모든 대화에 함께 적용된다.
+- 승인 모드(**승인 요청** / **승인 없이 실행**)는 대화마다 따로가 아니라 모든 대화에 함께 적용된다. Jabis는 계정의 서버 작업 권한으로 실행 여부를 정한다.
+- Krema·Jabis에서 자기 계정 자료는 대화에서 "내 자료 ZIP으로 만들어 줘"라고 요청해 받는다: [내 자료 ZIP](references/account-updates-data.md#내-자료-zip)
+
+### Krema Local에서는
+
+- Krema Local의 설정에는 **계정 · AI 연결 · 부가 기능 연동 · 지침 · 모양 · 예약 작업 · 알림 · 입력 · 스킬**이 있다. 개인 스킬은 설정에서 관리하고, 기억·지식 노트·백업은 대화에서 다룬다.
 - 백업은 대화에서 "백업해 줘"라고 말하면 된다.
   - API 키, 로그인 정보, 앱의 대화 목록과 화면 설정은 빠진다.
   - 앱에 복원 기능은 없다.

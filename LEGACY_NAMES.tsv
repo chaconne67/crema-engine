@@ -1,6 +1,6 @@
 old	what	new	remove_by	limit
 CHANGES-crema	3 모델이 읽는 스킬 글이 이 파일 이름을 적음(조정실 공통 스킬과 함께)	CHANGES-krema		-
-CREMA	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		56
+CREMA	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		55
 CREMA_COLLAB_CONSENT_TOKEN	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	KREMA_COLLAB_CONSENT_TOKEN		-
 CREMA_EMBED_MODEL	2 반영 2(7단계): 서버는 새 이름을 넣고 엔진은 두 이름을 읽음(knowledge_embed._model_folder). Krema Local 0.3.1이 옛 이름을 넣으므로 5단계까지 둠	KREMA_EMBED_MODEL		-
 CREMA_ENGINE_INPUT	2 반영 2(7단계): 서버는 새 이름을 넣고 엔진은 두 이름을 읽음(krema_startup.input_path). Krema Local 0.3.1이 옛 이름을 넣으므로 5단계까지 둠	KREMA_ENGINE_INPUT		-
@@ -14,7 +14,7 @@ CREMA_MAIL_PASSWORD_ME_NAVER_COM	시험 값: 저장 비밀값 이름(4)과 함�
 CREMA_NAVER_API_KEY	2 앱·서버·엔진이 주고받는 이름	KREMA_NAVER_API_KEY		-
 CREMA_ROLLOUT_DIR	2 앱·서버·엔진이 주고받는 이름	KREMA_ROLLOUT_DIR		-
 CREMA_TEST_EMBED_MODEL	5 운영·빌드 이름	KREMA_TEST_EMBED_MODEL		-
-Crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		750
+Crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		737
 Crema-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-		-
 Crema-3	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-3		-
 Crema-GBrain-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-GBrain-		-

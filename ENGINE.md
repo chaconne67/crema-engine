@@ -24,8 +24,8 @@ paths. It does not execute the feature checks.
 
 - Link changed files to the feature IDs in `KREMA_CHANGES.tsv` (`features`, comma-separated). Use
   `non-feature` with a `non_feature_reason` for maintenance-only changes.
-- In `.gitattributes`, a `# crema-feature <id>` line assigns the consecutive `export-ignore` rules
-  below it to that feature. For a test-only rule, use `# crema-feature non-feature <reason>`.
+- In `.gitattributes`, a `# krema-feature <id>` line assigns the consecutive `export-ignore` rules
+  below it to that feature. For a test-only rule, use `# krema-feature non-feature <reason>`.
 - The feature inventory's `tests` and `inspect` columns list comma-separated repository paths.
   `inspect` can name a code location as `path::symbol`. A dash marks an empty reference list.
 

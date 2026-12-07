@@ -23,7 +23,7 @@ FEATURE_KINDS = {"더한 기능", "고친 기능", EXCLUDED}
 FEATURE_STATUSES = {"온전히 있다", "일부만 있다", "없다"}
 NON_FEATURE = "non-feature"
 EMPTY = "-"
-EXPORT_LABEL = "# crema-feature "
+EXPORT_LABEL = "# krema-feature "
 # The first field is a pattern, possibly C-quoted by Git. Only later fields are attributes.
 ATTRIBUTE_RULE = re.compile(r'(?:"(?:[^"\\]|\\.)*"|\S+)\s+(.+)')
 # Old product names (Crema and the names made from it) left here. LEGACY_NAMES.tsv lists every one; a name not

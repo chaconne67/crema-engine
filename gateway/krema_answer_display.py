@@ -113,13 +113,15 @@ def _merge(target, patch):
 
 
 async def record_turn_display(adapter, run, turn, end, answer_info):
-    """At the end of ``run`` (``gateway/platforms/api_server_runs.py``): write its turn's display info.
-    Never fails the run."""
+    """At the end of ``run`` (``gateway/platforms/api_server_runs.py``): write its turn's display info through the
+    store the turn wrote to. Without an open store there are no rows to annotate, and none is opened for it: the
+    run's end (a stop's cleanup included) waits for this. Never fails the run."""
     import asyncio
+    from gateway.platforms.api_server_store import adapter_persistence
 
     try:
         with adapter._profile_scope(run.request_profile):
-            store = adapter._store_beside(await adapter._ensure_store_async())
+            store = adapter_persistence(adapter)
             if store is None:
                 return
             session_id = await store.aio.lineage.resolve_resume_target(run.session_id) or run.session_id

@@ -78,3 +78,27 @@ def test_a_turn_without_an_answer_still_gets_its_end(store):
     rows = store.messages.read_transcript("s1")
     assert rows[0].display_metadata["krema_end"] == {"status": "failed", "error": "HTTP 500"}
     assert rows[1].display_metadata is None
+
+
+@pytest.mark.asyncio
+async def test_the_run_end_writes_through_the_open_store_and_never_opens_one(tmp_path, store):
+    from types import SimpleNamespace
+
+    from gateway.config import PlatformConfig
+    from gateway.krema_answer_display import record_turn_display
+    from gateway.platforms.api_server import APIServerAdapter
+    from hermes_constants import get_hermes_home
+
+    for row in _turn("run_1", {"role": "assistant", "content": "final"}):
+        store.messages.append("s1", NewMessage.from_live(row))
+    run = SimpleNamespace(request_profile=None, session_id="s1", run_id="run_1")
+    adapter = APIServerAdapter(PlatformConfig(enabled=True))
+    # No store open for this home: nothing is written and none is opened (a stop's cleanup waits for this).
+    await record_turn_display(adapter, run, TurnDisplay("run_1"), {"status": "stopped"}, {})
+    assert adapter._home_stores == {} and store.messages.read_transcript("s1")[0].display_metadata == {
+        "submission_id": "run_1"}
+    adapter._home_stores[str(get_hermes_home())] = store
+    await record_turn_display(adapter, run, TurnDisplay("run_1"), {"status": "stopped"}, {"krema_runtime": {"model": "m"}})
+    rows = store.messages.read_transcript("s1")
+    assert rows[0].display_metadata["krema_end"] == {"status": "stopped"}
+    assert rows[1].display_metadata == {"krema_runtime": {"model": "m"}}

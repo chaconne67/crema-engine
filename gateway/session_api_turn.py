@@ -60,7 +60,7 @@ def check_api_turn(authority, ref, payload):
         # (old web compatibility, not read): admissions from before the child approval card may carry it.
         if (set(data) - {'history', 'settings', 'turn_author', 'media', 'run_owner_scope', 'browser_control',
                          'relay_metadata', 'resume_unanswered', 'heartbeat', 'crema_scheduled', 'krema_direct_text',
-                         'api_run_id', 'krema_input_id'}
+                         'api_run_id', 'krema_input_id', 'krema_display'}
                 or not isinstance(data.get('krema_direct_text', ''), str)
                 or data.get('resume_unanswered', True) is not True
                 or data.get('crema_scheduled', True) is not True
@@ -68,6 +68,7 @@ def check_api_turn(authority, ref, payload):
                 or not isinstance(data.get('relay_metadata', {}), dict)
                 or ('api_run_id' in data and not isinstance(data['api_run_id'], str))
                 or ('krema_input_id' in data and not isinstance(data['krema_input_id'], str))
+                or ('krema_display' in data and not isinstance(data['krema_display'], dict))
                 or (data['history'] is not None and not isinstance(data['history'], list))
                 or ('run_owner_scope' in data and not _valid_owner_scope(data['run_owner_scope']))):
             raise AuthorityRefusal('invalid_params')
@@ -93,6 +94,16 @@ def current_api_run_context() -> dict[str, str]:
         return {}
     return {key: str(current[key]) for key in ("run_id", "krema_input_id")
             if isinstance(current.get(key), str) and current[key]}
+
+
+def api_user_display() -> dict:
+    """The executing API turn's Krema question id and screen display (``krema_display``), stored on its
+    user row so a screen reading the engine's record finds and draws the question. ``{}`` outside one."""
+    current = api_execution.get()
+    if not isinstance(current, dict):
+        return {}
+    return {**({'krema_input_id': current['krema_input_id']} if current.get('krema_input_id') else {}),
+            **({'krema_display': current['krema_display']} if current.get('krema_display') else {})}
 
 
 def api_session_vars():
@@ -217,6 +228,8 @@ def admit_api_steps(adapter, **kwargs):
         payload['api_turn_v1']['api_run_id'] = str(kwargs['active_run_id'])
     if kwargs.get('krema_input_id'):
         payload['api_turn_v1']['krema_input_id'] = str(kwargs['krema_input_id'])
+    if kwargs.get('krema_display'):
+        payload['api_turn_v1']['krema_display'] = kwargs['krema_display']
     if kwargs.get('crema_scheduled') is True:
         payload['api_turn_v1']['crema_scheduled'] = True
     if kwargs.get('relay_metadata'):
@@ -459,7 +472,8 @@ def prepare_api_execution(authority, ref, payload):
             'crema_scheduled': bool(data and data.get('crema_scheduled')),
             'resume_unanswered': bool(data and data.get('resume_unanswered')),
             'run_id': data.get('api_run_id') if data else None,
-            'krema_input_id': data.get('krema_input_id') if data else None}
+            'krema_input_id': data.get('krema_input_id') if data else None,
+            'krema_display': data.get('krema_display') if data else None}
 
 
 def _api_observers(authority, session_id):

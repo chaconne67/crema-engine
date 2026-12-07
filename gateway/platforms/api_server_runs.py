@@ -700,6 +700,7 @@ class _RunLaunch:
     admission: Any = None
     task_label: str = ""
     krema_input_id: Optional[str] = None
+    krema_display: Optional[dict] = None  # what the chat screen shows for the question (gateway/krema_display.py)
     walked_from: Optional[str] = None  # the swept stored session the chain moved past (``bind_api_steps``)
     cwd: str = ""  # Crema: the folder this run works in ("" = the engine's TERMINAL_CWD)
     scheduled: Optional[dict] = None
@@ -860,6 +861,7 @@ async def _admit_run_to_authority(
                 conversation_history=launch.conversation_history, active_run_id=run_id,
                 krema_input_id=(idempotency_key.removeprefix("krema-input:")
                                 if idempotency_key.startswith("krema-input:") else None),
+                krema_display=launch.krema_display,
                 run_owner_scope=self._run_owners[run_id],
                 turn_author=launch.turn_author, krema_direct_text=launch.task_label,
                 crema_scheduled=launch.scheduled is not None,
@@ -970,6 +972,13 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     user_message, input_err = _run_user_message(raw_input, _openai_error)
     if input_err is not None:
         return input_err
+    krema_display = body.get("krema_display")
+    if krema_display is not None:
+        from gateway.krema_display import admit_krema_display
+        try:
+            krema_display = admit_krema_display(krema_display)
+        except ValueError as exc:
+            return _json_error(_openai_error, str(exc), code="invalid_krema_display", status=400)
     # Crema: "/name …" names a skill (the app's '/' menu); the agent gets that skill's whole text to follow.
     user_message = _skill_invocation(user_message)
     # Crema: the folder the run works in (the chat's project folder, else Crema's own). One that is not
@@ -1143,6 +1152,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
         task_label=intake.get("label", "") if intake else "",
         krema_input_id=(idempotency_key.removeprefix("krema-input:")
                         if idempotency_key.startswith("krema-input:") else None),
+        krema_display=krema_display,
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would
     # be a second writer beside its lease (#114959). The owner's mailbox takes the turn and its

@@ -11,18 +11,18 @@ Files keep their upstream paths and names so upstream changes can be compared an
 
 - Keep only Hermes commits on `hermes-upstream` so Git can identify Crema's changes reliably.
 - Keep upstream files in Git. Exclude unused files from the bundle or disable their features to avoid deletion conflicts when merging Hermes updates.
-- When modifying an upstream file or adding a file, record what changed and why in `CREMA_CHANGES.tsv` and run `python scripts/check_crema_changes.py`. The record gives the next merge a reason to keep or reconsider each change.
+- When modifying an upstream file or adding a file, record what changed and why in `KREMA_CHANGES.tsv` and run `python scripts/check_krema_changes.py`. The record gives the next merge a reason to keep or reconsider each change.
 - Add Crema features in new files wherever practical to reduce overlap with future Hermes changes.
 
 ### Feature inventory
 
-`CREMA_FEATURES.tsv` records user- and operator-visible differences from the Hermes baseline, with
+`KREMA_FEATURES.tsv` records user- and operator-visible differences from the Hermes baseline, with
 the behavior, evidence, verification steps and implementation status for each feature. Update it
 when changing engine behavior or bundle exclusions and when reconciling a new Hermes baseline.
 Run each relevant row's verification on the updated engine. The inventory check validates links and
 paths. It does not execute the feature checks.
 
-- Link changed files to the feature IDs in `CREMA_CHANGES.tsv` (`features`, comma-separated). Use
+- Link changed files to the feature IDs in `KREMA_CHANGES.tsv` (`features`, comma-separated). Use
   `non-feature` with a `non_feature_reason` for maintenance-only changes.
 - In `.gitattributes`, a `# crema-feature <id>` line assigns the consecutive `export-ignore` rules
   below it to that feature. For a test-only rule, use `# crema-feature non-feature <reason>`.
@@ -82,7 +82,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
 7. `agent/learning_mutations.py` — Hermes now provides the shared lock for memory edits and deletes. Crema keeps a regression test for concurrent writes.
    Partial memory edits use Hermes's whitespace-preserving spans and reject overlapping matches.
 8. `hermes_cli/backup.py`, `hermes_cli/subcommands/backup.py` — `--no-secrets` leaves out `.env`,
-   `auth.json` and the credential vault. `tools/crema_backup_tool.py` (new, `backup` toolset in `hermes-api-server`)
+   `auth.json` and the credential vault. `tools/krema_backup_tool.py` (new, `backup` toolset in `hermes-api-server`)
    makes that backup when the user asks in the chat, in Documents\Crema 백업.
 9. The knowledge notebook (Crema's; the method of GBrain, github.com/garrytan/gbrain, MIT, at
    `e78f1c3` v0.59.0.0 — page model, whole-page writes with versions, content hashes, soft delete,
@@ -256,14 +256,14 @@ Anthropic adapter imports `agent/bedrock_adapter.py`, which asks for boto3, and 
    directory, replace it with rules for the paths that should stay excluded.
 2. Enable the feature in the relevant Crema configuration.
 3. Test the feature from the exported source. Add a Crema CI check and record the change in
-   `CREMA_CHANGES.tsv` and this document.
+   `KREMA_CHANGES.tsv` and this document.
 
 ## Updating from upstream
 
 The merge for Hermes v0.23.3 uses upstream commit `caafe5389ae585ef77387a962aee05b1bcf17029`
 as its second parent. While the shared `hermes-upstream` branch still marks the old release,
 point the local branch of that name at the new upstream commit in a separate shared clone.
-Check out the update commit there and run `python3 scripts/check_crema_changes.py`.
+Check out the update commit there and run `python3 scripts/check_krema_changes.py`.
 Write the new release's version in `HERMES_BASE_VERSION`: an assembled engine has no Git tags or
 install stamp, so `/health` (and the apps' `/status`) report that file's release.
 Compare clean `git archive` bundles under the same theme inputs and run the linked feature

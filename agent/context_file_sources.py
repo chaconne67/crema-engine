@@ -56,7 +56,7 @@ def list_context_file_sources(
     """Manifest rows for SOUL.md and the KREMA.md files that exist, in prompt order. Keys: ``label``,
     ``path``, ``chars``, ``est_tokens``, ``loaded`` and ``status`` ∈ loaded / truncated / flagged / blocked /
     empty / unreadable."""
-    from crema_startup import CUSTOM_FILE
+    from krema_startup import CUSTOM_FILE
     home = Path(home_override) if home_override is not None else _pb.get_hermes_home()
     rows = []
     own = {"files": [("SOUL.md", home / "SOUL.md", True)], "custom": [(CUSTOM_FILE, home / CUSTOM_FILE, True)]}

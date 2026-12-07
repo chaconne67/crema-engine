@@ -11,7 +11,7 @@ import pytest
 
 from hermes_cli.config import DEFAULT_SOUL_MD, _ensure_default_soul_md
 from hermes_cli.config_home import initialize_home
-from crema_startup import product_name
+from krema_startup import product_name
 
 _SUBDIRS = ("cron", "sessions", "logs", "memories")
 

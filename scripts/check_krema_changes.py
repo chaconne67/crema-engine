@@ -11,8 +11,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parent.parent
-LIST = ROOT / "CREMA_CHANGES.tsv"
-FEATURES = ROOT / "CREMA_FEATURES.tsv"
+LIST = ROOT / "KREMA_CHANGES.tsv"
+FEATURES = ROOT / "KREMA_FEATURES.tsv"
 ATTRIBUTES = ROOT / ".gitattributes"
 HEADER = "path\tkind\twhat\twhy\tbasis\tfeatures\tnon_feature_reason"
 FEATURE_HEADER = "id\tname\tkind\tbehavior\twhy\tbasis\ttests\tinspect\tverify\tstatus"
@@ -36,7 +36,7 @@ OLD_NAME = re.compile(r"[A-Za-z0-9_-]*crema[A-Za-z0-9_-]*", re.IGNORECASE)
 BARE_NAME = re.compile(r"crema", re.IGNORECASE)
 UNLIMITED = "-"
 # This check and its test spell the old names on purpose.
-LEGACY_OWN = {LEGACY.name, "scripts/check_crema_changes.py", "tests/test_legacy_names.py"}
+LEGACY_OWN = {LEGACY.name, "scripts/check_krema_changes.py", "tests/test_legacy_names.py"}
 # A Git repository kept in the folder (a bare *.git) is not this one's text.
 NESTED_REPOSITORY = re.compile(r"(?:^|/)[^/]+\.git/")
 
@@ -233,7 +233,7 @@ def legacy_name_problems(root=ROOT, today=None):
         f'새 옛 이름 "{name}" {count}곳({_sample(paths)}): Krema, Jabis, Krema Local 같은 새 이름을 쓰세요.'
         for name, (count, paths) in found.items() if name not in listed
     ]
-    write = "python scripts/check_crema_changes.py --write-legacy-names"
+    write = "python scripts/check_krema_changes.py --write-legacy-names"
     for old, _what, _new, remove_by, limit in rows:
         count, paths = found.get(old, (0, []))
         if count == 0:

@@ -1,4 +1,4 @@
-"""Crema: /once and /repeat make the chat's scheduled task from a fixed time form (crema_schedule_command.py)."""
+"""Crema: /once and /repeat make the chat's scheduled task from a fixed time form (krema_schedule_command.py)."""
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -7,7 +7,7 @@ import pytest
 
 from agent import crema_file_turns as turns
 from cron import jobs
-from crema_schedule_command import command, once, repeat
+from krema_schedule_command import command, once, repeat
 
 KST = timezone(timedelta(hours=9))
 NOW = datetime(2026, 11, 26, 10, 0, 0, tzinfo=KST)
@@ -116,7 +116,7 @@ def test_on_a_server_the_account_server_must_know_the_chat_first(crema, monkeypa
     """A chat with no message yet is unknown to the account server, and its task would stop as MISSING_SOURCE."""
     import types
 
-    from tools import crema_schedule_tool
+    from tools import krema_schedule_tool
 
     class ProfileAPIError(ValueError):
         def __init__(self, status, detail):
@@ -134,7 +134,7 @@ def test_on_a_server_the_account_server_must_know_the_chat_first(crema, monkeypa
 
     monkeypatch.setitem(sys.modules, "engine_home",
                         types.SimpleNamespace(ProfileAPIError=ProfileAPIError, profile_api=profile_api))
-    monkeypatch.setattr(crema_schedule_tool, "PLATFORM", "api_server")
+    monkeypatch.setattr(krema_schedule_tool, "PLATFORM", "api_server")
     made = command(session=A, kind="once", arg="30m 회의 자료 확인해 줘")["created"]
     assert jobs.get_job(made["id"])["origin"]["session_id"] == A
     assert command(session=B, kind="repeat", arg="매일 09:00 할 일") == {

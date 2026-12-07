@@ -441,7 +441,7 @@ class PluginManager(PluginLoaderMixin, PluginDispatchMixin, PluginLedgerMixin):
                     # process that never imported providers has nothing stale to reload.
                     if (providers := sys.modules.get("providers")) is not None:
                         providers.refresh_bound_home()
-                from crema_startup import select_hooks
+                from krema_startup import select_hooks
                 select_hooks(self, load_config_readonly())
 
             except BaseException:
@@ -533,7 +533,7 @@ class PluginManager(PluginLoaderMixin, PluginDispatchMixin, PluginLedgerMixin):
         disabled = _get_disabled_plugins()
         enabled = _get_enabled_plugins()  # None = opt-in default (nothing enabled)
         if os.environ.get("CREMA_ENGINE_INPUT"):
-            from crema_startup import engine_input
+            from krema_startup import engine_input
             startup = engine_input(load_config_readonly())
             enabled = (enabled or set()) | set(startup["plugins"]["enabled"])
         stale_relay_keys = legacy_relay_plugin_keys(enabled)

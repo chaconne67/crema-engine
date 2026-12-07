@@ -185,7 +185,7 @@ def _create_whisper_model(model_name: str, *, device: str, compute_type: str):
         logger.info("faster-whisper model '%s' is not cached; downloading it from the Hugging Face Hub", model_name)
 
     from agent.tool_progress_relay import current_tool_progress
-    from crema_startup import server_tools_use_desktop
+    from krema_startup import server_tools_use_desktop
     if server_tools_use_desktop() and (report := current_tool_progress()):
         report(0, message="받아쓰기 모델 다운로드를 시작합니다.")
 

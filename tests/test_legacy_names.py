@@ -1,4 +1,4 @@
-"""The old product names left in the engine, as scripts/check_crema_changes.py checks them."""
+"""The old product names left in the engine, as scripts/check_krema_changes.py checks them."""
 
 import importlib.util
 from pathlib import Path
@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("inventory_check", ROOT / "scripts" / "check_crema_changes.py")
+_spec = importlib.util.spec_from_file_location("inventory_check", ROOT / "scripts" / "check_krema_changes.py")
 check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check)
 

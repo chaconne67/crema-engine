@@ -38,7 +38,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Optional
 
-from crema_startup import product_name
+from krema_startup import product_name
 
 logger = logging.getLogger(__name__)
 
@@ -436,7 +436,7 @@ def _pc_call(session_id, tool_call_id):
 def _before_pc(tool_name, args, session_id, tool_call_id):
     if tool_name == "pc_files" and args.get("action") != "edit":
         return None
-    from tools.crema_schedule_tool import scheduled_turn
+    from tools.krema_schedule_tool import scheduled_turn
     if scheduled_turn() is not None:
         from tools.approval_context import _get_approval_mode
         if _get_approval_mode() != "off":
@@ -466,7 +466,7 @@ _PC_LEASE_UNREACHABLE = (
 
 def _reserve_pc(call, ticket, tool_name, args):
     from engine_home import profile_api
-    from tools.crema_schedule_tool import scheduled_pc_unavailable
+    from tools.krema_schedule_tool import scheduled_pc_unavailable
 
     pc = args.get("pc")
     path = args.get("path")
@@ -966,7 +966,7 @@ def _leave(session_id: str, to: str, message: str, head: str, **more: Any) -> tu
 
 
 def scheduled(job: dict) -> tuple[bool, str, str, Optional[str]]:
-    """A scheduled task's run (cron/scheduler.py run_job, tools/crema_schedule_tool.py): its prompt for the chat that
+    """A scheduled task's run (cron/scheduler.py run_job, tools/krema_schedule_tool.py): its prompt for the chat that
     made it, from '예약 작업'; the app starts that chat with it, or puts it into its running reply. The run_job result:
     (success, the output document, the final response, the error)."""
     from datetime import datetime

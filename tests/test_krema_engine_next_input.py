@@ -52,7 +52,7 @@ def test_logs_given_when_the_guess_follows_a_blank_line(caplog):
 
 def test_stored_reply_is_clean_without_changing_sse():
     from types import SimpleNamespace
-    from crema_startup import _chain_reply
+    from krema_startup import _chain_reply
     from gateway.platforms.api_server_runs import _run_reply
 
     raw = "답변입니다.\n\n[[TITLE: 제목]]\n[[ROLE: 검토]]\n[[NEXT_INPUT: 계속]]"

@@ -1,4 +1,4 @@
-"""Crema mail (tools/crema_mail_tool.py) against a fake IMAP and SMTP server."""
+"""Crema mail (tools/krema_mail_tool.py) against a fake IMAP and SMTP server."""
 import email
 import imaplib
 import json
@@ -8,7 +8,7 @@ from email.message import EmailMessage
 
 import pytest
 
-from tools import crema_mail_tool as mail_tool
+from tools import krema_mail_tool as mail_tool
 
 PASSWORD = "abcd efgh ijkl"
 
@@ -181,7 +181,7 @@ def test_send_goes_only_after_the_user_allows_it_and_lands_in_the_sent_folder(fa
 
 def test_a_scheduled_run_sends_without_a_card(monkeypatch):
     """The schedule the user made is the approval for what it names (주인님 2026-12-03): no card, no one to ask."""
-    from tools.crema_schedule_tool import _scheduled_turn
+    from tools.krema_schedule_tool import _scheduled_turn
     token = _scheduled_turn.set({})
     try:
         assert mail_tool.ask_to_send("받는 사람 a@example.com") is None

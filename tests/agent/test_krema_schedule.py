@@ -1,4 +1,4 @@
-"""Crema: scheduled tasks are cron jobs handed to the chat that made them (tools/crema_schedule_tool.py,
+"""Crema: scheduled tasks are cron jobs handed to the chat that made them (tools/krema_schedule_tool.py,
 agent/crema_file_turns.scheduled, cron/scheduler.py run_job)."""
 import json
 from datetime import datetime, timedelta, timezone
@@ -8,7 +8,7 @@ import pytest
 from agent import crema_file_turns as turns
 from cron import jobs
 from cron.scheduler import run_job
-from tools.crema_schedule_tool import crema_schedule
+from tools.krema_schedule_tool import crema_schedule
 
 A, B = "agent-client-a", "agent-client-b"
 NOW = datetime(2026, 11, 5, 9, 0, 0, tzinfo=timezone.utc)
@@ -126,12 +126,12 @@ def test_service_job_and_import_pause_keep_existing_lanes(crema, monkeypatch):
     from types import SimpleNamespace
     import sys
     import cron.scheduler as scheduler
-    from tools import crema_schedule_tool
+    from tools import krema_schedule_tool
 
     monkeypatch.setenv("SERVICE_DIR", "/test/service")
     monkeypatch.setitem(sys.modules, "engine_home", SimpleNamespace(
         ProfileAPIError=ValueError, refresh_account_profile=lambda home: None))
-    monkeypatch.setattr(crema_schedule_tool, "PLATFORM", "api_server")
+    monkeypatch.setattr(krema_schedule_tool, "PLATFORM", "api_server")
     monkeypatch.setattr("hermes_cli.config.load_config_readonly",
                         lambda: {"crema_personal_schedule_mode": "conversation"})
     service = jobs.create_job("managed schedule", "every 1h")
@@ -148,7 +148,7 @@ def test_service_job_and_import_pause_keep_existing_lanes(crema, monkeypatch):
     dispatched = []
     monkeypatch.setattr(scheduler, "_prepare_job_prompt", lambda *args, **kwargs: (managed_result, None))
     monkeypatch.setattr("gateway.session_cron.current_execution", lambda: (None, "cron-test", service["id"], None))
-    monkeypatch.setattr(crema_schedule_tool, "server_scheduled",
+    monkeypatch.setattr(krema_schedule_tool, "server_scheduled",
                         lambda job, **kwargs: dispatched.append(job["id"]) or personal_result)
     assert run_job(service) == managed_result
     assert run_job(personal) == personal_result
@@ -168,7 +168,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
     from types import SimpleNamespace
     from cron import scheduler
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-    from tools import crema_schedule_tool as schedule
+    from tools import krema_schedule_tool as schedule
 
     home = tmp_path / "profiles/own"
     home.mkdir(parents=True)
@@ -222,7 +222,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
         HOST=host, PORT=8754, ProfileAPIError=error, profile_api=call_profile,
         refresh_account_profile=lambda _: None))
     monkeypatch.setitem(sys.modules, "engine_keys", SimpleNamespace(engine_key=lambda _: "key"))
-    monkeypatch.setattr("crema_startup.engine_input", lambda _: {
+    monkeypatch.setattr("krema_startup.engine_input", lambda _: {
         "themeId": "test", "tools": {"chat": ["crema_schedule"]}})
     monkeypatch.setattr("httpx.Client", Client)
     if external_worker:
@@ -230,7 +230,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
         monkeypatch.setattr("hermes_cli.config.load_config_readonly",
                             lambda: {"crema_personal_schedule_mode": "conversation"})
         monkeypatch.setattr("hermes_cli.plugins.discover_plugins", lambda: None)
-        monkeypatch.setattr("crema_startup.initialize", lambda: None)
+        monkeypatch.setattr("krema_startup.initialize", lambda: None)
         monkeypatch.setattr("cron.executions.adopt_claimed_execution", lambda _: {"status": "running"})
         monkeypatch.setattr(scheduler, "run_one_job", lambda job, **_: run_job(job)[0])
 
@@ -266,7 +266,7 @@ def test_scheduled_pc_offline_posts_without_starting_a_run(tmp_path, monkeypatch
     import sys
     from types import SimpleNamespace
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-    from tools import crema_schedule_tool as schedule
+    from tools import krema_schedule_tool as schedule
 
     class ProfileAPIError(ValueError):
         pass
@@ -296,7 +296,7 @@ def test_scheduled_pc_offline_posts_without_starting_a_run(tmp_path, monkeypatch
     monkeypatch.setitem(sys.modules, "engine_home", SimpleNamespace(
         HOST="0.0.0.0", PORT=8754, ProfileAPIError=ProfileAPIError, profile_api=profile_api))
     monkeypatch.setitem(sys.modules, "engine_keys", SimpleNamespace(engine_key=lambda _: "key"))
-    monkeypatch.setattr("crema_startup.engine_input", lambda _: {
+    monkeypatch.setattr("krema_startup.engine_input", lambda _: {
         "themeId": "test", "tools": {"chat": ["crema_schedule"]}})
     monkeypatch.setattr("httpx.Client", Client)
     token = set_hermes_home_override(tmp_path)

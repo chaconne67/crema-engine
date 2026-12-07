@@ -21,7 +21,7 @@ from typing import Any, Dict
 import httpx
 
 from tools.registry import registry, tool_error
-from crema_startup import product_name
+from krema_startup import product_name
 
 # The engine's settings API, which runs the sign-in (the MCP router's flow and the address the sign-in page comes
 # back to): {"port", "token"}, set by crema_engine.py once it listens.
@@ -111,7 +111,7 @@ def start(name: str, url: str, title: str = "") -> dict:
     """Connect the service at `url` as `name` in the background: {id, name, status: "signing_in", error}; follow
     it with job_state(). Raises ValueError for a name or address it cannot take."""
     from hermes_cli.mcp_config import _get_mcp_servers
-    from crema_startup import connection_policy
+    from krema_startup import connection_policy
 
     policy = connection_policy()
     if not policy.get("mcp", True):
@@ -304,7 +304,7 @@ LOCAL_DESCRIPTION = LEAD + CONNECT + LOCAL_SIGN_IN + REST
 
 
 def _profile_connection() -> bool:
-    from crema_startup import connection_policy
+    from krema_startup import connection_policy
     return connection_policy().get("source", "profile" if os.environ.get("SERVICE_DIR") else "local") == "profile"
 
 

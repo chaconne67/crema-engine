@@ -371,7 +371,7 @@ async def execute_admission(authority, ref, row):
                 prepared = prepare_api_execution(authority, ref, row['payload'])
                 heartbeat = row['payload'].get('api_turn_v1', {}).get('heartbeat')
                 if prepared['crema_scheduled'] or heartbeat:
-                    from tools.crema_schedule_tool import _scheduled_turn
+                    from tools.krema_schedule_tool import _scheduled_turn
                     scheduled = {}
                     scheduled_context.append((_scheduled_turn, _scheduled_turn.set(scheduled)))
                 if heartbeat:

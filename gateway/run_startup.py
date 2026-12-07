@@ -1144,7 +1144,7 @@ class GatewayStartupMixin:
         Never raises (logged at ``level``).
         """
         try:
-            from crema_startup import initialize
+            from krema_startup import initialize
             initialize()
         except Exception:
             logger.log(level, fail_fmt, *fail_args, exc_info=True)

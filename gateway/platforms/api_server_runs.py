@@ -408,7 +408,7 @@ def _make_run_event_callback(self, run_id: str, loop: asyncio.AbstractEventLoop,
         # _thinking / subagent.tool / subagent_progress are deliberately dropped (UI noise);
         # lifecycle boundaries must land so clients can observe delegate_task failures.
         if event_type == "tool.progress":
-            from crema_startup import server_tools_use_desktop
+            from krema_startup import server_tools_use_desktop
             if not server_tools_use_desktop():
                 return
         fields = _FIXED_EVENT_FIELDS.get(event_type)
@@ -1027,7 +1027,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     if selected_session_id:
         selected_session_id = await _resolve_live_session_id(self, str(selected_session_id))
     session_id = selected_session_id or run_id
-    from tools.crema_schedule_tool import is_scheduled_request
+    from tools.krema_schedule_tool import is_scheduled_request
     schedule = {} if is_scheduled_request(request, request_profile) else None
     heartbeat = body.get("crema_heartbeat")
     if heartbeat is not None:
@@ -1231,7 +1231,7 @@ def _run_agent_sync(self, run: _RunLaunch, agent, approval_notify, *, _api_serve
     # accumulate until the OS refuses new process spawns.
     from tools.approval import register_gateway_notify, unregister_gateway_notify
     from tools.approval_context import reset_current_session_key, set_current_session_key
-    from tools.crema_schedule_tool import _scheduled_turn
+    from tools.krema_schedule_tool import _scheduled_turn
     session_id = run.session_id
     effective_task_id = session_id or run.run_id
     # (token, reset) pairs unwound in the finally block; bound only once each step succeeds.

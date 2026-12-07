@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-import crema_startup
+import krema_startup
 from krema_desktop_features import install
 from gateway.config import PlatformConfig
 from gateway.platforms.api_server import APIServerAdapter
@@ -48,16 +48,16 @@ def desktop(tmp_path, monkeypatch):
                 "chat": list(names), "chatWithMedia": list(names if media is None else media),
             }, "connectionPolicy": {"source": "local"}, "hooks": {}}},
         }), encoding="utf-8")
-        crema_startup._deployment.cache_clear()
+        krema_startup._deployment.cache_clear()
         settings = FastAPI()
         api = APIServerAdapter(PlatformConfig(enabled=True)) if api is None else api
-        install(settings, api, crema_startup)
+        install(settings, api, krema_startup)
         return settings, api
 
     yield setup, home
     if "screen_show" in registry.get_tool_names_for_toolset("screens"):
         registry.deregister("screen_show")
-    crema_startup._deployment.cache_clear()
+    krema_startup._deployment.cache_clear()
 
 
 def test_local_screen_show_list_answer_and_restore(desktop, monkeypatch, tmp_path):
@@ -349,7 +349,7 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
 
     token = "isolated-settings-test-token"
     monkeypatch.setenv("HERMES_DASHBOARD_SESSION_TOKEN", token)
-    monkeypatch.setattr(crema_startup, "initialize", lambda **kwargs: None)
+    monkeypatch.setattr(krema_startup, "initialize", lambda **kwargs: None)
     monkeypatch.setattr(crema_engine, "use_only_krema_connections", lambda: None)
     monkeypatch.setattr(crema_engine, "index_past_chats", lambda: None)
     monkeypatch.setattr(crema_services, "sync_services", lambda: None)

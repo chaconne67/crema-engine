@@ -1,7 +1,7 @@
 """Crema's backup tool: "백업해 줘" in the chat makes the keyless backup Settings used to make."""
 import json
 
-import tools.crema_backup_tool as cb
+import tools.krema_backup_tool as cb
 from toolsets import resolve_toolset
 
 

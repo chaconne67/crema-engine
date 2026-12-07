@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from tools import crema_ego
-from crema_startup import product_name
+from krema_startup import product_name
 
 
 @pytest.fixture(autouse=True)

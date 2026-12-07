@@ -49,7 +49,7 @@ docker/entrypoint.sh text eol=lf
 # Hermes upstream paths excluded from the Crema bundle.
 # Keep these files in Git to avoid deletion conflicts when merging Hermes updates.
 # To bundle a path, remove its export-ignore rule and document the change in
-# CREMA_CHANGES.tsv and ENGINE.md. Split a directory rule to keep other paths excluded.
+# KREMA_CHANGES.tsv and ENGINE.md. Split a directory rule to keep other paths excluded.
 
 # crema-feature exclude-development
 /.coderabbit.yaml export-ignore

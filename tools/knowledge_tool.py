@@ -123,7 +123,7 @@ def knowledge_get(args: Dict[str, Any], **_: Any) -> str:
 
 def knowledge_write(args: Dict[str, Any], **kw: Any) -> str:
     if plan_free():
-        from crema_startup import product_name
+        from krema_startup import product_name
         return tool_error(FREE_REFUSAL.format(product=product_name()))
     unknown = sorted(set(args) - set(registry.get_schema("knowledge_write")["parameters"]["properties"]))
     if unknown:  # a misspelt name (dates for date) would otherwise be saved as if left out

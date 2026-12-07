@@ -119,7 +119,7 @@ async def main() -> None:
     token = os.environ.get("HERMES_DASHBOARD_SESSION_TOKEN", "")
     if len(token) < 16:
         sys.exit("HERMES_DASHBOARD_SESSION_TOKEN is missing or too short")
-    import crema_startup as startup
+    import krema_startup as startup
     from tools import crema_failures
 
     startup.prepare_desktop(use_only_krema_connections)
@@ -152,7 +152,7 @@ async def main() -> None:
 
     startup.initialize(api=api)
     asyncio.get_running_loop().run_in_executor(None, crema_services.sync_services)
-    # Scheduled tasks (tools/crema_schedule_tool.py): the engine's in-process cron ticker, as the Hermes gateway and
+    # Scheduled tasks (tools/krema_schedule_tool.py): the engine's in-process cron ticker, as the Hermes gateway and
     # desktop backend run it; it runs while Crema is open.
     import threading
 
@@ -172,7 +172,7 @@ async def main() -> None:
     install_change_principles(settings)
     from crema_heartbeat import install as install_heartbeat
     install_heartbeat(settings)
-    from crema_schedule_command import install as install_schedule_command
+    from krema_schedule_command import install as install_schedule_command
     install_schedule_command(settings)
     try:
         from krema_desktop_features import install as install_desktop_features
@@ -302,50 +302,50 @@ async def main() -> None:
     async def files_written(session_id: str = "", since: int = 0):
         return {"files": await asyncio.to_thread(crema_file_turns.files_since, session_id, since)}
 
-    # Settings → 메일 연결 (tools/crema_mail_tool.py): the accounts, one connected after a real sign-in, one removed.
-    from tools import crema_mail_tool
+    # Settings → 메일 연결 (tools/krema_mail_tool.py): the accounts, one connected after a real sign-in, one removed.
+    from tools import krema_mail_tool
 
     @settings.get("/api/crema/mail")
     async def mail_accounts():
-        providers = {key: {"name": item["name"], "domains": item["domains"]} for key, item in crema_mail_tool.PROVIDERS.items()}
-        return {"accounts": await asyncio.to_thread(crema_mail_tool.accounts), "providers": providers}
+        providers = {key: {"name": item["name"], "domains": item["domains"]} for key, item in krema_mail_tool.PROVIDERS.items()}
+        return {"accounts": await asyncio.to_thread(krema_mail_tool.accounts), "providers": providers}
 
     @settings.post("/api/crema/mail/connect")
     async def mail_connect(body: dict):
-        return await asyncio.to_thread(crema_mail_tool.connect, str(body.get("address") or ""), str(body.get("password") or ""))
+        return await asyncio.to_thread(krema_mail_tool.connect, str(body.get("address") or ""), str(body.get("password") or ""))
 
     @settings.post("/api/crema/mail/remove")
     async def mail_remove(body: dict):
-        return await asyncio.to_thread(crema_mail_tool.remove, str(body.get("address") or ""))
+        return await asyncio.to_thread(krema_mail_tool.remove, str(body.get("address") or ""))
 
-    # Google, one feature at a time (tools/crema_google.py): Gmail, Calendar, Drive. The accounts and their
+    # Google, one feature at a time (tools/krema_google.py): Gmail, Calendar, Drive. The accounts and their
     # features; a feature's consent started with Crema's sign-in app, followed until done, and Google's way back
     # to this server; a feature taken away.
-    from tools import crema_google
+    from tools import krema_google
 
     @settings.get("/api/crema/google")
     async def google_state():
-        return await asyncio.to_thread(crema_google.state)
+        return await asyncio.to_thread(krema_google.state)
 
     @settings.post("/api/crema/google/connect")
     async def google_connect(body: dict, request: Request):
         try:
-            return await asyncio.to_thread(crema_google.start, str(body.get("feature") or "mail"), str(body.get("address") or ""),
+            return await asyncio.to_thread(krema_google.start, str(body.get("feature") or "mail"), str(body.get("address") or ""),
                                            str(request.base_url))
         except (ValueError, LookupError) as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
     @settings.post("/api/crema/google/remove")
     async def google_remove(body: dict):
-        return await asyncio.to_thread(crema_google.remove, str(body.get("feature") or ""), str(body.get("address") or ""))
+        return await asyncio.to_thread(krema_google.remove, str(body.get("feature") or ""), str(body.get("address") or ""))
 
     @settings.get("/api/crema/google/flows/{flow_id}")
     async def google_flow(flow_id: str):
-        return crema_google.status(flow_id)
+        return krema_google.status(flow_id)
 
-    @settings.get(crema_google.CALLBACK)
+    @settings.get(krema_google.CALLBACK)
     async def google_back(code: str = "", state: str = "", error: str = ""):
-        how = await asyncio.to_thread(crema_google.finish, code, state, error)
+        how = await asyncio.to_thread(krema_google.finish, code, state, error)
         page = {
             "done": ("구글 연결을 마쳤습니다", "이제 Crema에서 쓸 수 있습니다."),
             "denied": ("허용하지 않았습니다", "Crema로 돌아가면 허용 화면을 다시 열어 드립니다."),
@@ -456,7 +456,7 @@ async def main() -> None:
         # only the one-time state of a sign-in Crema started. The page's 「Crema 열기」 only brings Crema forward.
         path = request.url.path
         back = request.method == "GET" and (path.startswith(SIGN_IN_RETURN.removesuffix("{server_name:path}"))
-                                            or path in (crema_google.CALLBACK, "/api/crema/front"))
+                                            or path in (krema_google.CALLBACK, "/api/crema/front"))
         if not back and not hmac.compare_digest(given.encode(), token.encode()):
             return JSONResponse({"detail": "Unauthorized"}, status_code=401)
         if path == "/api/config" and request.method != "GET":
@@ -525,7 +525,7 @@ def drop_next_input(response_text: str = "", session_id: str = "", **_) -> str |
 
 
 def _change_principles_options(config):
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     startup = engine_input(config)
     if startup is None:
         return None
@@ -574,7 +574,7 @@ def _change_principles_decision(event):
     from tools.environments.local import build_subprocess_env
 
     home = get_hermes_home()
-    script = Path(__file__).with_name("crema_change_principles") / "scripts" / "crema_gate.py"
+    script = Path(__file__).with_name("crema_change_principles") / "scripts" / "krema_gate.py"
     env = build_subprocess_env(scrub_secrets=True)
     # Keep credentials out of both the hook event and the child environment.
     agent = get_active_subagent_parent()

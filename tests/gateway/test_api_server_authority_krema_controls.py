@@ -108,7 +108,7 @@ async def test_only_a_signed_run_gets_the_scheduled_prompt_and_tool_scope(api, o
     from agent.system_prompt import effective_system_prompt
     from gateway.session_results import execution_result
     from tests.gateway.test_api_unknown_resolution import _AUTH_HEADERS, _runs_client
-    from tools.crema_schedule_tool import SCHEDULED_HEADER, scheduled_signature, scheduled_turn
+    from tools.krema_schedule_tool import SCHEDULED_HEADER, scheduled_signature, scheduled_turn
 
     monkeypatch.setattr(api_server_mod, "_api_request_profile", ContextVar("test_profile", default="default"))
     monkeypatch.setattr(api, "_profile_scope", lambda _profile: nullcontext())
@@ -117,7 +117,7 @@ async def test_only_a_signed_run_gets_the_scheduled_prompt_and_tool_scope(api, o
     seen = []
 
     async def handle(event):
-        from tools.crema_schedule_tool import scheduled_pc_unavailable
+        from tools.krema_schedule_tool import scheduled_pc_unavailable
         seen.append((scheduled_turn() is not None, effective_system_prompt(SimpleNamespace(), "Saved prompt.")))
         if scheduled_turn() is not None:
             scheduled_pc_unavailable("PC not available in this fixture.")

@@ -1,6 +1,6 @@
 """Crema: the /once and /repeat commands (주인님 2026-11-26: 한 번 실행, 정한 시각에 반복, 간격 반복(하트비트) 셋).
 
-A command makes the same scheduled task the chat's own crema_schedule tool makes (tools/crema_schedule_tool.py), so it
+A command makes the same scheduled task the chat's own crema_schedule tool makes (tools/krema_schedule_tool.py), so it
 runs in that chat as any scheduled task does. The time comes in a fixed form read here, so no model is called; a time
 said in other words is still asked of the chat."""
 
@@ -84,9 +84,9 @@ def repeat(text):
 def _server_chat_refused(session):
     """On a server, the account server must know the chat before its task is made, as /heartbeat checks: a chat
     with no message yet is unknown there, and its task would later stop as MISSING_SOURCE (2026-11-26 후보 확인)."""
-    from tools import crema_schedule_tool
+    from tools import krema_schedule_tool
 
-    if crema_schedule_tool.PLATFORM != "api_server":
+    if krema_schedule_tool.PLATFORM != "api_server":
         return ""
     from urllib.parse import urlencode
     from engine_home import ProfileAPIError, profile_api
@@ -104,10 +104,10 @@ def _server_chat_refused(session):
 
 
 def command(*, session, kind, arg):
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from cron import jobs
     from hermes_cli.config import load_config_readonly
-    from tools.crema_schedule_tool import crema_schedule
+    from tools.krema_schedule_tool import crema_schedule
 
     startup = engine_input(load_config_readonly())
     if not startup or "crema_schedule" not in startup["tools"]["chat"]:

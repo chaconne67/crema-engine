@@ -5,7 +5,7 @@
 # is this same string); the person rewrites it in Crema's onboarding or its Persona setting.
 # "과정 중계" once forbade the report's replay of the work, as Hermes' original meant; models read it as "say
 # nothing while working" and wrote text on 6% of tool steps against Claude Code's 14% (주인님 2026-11-01).
-from crema_startup import product_name
+from krema_startup import product_name
 
 # The persona sentence names the product (이름 체계 정리 계획 4-4 29번); _KREMA_SOUL_MD is what every product seeded
 # before it had its own name, so a file holding it is upgraded below.

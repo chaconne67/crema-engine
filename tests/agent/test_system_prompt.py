@@ -69,14 +69,14 @@ def test_two_personas_share_one_stable_prefix():
 
 
 def test_the_product_guide_comes_first(monkeypatch, tmp_path):
-    import crema_startup
+    import krema_startup
     from agent.prompt_builder import krema_method_guidance
 
     guide = "You are the agent of GUIDE_FIXTURE. You run on its server."
     assembled = tmp_path / "engine-input.json"
     assembled.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
-    monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": guide}})
+    monkeypatch.setattr(krema_startup, "engine_input", lambda _config: {"agent": {"guide": guide}})
     names = ["skill_view", "knowledge_search", "tool_search"]
 
     def stable():
@@ -86,7 +86,7 @@ def test_the_product_guide_comes_first(monkeypatch, tmp_path):
 
     text = stable()
     assert text.startswith(f"# About Krema\n{guide}\n\n" + krema_method_guidance(names))
-    monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
+    monkeypatch.setattr(krema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
     assert stable().startswith("# Principles")
 
 
@@ -94,7 +94,7 @@ def test_the_product_guide_comes_first(monkeypatch, tmp_path):
 def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authority):
     from agent.system_prompt import effective_system_prompt, prompt_layout_patch, restore_prompt_layout
     from gateway.session_api_turn import api_execution
-    from tools.crema_schedule_tool import _scheduled_turn
+    from tools.krema_schedule_tool import _scheduled_turn
 
     user_copy = "My notes quote:\n\nLarge work: ask before you start\n\nKeep this private example."
     monkeypatch.setattr("agent.prompt_builder.load_soul_md", lambda *_a, **_kw: user_copy)

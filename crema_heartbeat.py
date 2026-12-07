@@ -18,7 +18,7 @@ def reference(job):
 def active(ref, session):
     if not isinstance(ref, dict) or not isinstance(ref.get("id"), str):
         return False
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from cron import jobs
     from hermes_cli.config import load_config_readonly
 
@@ -43,7 +43,7 @@ def desktop_session(job):
 
 
 def command(home, *, server, chat, session, arg):
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from cron import jobs
     from hermes_cli.config import load_config_readonly
     from hermes_cli.heartbeat import MIN_INTERVAL_SECONDS, format_interval, parse_interval

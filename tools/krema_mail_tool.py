@@ -1,6 +1,6 @@
 """Crema: the user's mail (Crema plan 메일 연결 4-1, 2026-10-16). Every mail company with an app password: IMAP to
 read, SMTP to send, with the Python standard library. Gmail (plan 4-3, 2026-10-17) with the user's own Google sign-in
-(tools/crema_google.py) instead, and Gmail's API: its narrower permissions (gmail.readonly and gmail.send, reading
+(tools/krema_google.py) instead, and Gmail's API: its narrower permissions (gmail.readonly and gmail.send, reading
 and sending only, 주인님 2026-11-03) do not let IMAP or SMTP in, nor sort a Gmail mail. Both are a mailbox (_mailbox) the tool works in the same way. An account is its address and
 its company (the servers come from PROVIDERS, the user never types them); its secret stays in this engine's .env and
 never reaches the terminal's commands (tools/environments/local_env_policy.py). Settings → 메일 연결 adds and
@@ -27,10 +27,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from tools.registry import registry, tool_error
-from crema_startup import product_name
+from krema_startup import product_name
 
 # Mail companies Crema connects: their servers (SSL), by the domains of their addresses. `sign_in: google`: the
-# account signs in with the user's Google sign-in (tools/crema_google.py), never an app password, and is Gmail's API.
+# account signs in with the user's Google sign-in (tools/krema_google.py), never an app password, and is Gmail's API.
 PROVIDERS = {
     "google": {"name": "구글", "domains": ("gmail.com", "googlemail.com"), "sign_in": "google"},
     "naver": {"name": "네이버", "domains": ("naver.com",), "imap": ("imap.naver.com", 993), "smtp": ("smtp.naver.com", 465)},
@@ -189,7 +189,7 @@ def connect(address: str, password: str) -> Dict[str, Any]:
 
 def keep(address: str, provider: str, secret: str = "") -> Dict[str, Any]:
     """An account that signed in: its app password into .env (a Gmail address's Google sign-in is kept by
-    tools/crema_google.py), the account into the config, in place of one with the same address."""
+    tools/krema_google.py), the account into the config, in place of one with the same address."""
     from hermes_cli.config import load_config, save_config, save_env_value
 
     if secret:
@@ -217,9 +217,9 @@ def remove(address: str) -> Dict[str, Any]:
     save_config(config)
     remove_env_value(secret_name(address))
     if google:
-        from tools import crema_google
+        from tools import krema_google
 
-        crema_google.drop(address, "mail")
+        krema_google.drop(address, "mail")
     return {"ok": True}
 
 
@@ -490,9 +490,9 @@ class _Gmail:
     same in every label). Gmail keeps its own copy of what it sends."""
 
     def __init__(self, address: str):
-        from tools import crema_google
+        from tools import krema_google
 
-        self.google, self.token, self.labels = crema_google, crema_google.access_token(address), None
+        self.google, self.token, self.labels = krema_google, krema_google.access_token(address), None
 
     def _call(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         sent = {} if body is None else {"body": json.dumps(body).encode(), "content_type": "application/json"}
@@ -579,10 +579,10 @@ def _addresses(value: Any) -> List[str]:
 def ask_to_send(summary: str, what: str = "메일 보내기", key: str = "mail_send") -> Optional[str]:
     """The approval card in the chat (as for a protected instruction file: every time, one at a time, no "always"),
     for something that reaches other people and cannot be taken back — a mail, or a calendar invite
-    (tools/crema_google.py): None once the user allows it, else why it was not sent. A scheduled run sends what
+    (tools/krema_google.py): None once the user allows it, else why it was not sent. A scheduled run sends what
     its schedule names: the user approved that when making the schedule."""
     from tools.approval_context import _is_cron_approval_context
-    from tools.crema_schedule_tool import scheduled_turn
+    from tools.krema_schedule_tool import scheduled_turn
     if scheduled_turn() is not None or _is_cron_approval_context():
         return None
     from tools import approval
@@ -665,7 +665,7 @@ def _send(account: Dict[str, str], args: Dict[str, Any]) -> Dict[str, Any]:
 # --- The tool ------------------------------------------------------------------------------------------------------
 
 def mail(args: Dict[str, Any], **_: Any) -> str:
-    from tools.crema_google import GoogleError
+    from tools.krema_google import GoogleError
 
     action = args.get("action")
     try:

@@ -367,7 +367,7 @@ def test_a_command_leaves_a_file_another_chat_saved_meanwhile_to_that_chat(api, 
 
 
 def test_install_puts_the_turn_rule_in_the_engines_pre_tool_call(api, judge, repo, monkeypatch):
-    from crema_startup import initialize
+    from krema_startup import initialize
     from hermes_cli.plugins import _dispatch_pre_tool_call_hooks, get_plugin_manager
 
     build = repo.path / "build-input.json"

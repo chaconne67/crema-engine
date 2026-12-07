@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter
 
-from crema_startup import product_name
+from krema_startup import product_name
 
 PROVIDERS = {
     "openrouter": {

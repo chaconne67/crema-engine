@@ -1,7 +1,7 @@
 """Crema's PC recording selection, independent of Hermes' automatic voice setup."""
 
 from agent.secret_scope import get_secret
-from crema_startup import server_tools_use_desktop
+from krema_startup import server_tools_use_desktop
 
 CLOUD_KEYS = {"openai": "OPENAI_API_KEY", "groq": "GROQ_API_KEY"}
 PICK_METHOD = "설정 › 부가 기능 연동 › 녹음 받아쓰기에서 방식을 먼저 골라 주세요."

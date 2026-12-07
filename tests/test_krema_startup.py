@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from crema_startup import hook_id, initialize
+from krema_startup import hook_id, initialize
 
 ENGINE = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 def test_change_review_uses_the_active_chat_connection(monkeypatch, provider, mode):
     from types import SimpleNamespace
     from agent import auxiliary_client as aux
-    from crema_change_principles.scripts import crema_gate
+    from crema_change_principles.scripts import krema_gate
 
     key, base, model = "fixture-active-key", "https://chat.invalid/v1", "chat-model"
     opened = []
@@ -48,7 +48,7 @@ def test_change_review_uses_the_active_chat_connection(monkeypatch, provider, mo
                         {"base_url": "https://other.invalid/v1", "api_key": "other"} if name == "custom:crema" else None)
     runtime = {"api_key": key, "base_url": base, "api_mode": mode}
     settings = {"provider": provider, "reasoning": None}
-    assert crema_gate.ask(runtime, "crema", model, settings, "판정", "답", {}, 5) == "{}"
+    assert krema_gate.ask(runtime, "crema", model, settings, "판정", "답", {}, 5) == "{}"
     assert len(opened) == 1
 
     def fail(*args, **kwargs):
@@ -56,7 +56,7 @@ def test_change_review_uses_the_active_chat_connection(monkeypatch, provider, mo
 
     monkeypatch.setattr(aux, "_create_with_progress_once", fail)
     with pytest.raises(RuntimeError, match="연결된 모델에서 판정 결과를 받지 못했습니다") as error:
-        crema_gate.ask(runtime, "crema", model, settings, "판정", "답", {}, 5)
+        krema_gate.ask(runtime, "crema", model, settings, "판정", "답", {}, 5)
     assert key not in str(error.value)
     assert len(opened) == 2
 
@@ -69,7 +69,7 @@ def test_change_principles_reuses_plan_and_commit_gate(monkeypatch, tmp_path):
     config = {"crema_theme": "krema-developer", "terminal": {"cwd": str(tmp_path)}}
     active = {"allowed": True}
     monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: config)
-    monkeypatch.setattr("crema_startup.engine_input", lambda _: {
+    monkeypatch.setattr("krema_startup.engine_input", lambda _: {
         "brain": "server", "hookOptions": {"changePrinciples": {"default": False}}})
     monkeypatch.setitem(sys.modules, "engine_home", SimpleNamespace(profile_has=lambda *_: active["allowed"]))
     events = []
@@ -320,56 +320,56 @@ def test_gateway_profile_preserves_tools_hooks_and_schedules(app, tmp_path, monk
 
 
 def test_product_name_is_the_assembled_services_the_familys_without_one_and_fails_unnamed(monkeypatch, tmp_path):
-    import crema_startup
+    import krema_startup
     from hermes_cli.default_soul import _KREMA_SOUL_MD, is_legacy_template_soul
 
     monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
-    assert crema_startup.product_name() == "Krema"
+    assert krema_startup.product_name() == "Krema"
     # The input is read once per path, so each case gets its own file.
     named, unnamed = tmp_path / "named.json", tmp_path / "unnamed.json"
     named.write_text(json.dumps({"identity": {"name": "Krema Local"}}), encoding="utf-8")
     unnamed.write_text(json.dumps({}), encoding="utf-8")
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(named))
-    assert crema_startup.product_name() == "Krema Local"
+    assert krema_startup.product_name() == "Krema Local"
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unnamed))
     with pytest.raises(RuntimeError, match="identity.name"):
-        crema_startup.product_name()
+        krema_startup.product_name()
     # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
     assert is_legacy_template_soul(_KREMA_SOUL_MD)
 
 
 def test_hermes_base_version_is_the_recorded_release_and_health_falls_back_to_it(monkeypatch):
-    import crema_startup
+    import krema_startup
     from gateway.platforms import api_server
     from hermes_cli import version_info
 
-    assert re.fullmatch(r"\d+\.\d+\.\d+", crema_startup.hermes_base_version())
+    assert re.fullmatch(r"\d+\.\d+\.\d+", krema_startup.hermes_base_version())
     unknown = version_info.VersionInfo("unknown", "unknown", None, None, None, "unknown")
     monkeypatch.setattr(version_info, "get_version_info", lambda: unknown)
-    assert api_server._hermes_version() == crema_startup.hermes_base_version()
+    assert api_server._hermes_version() == krema_startup.hermes_base_version()
     known = version_info.VersionInfo("0.24.0", "0.24.0", 0, "a" * 40, None, "build")
     monkeypatch.setattr(version_info, "get_version_info", lambda: known)
     assert api_server._hermes_version() == "0.24.0"
 
 
 def test_engine_commit_is_the_assembled_pin_none_without_input_and_fails_without_one(monkeypatch, tmp_path):
-    import crema_startup
+    import krema_startup
 
     monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
-    assert crema_startup.engine_commit() is None
+    assert krema_startup.engine_commit() is None
     pinned, unpinned = tmp_path / "pinned.json", tmp_path / "unpinned.json"
     pinned.write_text(json.dumps({"pin": {"engineCommit": "a" * 40}}), encoding="utf-8")
     unpinned.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(pinned))
-    assert crema_startup.engine_commit() == "a" * 40
+    assert krema_startup.engine_commit() == "a" * 40
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unpinned))
     with pytest.raises(RuntimeError, match="pin.engineCommit"):
-        crema_startup.engine_commit()
+        krema_startup.engine_commit()
 
 
 def test_the_apps_skills_folder_is_read_in_place_and_other_folders_stay(monkeypatch, tmp_path):
     """Crema (주인님 2026-12-02): the theme's skills are read where the app installed them, never copied."""
-    from crema_startup import read_product_skills_in_place
+    from krema_startup import read_product_skills_in_place
     from hermes_cli.config import load_config_readonly, save_config
 
     home, product, mine = tmp_path / "home", tmp_path / "engine" / "skills", tmp_path / "mine"

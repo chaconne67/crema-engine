@@ -47,7 +47,7 @@ def _with_openai_client(api_key: str, base_url: Optional[str], file_path: str, l
     subclass) so timeouts report as connection errors, as they always have."""
     try:
         from openai import DefaultHttpxClient, OpenAI
-        from crema_startup import server_tools_use_desktop
+        from krema_startup import server_tools_use_desktop
         from tools.transcription_common import DEFAULT_STT_TIMEOUT, _config_number
         from tools.transcription_tools import _load_stt_config
         openai_config = _get_stt_section(_load_stt_config(), "openai")

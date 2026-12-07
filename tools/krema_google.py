@@ -35,9 +35,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from tools import crema_mail_tool as mail
+from tools import krema_mail_tool as mail
 from tools.registry import registry, tool_error
-from crema_startup import product_name
+from krema_startup import product_name
 
 AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
@@ -229,7 +229,7 @@ def _save(address: str, features: List[str]) -> None:
 
 
 def _app_required() -> bool:
-    from crema_startup import connection_policy
+    from krema_startup import connection_policy
     return connection_policy().get(
         "googleApp", "required-personal" if os.environ.get("SERVICE_DIR") else "optional-personal"
     ) == "required-personal"

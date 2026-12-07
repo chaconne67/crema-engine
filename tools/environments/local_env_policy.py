@@ -427,8 +427,8 @@ def _is_hermes_internal_secret(key: str) -> bool:
     if upper in {"HERMES_MODEL_API_KEY", "HERMES_DELEGATION_API_KEY"} or (
             upper.startswith(("HERMES_CUSTOM_", "HERMES_PROVIDER_")) and upper.endswith("_API_KEY")):
         return True
-    # Crema: the app passwords of the user's mail accounts (tools/crema_mail_tool.py) and the Google sign-ins
-    # (tools/crema_google.py), one name per address.
+    # Crema: the app passwords of the user's mail accounts (tools/krema_mail_tool.py) and the Google sign-ins
+    # (tools/krema_google.py), one name per address.
     if upper.startswith(("CREMA_MAIL_PASSWORD_", "CREMA_GOOGLE_")):
         return True
     return upper.startswith("GATEWAY_RELAY_") and upper.endswith(("_SECRET", "_KEY", "_TOKEN"))

@@ -1,4 +1,4 @@
-"""Crema's Google account (tools/crema_google.py) against a fake Google: its sign-in, Gmail, Calendar and Drive."""
+"""Crema's Google account (tools/krema_google.py) against a fake Google: its sign-in, Gmail, Calendar and Drive."""
 import base64
 import json
 import urllib.parse
@@ -7,8 +7,8 @@ from email.message import EmailMessage
 
 import pytest
 
-from tools import crema_google as google
-from tools import crema_mail_tool as mail_tool
+from tools import krema_google as google
+from tools import krema_mail_tool as mail_tool
 
 
 

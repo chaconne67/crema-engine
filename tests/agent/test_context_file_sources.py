@@ -160,7 +160,7 @@ def test_a_work_folder_with_only_the_old_krema_md_is_still_read_and_krema_md_win
 
 
 def test_a_homes_krema_md_moves_to_krema_md_once(tmp_path):
-    from crema_startup import migrate_instructions_file
+    from krema_startup import migrate_instructions_file
 
     (tmp_path / "CREMA.md").write_text("mine")
     migrate_instructions_file(tmp_path)

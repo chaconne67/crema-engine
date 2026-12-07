@@ -8,7 +8,7 @@ import unicodedata
 import json
 from typing import Any
 
-from crema_startup import product_name
+from krema_startup import product_name
 
 
 def _events(conn, session_id: str) -> list[dict]:

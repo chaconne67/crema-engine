@@ -10,7 +10,7 @@ import json
 import logging
 import re
 
-from crema_startup import product_name
+from krema_startup import product_name
 
 logger = logging.getLogger(__name__)
 

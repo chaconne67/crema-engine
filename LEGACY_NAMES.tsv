@@ -1,11 +1,9 @@
 old	what	new	remove_by	limit
 CHANGES-crema				-
 CREMA		Krema Local, Krema, Jabis		56
-CREMA_CHANGES				-
 CREMA_COLLAB_CONSENT_TOKEN				-
 CREMA_EMBED_MODEL				-
 CREMA_ENGINE_INPUT				-
-CREMA_FEATURES				-
 CREMA_GIT_BASH				-
 CREMA_GOOGLE_				-
 CREMA_GOOGLE_CLIENT				-
@@ -30,7 +28,6 @@ X-Crema-Collaboration-Consent				-
 X-Crema-Fixed-Model				-
 X-Crema-Scheduled-Turn				-
 X-Crema-Theme				-
-check_crema_changes				-
 crema		Krema Local, Krema, Jabis		199
 crema-				-
 crema-account				-
@@ -59,7 +56,6 @@ crema-tool				-
 crema-undo				-
 crema-work				-
 crema_backup				-
-crema_backup_tool				-
 crema_change_principles				-
 crema_chats				-
 crema_connection_check				-
@@ -71,14 +67,11 @@ crema_file				-
 crema_file_turns				-
 crema_finish_owed				-
 crema_finish_told				-
-crema_gate				-
 crema_gemini_subscription				-
-crema_google				-
 crema_guide				-
 crema_heartbeat				-
 crema_judged				-
 crema_let_go				-
-crema_mail_tool				-
 crema_messages_handed				-
 crema_note				-
 crema_notes_read				-
@@ -91,12 +84,9 @@ crema_prompt_layout_v1				-
 crema_reasoning_forwarded				-
 crema_released				-
 crema_schedule				-
-crema_schedule_command				-
-crema_schedule_tool				-
 crema_scheduled				-
 crema_service_connect				-
 crema_services				-
-crema_startup				-
 crema_theme				-
 crema_thinking				-
 crema_together				-

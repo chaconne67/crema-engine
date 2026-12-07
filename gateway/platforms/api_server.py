@@ -168,11 +168,11 @@ def _hermes_version() -> str:
     """Canonical base version for API protocol and compatibility payloads.
 
     Krema: an assembled engine has no Git tags and no install stamp, so Hermes would say "unknown";
-    the release the engine is built on then answers (crema_startup.hermes_base_version)."""
+    the release the engine is built on then answers (krema_startup.hermes_base_version)."""
     from hermes_cli.version_info import get_version_info
     version = get_version_info().base_version
     if version == "unknown":
-        from crema_startup import hermes_base_version
+        from krema_startup import hermes_base_version
         return hermes_base_version()
     return version
 
@@ -2325,7 +2325,7 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
 
     async def _handle_health(self, request: web.Request) -> web.Response:
         """GET /health — simple health check, with the engine commit an assembled app pins (shown on /status)."""
-        from crema_startup import engine_commit
+        from krema_startup import engine_commit
 
         commit = engine_commit()
         return web.json_response({"status": "ok", "platform": "hermes-agent", "version": _hermes_version(),

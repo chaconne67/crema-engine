@@ -131,20 +131,20 @@ TOOLSETS = {
     # Crema: the knowledge notebook (tools/knowledge_tool.py).
     "knowledge": _ts("Knowledge notebook of what was learned with this user", ["knowledge_search", "knowledge_get",
                                                                                "knowledge_write", "knowledge_think"]),
-    # Crema: "백업해 줘" (tools/crema_backup_tool.py), since Settings has no 기억 section.
+    # Crema: "백업해 줘" (tools/krema_backup_tool.py), since Settings has no 기억 section.
     "backup": _ts("Back up chats, memory and settings into one file without keys", ["crema_backup"]),
     # Crema: messages between the user's chats (tools/krema_chats_tool.py).
     "crema_chats": _ts("List the user's other chats and send one a message", ["crema_chats"]),
-    # Crema: scheduled tasks handed to the chat that made them (tools/crema_schedule_tool.py).
+    # Crema: scheduled tasks handed to the chat that made them (tools/krema_schedule_tool.py).
     "crema_schedule": _ts("Schedule work for this chat at a time or on a repeat", ["crema_schedule"]),
     # Crema: a request the agent could not do because of Crema, for 오류 정보 보내기 (tools/crema_failures.py).
     "crema_unmet": _ts("Record a request Crema fell short of, kinds only", ["crema_unmet"]),
     # Crema: connect an MCP server the user gives the address of (tools/crema_services.py).
     "crema_services": _ts("Connect, list and remove the services the agent works in", ["crema_services"]),
     "crema_ego": _ts("Hidden Ego browser work and human login handoff", ["crema_ego"]),
-    # Crema: the user's mail accounts, connected in Settings → 메일 연결 (tools/crema_mail_tool.py).
+    # Crema: the user's mail accounts, connected in Settings → 메일 연결 (tools/krema_mail_tool.py).
     "mail": _ts("The user's mail: find, read, sort and send", ["mail"]),
-    # Crema: the user's Google Calendar and Drive, each connected on its own (tools/crema_google.py).
+    # Crema: the user's Google Calendar and Drive, each connected on its own (tools/krema_google.py).
     "google": _ts("The user's Google Calendar and Drive", ["calendar", "drive"]),
     "context_engine": _ts("Runtime tools exposed by the active context engine"),
     "session_search": _ts("Search and recall past conversations with summarization", ["session_search"]),

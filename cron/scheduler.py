@@ -2550,12 +2550,12 @@ def run_job(
             if not error.policy_denial:
                 raise
             if heartbeat and error.policy_denial == "model_assignment" and job.get("last_error") != error.detail:
-                from tools.crema_schedule_tool import post_heartbeat_notice
+                from tools.krema_schedule_tool import post_heartbeat_notice
                 post_heartbeat_notice(job, error.detail)
             return False, "", "", error.detail
     if personal:
         from hermes_cli.config import load_config_readonly
-        from tools.crema_schedule_tool import MISSING_SOURCE, server_scheduled
+        from tools.krema_schedule_tool import MISSING_SOURCE, server_scheduled
         if origin != "api_server" or load_config_readonly().get("crema_personal_schedule_mode") != "conversation":
             from cron.jobs import pause_job
             pause_job(job["id"], MISSING_SOURCE)

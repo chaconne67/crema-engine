@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from tools.environments.local import build_subprocess_env
-from crema_startup import product_name
+from krema_startup import product_name
 
 # The Windows installer ego lite links from its README (github.com/citrolabs/ego-lite); the same address carries each
 # new version. It is run only when Windows says this company signed it.

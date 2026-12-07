@@ -161,7 +161,7 @@ def _scheduled_api_turn() -> bool:
     execution = api_execution.get()
     if execution is not None:
         return execution.get("crema_scheduled") is True
-    from tools.crema_schedule_tool import _scheduled_turn
+    from tools.krema_schedule_tool import _scheduled_turn
 
     return _scheduled_turn.get() is not None
 
@@ -263,7 +263,7 @@ def gemini_service_policy(agent: Any) -> dict:
 def model_names_visible() -> bool:
     if not os.environ.get("CREMA_ENGINE_INPUT"):
         return True
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from hermes_cli.config import load_config_readonly
 
     startup = engine_input(load_config_readonly())

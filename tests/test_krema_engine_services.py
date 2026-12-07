@@ -158,8 +158,8 @@ def test_a_profile_connection_gives_the_sign_in_link_instead_of_a_browser(monkey
     overrides = registry.get_entry("crema_services").dynamic_schema_overrides
     local = registry.get_schema("crema_services")["description"]
     assert "opens in their browser" in local and "authorization_url" not in local
-    monkeypatch.setattr("crema_startup.connection_policy", lambda: {"source": "local"})
+    monkeypatch.setattr("krema_startup.connection_policy", lambda: {"source": "local"})
     assert overrides() == {}
-    monkeypatch.setattr("crema_startup.connection_policy", lambda: {"source": "profile"})
+    monkeypatch.setattr("krema_startup.connection_policy", lambda: {"source": "profile"})
     server = overrides()["description"]
     assert "authorization_url" in server and "browser" not in server

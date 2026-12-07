@@ -12,7 +12,7 @@ from typing import Any, Dict
 from urllib.parse import urlencode
 
 from tools.registry import registry, tool_error
-from crema_startup import product_name
+from krema_startup import product_name
 
 PLATFORM = "crema"
 SCHEDULED_HEADER = "X-Crema-Scheduled-Turn"
@@ -89,7 +89,7 @@ def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
     if not owned:
         jobs.pause_job(job["id"], MISSING_SOURCE)
         return result("failed", MISSING_SOURCE)
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from hermes_cli.config import load_config_readonly
     config = load_config_readonly()
     startup = engine_input(config)

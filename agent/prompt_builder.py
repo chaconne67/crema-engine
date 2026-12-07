@@ -117,7 +117,7 @@ def _exists_or_denied(path: Path) -> bool:
 
 # Crema: the identity used when SOUL.md is missing or empty is the one SOUL.md is seeded with.
 from hermes_cli.default_soul import DEFAULT_SOUL_MD as DEFAULT_AGENT_IDENTITY  # noqa: E402
-from crema_startup import INSTRUCTIONS_FILE, LEGACY_INSTRUCTIONS_FILE, product_name  # noqa: E402
+from krema_startup import INSTRUCTIONS_FILE, LEGACY_INSTRUCTIONS_FILE, product_name  # noqa: E402
 
 # Keep the every-session memory scope even when task knowledge cannot be saved as a skill.
 def build_memory_guidance(
@@ -501,7 +501,7 @@ def krema_product_guide(tool_names) -> str:
     without an assembled input)."""
     if not os.environ.get("CREMA_ENGINE_INPUT"):
         return ""
-    from crema_startup import engine_input
+    from krema_startup import engine_input
     from hermes_cli.config import load_config_readonly
 
     guide = ((engine_input(load_config_readonly()) or {}).get("agent") or {}).get("guide")
@@ -591,7 +591,7 @@ def krema_persona_block(values: Any) -> str:
 def build_user_text_prompt(mode: str, home: "Path | None", context_length: Optional[int]) -> str:
     """The account's own text for *mode* (agent._user_text): the default speech level and CUSTOM.md for "custom",
     the persona menu for "persona"; "files" has SOUL.md and KREMA.md in their own places, so nothing here."""
-    from crema_startup import CUSTOM_FILE, PERSONA_FILE
+    from krema_startup import CUSTOM_FILE, PERSONA_FILE
     home = Path(home) if home is not None else get_hermes_home()
     if mode == "custom":
         path = home / CUSTOM_FILE

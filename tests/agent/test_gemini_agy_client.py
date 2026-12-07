@@ -296,7 +296,7 @@ def test_changed_conversation_contract_opens_a_new_session(transport, change, mo
 
 @pytest.mark.parametrize("change", ["reply_markers", "edited_body", "different_chat", "other_transform"])
 def test_krema_reply_markers_preserve_only_the_matching_session(transport, change, monkeypatch):
-    from crema_engine import drop_next_input
+    from krema_engine import drop_next_input
 
     calls, _ = transport
     original = "ORCHARD\n\nNEXT_INPUT: Continue"

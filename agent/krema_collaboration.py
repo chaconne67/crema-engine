@@ -12,7 +12,7 @@ from krema_startup import product_name
 
 
 def _events(conn, session_id: str) -> list[dict]:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     return [e.payload or {} for e in turns._session_events(conn, session_id)
             if e.kind == "crema_note" and (e.payload or {}).get("work")]
 
@@ -22,7 +22,7 @@ def _all_work(conn) -> list[dict]:
 
 
 def _all_work_events(conn) -> list[tuple[int, dict]]:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     kb = turns._kb()
     latest = {}
     for task in kb.list_tasks(conn, assignee=turns.ASSIGNEE, include_archived=True):
@@ -136,7 +136,7 @@ def _refresh_parent(conn, request_id: str, child: dict) -> None:
 
 
 def _refresh_one_parent(conn, request_id: str, child: dict) -> dict | None:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     parents = [w for w in _all_work(conn) if w.get("request_id") == request_id
                and w.get("recipient") == child.get("sender") and w.get("direction") != "outbound"
                and w.get("kind") != "result"]
@@ -179,7 +179,7 @@ def _refresh_one_parent(conn, request_id: str, child: dict) -> dict | None:
 
 def _cancel_descendants(conn, request_id: str) -> None:
     """Request stop for linked descendants and mark cancelled only from terminal receipts."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     queue, seen = [request_id], set()
     while queue:
         parent = queue.pop()
@@ -252,7 +252,7 @@ def _request_work_run_stop(api, work: dict) -> bool:
 
 def reconcile_stopping() -> None:
     """Refresh stopping work only when its exact engine receipt has become terminal."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     conn = turns._board()
     try:
         for work in _all_work(conn):
@@ -289,7 +289,7 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
            reply_by_message: bool = False,
            target_request_id: str = "", target_attempt_id: str = "", target_message_id: str = "") -> dict:
     """Persist a work message after the existing addressed-chat check."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     if mode not in {"queue", "steer", "interrupt"}:
         return {"error": "mode must be queue, steer or interrupt"}
     if kind not in {"message", "request", "question", "answer", "result", "review"}:
@@ -481,7 +481,7 @@ def send_compatible(session_id: str, to: str, text: str, *, mode: str = "steer",
                     request_id: str = "", attempt_id: str = "", message_id: str = "",
                     target_request_id: str = "", target_attempt_id: str = "", target_message_id: str = "") -> dict:
     """Use request work only when both chats advertise the new protocol; preserve legacy callers."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     me, target, problem = _resolve_target(session_id, to)
     if problem:
         return {"error": problem}
@@ -511,7 +511,7 @@ def send_compatible(session_id: str, to: str, text: str, *, mode: str = "steer",
 
 def collaborate(body: dict[str, Any], *, trusted_user: bool = False) -> dict:
     """Claim, validate and report a request attempt through append-only board events."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     action, session = str(body.get("action") or ""), str(body.get("session_id") or "")
     request_id, attempt_id, message_id = (str(body.get(k) or "") for k in
                                           ("request_id", "attempt_id", "message_id"))
@@ -578,7 +578,7 @@ def collaborate(body: dict[str, Any], *, trusted_user: bool = False) -> dict:
 
 
 def _append_locked(conn, recipient_task, sender_task, work: dict, *, recipient_payload: dict | None = None) -> None:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     kb = turns._kb()
     kb._append_event(conn, recipient_task.id, "crema_note", recipient_payload or {"text": "", "work": work})
     if sender_task.id != recipient_task.id and work.get("kind") != "message":
@@ -586,7 +586,7 @@ def _append_locked(conn, recipient_task, sender_task, work: dict, *, recipient_p
 
 
 def _claim(conn, session: str, request_id: str, attempt_id: str, message_id: str) -> dict:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     kb = turns._kb()
     recipient_task = turns._task_for(conn, session)
     with kb.write_txn(conn):
@@ -639,7 +639,7 @@ def _claim(conn, session: str, request_id: str, attempt_id: str, message_id: str
 
 
 def _recover_claim(conn, recipient_task, current: dict, session: str) -> dict:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     receipt = _run_receipt({**current, "recipient": session})
     run_id = current.get("run_id") or (receipt or {}).get("run_id")
     updated = dict(current)
@@ -657,7 +657,7 @@ def _recover_claim(conn, recipient_task, current: dict, session: str) -> dict:
 
 def _update_attempt(conn, session: str, request_id: str, attempt_id: str, message_id: str,
                     action: str, body: dict, *, receipt=None, return_work=False) -> dict:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     kb = turns._kb()
     recipient_task = turns._task_for(conn, session)
     with kb.write_txn(conn):
@@ -832,7 +832,7 @@ def settle_delivery(conn, work: dict) -> dict:
 
 
 def _run_receipt(work: dict) -> dict | None:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     from gateway.platforms.api_server_runs import work_run_receipt
     return work_run_receipt(turns._api, work)
 
@@ -855,7 +855,7 @@ def _turn_limit_reason(receipt: dict) -> str:
 
 def read_request(session_id: str, to: str, request_id: str) -> dict:
     """Read the durable result of one request without relying on the recipient's latest chat reply."""
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     reconcile_stopping()
     me, target, problem = _resolve_target(session_id, to)
     if problem:
@@ -902,7 +902,7 @@ def _result_source(conn, work):
 
 
 def _authorized(session_id: str, work: dict, conn) -> bool:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     sender = work.get("sender", "")
     rows = turns._directory()
     recipient = next((r for r in rows if r["session"] == session_id), None)
@@ -930,7 +930,7 @@ def _authorized(session_id: str, work: dict, conn) -> bool:
 
 
 def _grant_not_revoked(conn, first_session: str, second_session: str, project_id: str, request_id: str) -> bool:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     latest = None
     for owner in {first_session, second_session}:
         for event in turns._session_events(conn, owner):
@@ -943,7 +943,7 @@ def _grant_not_revoked(conn, first_session: str, second_session: str, project_id
 
 
 def _grant(body: dict, action: str) -> dict:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     session, request_id, peer = (str(body.get(k) or "") for k in
                                  ("session_id", "request_id", "peer_session_id"))
     user_message_id, project_id = str(body.get("message_id") or ""), str(body.get("project_id") or "")
@@ -1007,7 +1007,7 @@ def _grant(body: dict, action: str) -> dict:
 
 
 def _resolve_target(session_id: str, to: str):
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     me = turns._chat(session_id)
     if not me:
         return None, None, f"Only a {product_name()} chat can send to or read another chat."
@@ -1026,7 +1026,7 @@ def _resolve_target(session_id: str, to: str):
 
 
 def _works_with(first_session: str, second_session: str) -> bool:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     rows = turns._directory()
     first = next((r for r in rows if r["session"] == first_session), None)
     second = next((r for r in rows if r["session"] == second_session), None)
@@ -1050,7 +1050,7 @@ def _active_parent_requests(conn, session_id: str) -> list[str]:
 def _owns_parent_request(conn, session_id: str, request_id: str) -> bool:
     if request_id in _active_parent_requests(conn, session_id):
         return True
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     latest = None
     for event in turns._session_events(conn, session_id):
         grant = (event.payload or {}).get("grant")
@@ -1061,7 +1061,7 @@ def _owns_parent_request(conn, session_id: str, request_id: str) -> bool:
 
 
 def _active_grants(conn, first_session: str, second_session: str, project_id: str) -> list[dict]:
-    from agent import crema_file_turns as turns
+    from agent import krema_file_turns as turns
     latest = {}
     for session in {first_session, second_session}:
         for event in turns._session_events(conn, session):

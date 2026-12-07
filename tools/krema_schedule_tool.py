@@ -1,6 +1,6 @@
 """Crema: scheduled tasks. A task is the engine's cron job (cron/jobs.py) whose origin is the chat that made it; at its
 time the scheduler hands its prompt to that chat as a message (cron/scheduler.py run_job ->
-agent/crema_file_turns.scheduled), so the work runs in that chat with its context and the user sees it there."""
+agent/krema_file_turns.scheduled), so the work runs in that chat with its context and the user sees it there."""
 from __future__ import annotations
 
 import json
@@ -54,7 +54,7 @@ def missing_source(job):
 def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
     """Submit a profile-bound occurrence through the same session run API as the browser."""
     import httpx
-    from agent import crema_file_turns
+    from agent import krema_file_turns
     from cron import jobs
     from crema_heartbeat import STOPPED, active, reference
     from cron.occurrences import scheduled_instant
@@ -81,7 +81,7 @@ def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
 
     if heartbeat is not None and stopped():
         return result("failed", STOPPED)
-    if not session or not session.startswith(crema_file_turns.CHAT_PREFIX) or origin.get("profile", home.name) != home.name:
+    if not session or not session.startswith(krema_file_turns.CHAT_PREFIX) or origin.get("profile", home.name) != home.name:
         jobs.pause_job(job["id"], MISSING_SOURCE)
         return result("failed", MISSING_SOURCE)
     with open_persistence(profile_scope()) as store:
@@ -272,13 +272,13 @@ def _view(job: dict) -> dict:
 
 
 def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
-    from agent import crema_file_turns
+    from agent import krema_file_turns
     from cron import jobs
 
-    chat = crema_file_turns._chat(session_id)
+    chat = krema_file_turns._chat(session_id)
     # A chat in the sidebar: the app's throwaway sessions (agent-client-aux-…, the first title) are Crema sessions
     # too, and a model there that ran the request anyway made the user's task twice (2026-11-05 PC check).
-    if not chat or not any(row["session"] == chat for row in crema_file_turns._directory()):
+    if not chat or not any(row["session"] == chat for row in krema_file_turns._directory()):
         return tool_error(f"Only a {product_name()} chat can schedule tasks.")
     action = args.get("action")
     try:

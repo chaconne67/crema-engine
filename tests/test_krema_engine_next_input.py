@@ -1,5 +1,5 @@
 """Crema launcher: the stored reply leaves out its last NEXT_INPUT line (the app's next-input guess)."""
-from crema_engine import drop_next_input
+from krema_engine import drop_next_input
 
 
 def test_drops_only_the_last_next_input_line():
@@ -25,7 +25,7 @@ def test_drops_the_chat_title_line_with_it():
 
 
 def test_logs_what_the_end_line_was(caplog):
-    caplog.set_level("INFO", logger="crema_engine")
+    caplog.set_level("INFO", logger="krema_engine")
     drop_next_input(response_text="고쳤습니다.\nNEXT_INPUT: 커밋해 줘", session_id="agent-client-a")
     drop_next_input(response_text="승인해 주세요.\n**NEXT_INPUT:** -", session_id="agent-client-b")
     drop_next_input(response_text="그냥 답입니다.", session_id="agent-client-c")
@@ -45,7 +45,7 @@ def test_drops_end_lines_with_blank_lines_between_and_the_role_line():
 
 
 def test_logs_given_when_the_guess_follows_a_blank_line(caplog):
-    caplog.set_level("INFO", logger="crema_engine")
+    caplog.set_level("INFO", logger="krema_engine")
     drop_next_input(response_text="답.\n\nCHAT_TITLE: -\n\nNEXT_INPUT: 커밋해 줘", session_id="agent-client-d")
     assert [r.getMessage() for r in caplog.records] == ["next input: session=agent-client-d given"]
 

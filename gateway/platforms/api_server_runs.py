@@ -1102,7 +1102,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
         if (other.get("session_id") == session_id and other.get("status") not in TERMINAL_STATUSES
                 and self._run_owners.get(other_id) == run_owner and (schedule is not None or (other.get("scheduled") and intake is None))):
             return _json_error(_openai_error, "The conversation is already replying", code="conversation_busy", status=409)
-    from agent.crema_file_turns import CHAT_PREFIX
+    from agent.krema_file_turns import CHAT_PREFIX
     if (not client_keyed and self._run_idempotency_store.durable and session_id.startswith(CHAT_PREFIX)
             and (request_profile or _local_work_scope(self)) and not self._room_grant_token(request)):
         # A peer can steer even a human-started run. Give the receipt the same
@@ -1261,8 +1261,8 @@ def _run_agent_sync(self, run: _RunLaunch, agent, approval_notify, *, _api_serve
             if session_tokens:
                 resets.append((session_tokens, clear_session_vars))
             if run.cwd:
-                # Crema: the folder is a Git work tree before the turn starts (agent/crema_file_turns.py).
-                from agent.crema_file_turns import ensure_repo
+                # Crema: the folder is a Git work tree before the turn starts (agent/krema_file_turns.py).
+                from agent.krema_file_turns import ensure_repo
                 ensure_repo(run.cwd)
                 # The terminal and the file tools' relative paths start in the run's folder (keyed by this
                 # session, so concurrent chats keep their own); bound above, the agent's own cwd follows it.
@@ -1424,7 +1424,7 @@ def _run_reply(result, run):
     output = result.get("final_response", "")
     original = result.get("pre_transform_response")
     if run.request_profile and run.scheduled is None and isinstance(original, str):
-        from crema_engine import SERVER_REPLY_MARKERS
+        from krema_engine import SERVER_REPLY_MARKERS
         if match := SERVER_REPLY_MARKERS.search(original):
             return output + original[match.start():]
     return output

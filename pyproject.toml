@@ -239,7 +239,7 @@ anthropic = ["anthropic==0.125.0"] # CVE-2026-34450, CVE-2026-34452
 # Meaning search in the knowledge notebook (agent/knowledge_embed.py): the local embedding model, at
 # the versions the other extras and uv.lock already pin.
 # Connected services (MCP) and computer use (tools/computer_use) talk MCP; computer use drives the screen with
-# cua-driver, whose wheel ships cua-driver.exe (crema_engine.py points the tool at it).
+# cua-driver, whose wheel ships cua-driver.exe (krema_engine.py points the tool at it).
 # PyPI delisted 0.33.3, but its original Windows wheels remain available at the locked URLs.
 crema = ["hermes-agent[anthropic]", "hermes-agent[mcp]", "aiohttp==3.14.5", "onnxruntime==1.27.0; python_version == '3.12' and sys_platform != 'android' and (sys_platform != 'darwin' or platform_machine != 'x86_64')", "tokenizers==0.22.2", "numpy==2.5.4",
          "cua-driver @ https://files.pythonhosted.org/packages/ab/3a/5e741805676df30d484316552bf9b6ab8c971d27ceb8e4cfd0e2dc6d627f/cua_driver-0.33.3-py3-none-win_amd64.whl#sha256=2f9a787f82a6378b33b21bc4f357f53f432f66e2d7f823d4b121cf24b30eefb9 ; sys_platform == 'win32' and platform_machine == 'AMD64'",

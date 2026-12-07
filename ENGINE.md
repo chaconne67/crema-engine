@@ -31,7 +31,7 @@ paths. It does not execute the feature checks.
 
 ## How Crema runs it
 
-`python crema_engine.py` with the assembled `CREMA_ENGINE_INPUT`, `HERMES_HOME` (Crema's own engine folder, never the user's own Hermes)
+`python krema_engine.py` with the assembled `CREMA_ENGINE_INPUT`, `HERMES_HOME` (Crema's own engine folder, never the user's own Hermes)
 and `HERMES_DASHBOARD_SESSION_TOKEN` in the environment. It prints one line, `{"api": port, "settings": port}`:
 
 - `api`: the Hermes run API (`gateway/platforms/api_server.py`) without the gateway — `/health`,
@@ -57,17 +57,17 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
 |---|---|---|
 | Tools | files, terminal/process, todo, web search/extract, image understanding, memory, past-chat search, skills (the agent writes and improves them), a keyless backup ("백업해 줘"); image and video generation when the app's 부가 기능 연동 connects them | `hermes-api-server` in `toolsets.py`; the app adds `image_gen`/`video_gen` to `platform_toolsets.api_server` |
 | Knowledge notebook | pages of what the agent learned working with the user, searched before work and written after (the method of GBrain, below); a quiet chat is distilled into it, and once a day while Crema is quiet the notebook is tidied | `knowledge` in `toolsets.py` (a direct surface in `tools/tool_search.py`, so never deferred); `knowledge.search_mode` light/balanced/thorough, `knowledge.nightly` |
-| Past-chat search in Korean/CJK | the SQLite store uses word and trigram indexes with a SQL scan for short terms; startup prepares the indexes for chats saved by older releases | `crema_engine.py::index_past_chats`, `persistence/sqlite/conversation/_store/search.py` |
+| Past-chat search in Korean/CJK | the SQLite store uses word and trigram indexes with a SQL scan for short terms; startup prepares the indexes for chats saved by older releases | `krema_engine.py::index_past_chats`, `persistence/sqlite/conversation/_store/search.py` |
 | Providers | the previous Crema provider set, with the new Hermes modules required by existing connections | provider profiles are discovered from the bundled paths and filtered by the application's connection settings |
 | Logins | only those made in Crema: other programs' logins (Claude Code, Codex CLI, GitHub CLI) are never borrowed | `auth.adopt_external_logins` default |
-| Shared files | chats that change the same file take turns: an order on the kanban board, a hand-over when the other chat is quiet and committed, else one judge call (the chat's model or `auxiliary.crema_turns`); a refused write waits for nothing, and the app starts the chat again | `agent/crema_file_turns.py`, `/api/crema/turns` |
+| Shared files | chats that change the same file take turns: an order on the kanban board, a hand-over when the other chat is quiet and committed, else one judge call (the chat's model or `auxiliary.crema_turns`); a refused write waits for nothing, and the app starts the chat again | `agent/krema_file_turns.py`, `/api/crema/turns` |
 | Approval words | the approval box explains held commands in Korean. The event translates recognized descriptions and shows a general warning for unknown ones. The original approval identifier stays in `pattern_key`. | `agent/krema_approval_words.py`, `gateway/platforms/api_server.py::_approval_request_event` |
-| Messages between chats | a chat lists the user's other chats and sends one a message (the `crema_chats` tool): a replying chat reads it after its current tool step, an idle one when it next works, or now when the sender asks to wake it (the app starts it) | `crema_chats` in `toolsets.py`; `agent/crema_file_turns.py` notes, `/api/crema/chats` |
-| Crema's manual | the built-in skill `krema-guide`: how Crema's screens, settings, engine, account and updates work, read by the agent when the user asks about Crema; each release ships its own, and an edited or deleted copy is put back at start | `skills/krema-guide/`, seeded by `crema_engine.py` |
+| Messages between chats | a chat lists the user's other chats and sends one a message (the `crema_chats` tool): a replying chat reads it after its current tool step, an idle one when it next works, or now when the sender asks to wake it (the app starts it) | `crema_chats` in `toolsets.py`; `agent/krema_file_turns.py` notes, `/api/crema/chats` |
+| Crema's manual | the built-in skill `krema-guide`: how Crema's screens, settings, engine, account and updates work, read by the agent when the user asks about Crema; each release ships its own, and an edited or deleted copy is put back at start | `skills/krema-guide/`, seeded by `krema_engine.py` |
 
 ## Changes from upstream
 
-1. `crema_engine.py` — new: the launcher above (and indexing past chats for the CJK search at start).
+1. `krema_engine.py` — new: the launcher above (and indexing past chats for the CJK search at start).
 2. `toolsets.py` — `hermes-api-server` lists Crema's tools instead of the full core set.
 3. `hermes_cli/config_defaults.py` — `auth.adopt_external_logins` defaults to false: borrowing another
    program's rotating login can log that program out, and a Provider should appear only once added.
@@ -97,12 +97,12 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
    - `tools/memory_tool.py`, `agent/background_review.py`: memories in the language the user writes in
    - `hermes_cli/config_defaults.py`: `memory.nudge_interval` 0 — a quiet chat's distillation reviews
      memory instead of every tenth turn
-   - `crema_engine.py`: the notebook routes, `distill` (the background review on one chat, focused on
+   - `krema_engine.py`: the notebook routes, `distill` (the background review on one chat, focused on
      the notebook, with the knowledge tools admitted through `extra_tools`) and the daily pass
    - meaning search (GBrain's vector index, run locally): `agent/knowledge_embed.py` (Crema's int8
      KoEn-E5-Tiny under `CREMA_EMBED_MODEL`, onnxruntime + tokenizers + numpy in the `crema` extra),
      chunk vectors in `knowledge.db`, a weighted meaning list in the fusion, words only without the
-     model; `crema_engine.py` fills missing vectors at start; the quality floor
+     model; `krema_engine.py` fills missing vectors at start; the quality floor
      `tests/agent/test_knowledge_meaning_quality.py` on `tests/fixtures/knowledge_eval_ko.json` runs when
      `CREMA_TEST_EMBED_MODEL` names the model (the Crema engine test workflow downloads it)
    - file/ pages (Crema's): a document or material the user has, with `meta.location` (a full path, or
@@ -126,16 +126,16 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
    that module waits for it (the app's first `/api/env` after a start failed with "partially initialized
    module 'hermes_cli.web_server_messaging'"); test `tests/hermes_cli/test_web_deps_import_race.py`
 12. Chats that change the same file take turns (Crema plan `Crema-대화협업-계획-2026-09-29.md`):
-   - new: `agent/crema_file_turns.py` — the upstream kanban board (`hermes_cli/kanban_db.py`, kept whole; its
+   - new: `agent/krema_file_turns.py` — the upstream kanban board (`hermes_cli/kanban_db.py`, kept whole; its
      plugin, dispatcher and worker tools stay unused) holds each chat's current work, the order between chats
      (links) and what happened (events); the rule runs in the `pre_tool_call` hook of `write_file`/`patch`,
      records written files in `post_tool_call` (after a terminal command: the files of the chat's folder whose content it changed in Git), tells a chat
      its notes in `pre_llm_call`; `tests/agent/test_krema_file_turns.py`
-   - `crema_engine.py`: installs the hooks; `GET /api/crema/turns` (settle, then who waits, who the user must
+   - `krema_engine.py`: installs the hooks; `GET /api/crema/turns` (settle, then who waits, who the user must
      order, whose turn came), `POST /api/crema/turns/woken|order|release`
    - messages between chats (Crema plans `Crema-대화간-메시지-계획-2026-10-09.md`, Codex's way since
      `Crema-대화간-메시지-Codex방식-계획-2026-10-21.md`): new `tools/krema_chats_tool.py` (`crema_chats` toolset in
-     `hermes-api-server`: list, send, read); a message waits in the notes of `agent/crema_file_turns.py` until the
+     `hermes-api-server`: list, send, read); a message waits in the notes of `agent/krema_file_turns.py` until the
      app hands it over (it starts an idle chat with it or puts it into a running reply); `POST /api/crema/chats`
      (the sidebar's chats, kept in `crema-chats.json`), `GET /api/crema/turns` also lists the messages to hand
      over, `POST /api/crema/turns/handed`
@@ -177,7 +177,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
      and `references/*.md` (screens, settings, models and connections, memory and the notebook, chats together,
      the engine, account/updates/data, troubleshooting), in Korean as the app is. A change to what users see or
      do in Crema (app or engine) updates it in the same work; the Crema plans' `crema/AGENTS.md` says so
-   - `crema_engine.py`: `sync_skills()` (upstream `tools/skills_sync.py`, which only the gateway and the CLI
+   - `krema_engine.py`: `sync_skills()` (upstream `tools/skills_sync.py`, which only the gateway and the CLI
      called) at start, so the bundled skills reach `HERMES_HOME/skills`
    - `agent/skill_utils.py`: `krema-guide` in `ESSENTIAL_SKILLS` (never disabled or deleted by the agent)
    - `tools/skills_sync.py`: an essential skill's copy is compared with the bundled one on every sync and put

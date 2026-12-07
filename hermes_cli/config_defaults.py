@@ -1268,7 +1268,7 @@ DEFAULT_CONFIG = {
         "memory_char_limit": 2200,   # ~800 tokens at 2.75 chars/token
         "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # Periodic built-in memory review; 0 when an external provider auto-extracts.
-        # Crema: 0 - memory is reviewed when a chat goes quiet (crema_engine.py distill) instead.
+        # Crema: 0 - memory is reviewed when a chat goes quiet (krema_engine.py distill) instead.
         "nudge_interval": 0,
         # One external provider: bundled (retaindb, byterover) or catalog-installed (honcho,
         # hindsight, supermemory, mem0, openviking, holographic). Empty = built-in only.
@@ -1397,7 +1397,7 @@ DEFAULT_CONFIG = {
     # and resolved; read-only — creation goes to ~/.hermes/skills/ unless create_dir redirects it.
     "skills": {
         # Turns between automatic skill reviews; Crema: 0 - skills are reviewed when a chat goes quiet
-        # (crema_engine.py distill), where what changed is told and can be undone.
+        # (krema_engine.py distill), where what changed is told and can be undone.
         "creation_nudge_interval": 0,
         "external_dirs": [],   # e.g. ["~/.agents/skills", "/shared/team-skills"]
         # Where skill_manage-created skills go (empty = profile-local dir). When set, new skills

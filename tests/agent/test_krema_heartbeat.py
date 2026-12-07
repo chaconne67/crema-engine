@@ -1,6 +1,6 @@
 import json
 
-from agent import crema_file_turns
+from agent import krema_file_turns
 from crema_heartbeat import active, command, reference
 from cron import jobs, scheduler
 
@@ -13,7 +13,7 @@ def test_desktop_heartbeat_lifecycle(monkeypatch, tmp_path):
                                       "engineInputs": {"test": {"schedules": {"heartbeat": True}}}}))
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(build_input))
     chat, session = "mine", "agent-client-mine"
-    crema_file_turns.set_chats([{"id": chat, "session": session, "title": "원래 대화"}])
+    krema_file_turns.set_chats([{"id": chat, "session": session, "title": "원래 대화"}])
 
     def run(arg, *, chat_id=chat):
         return command(tmp_path, server=False, chat=chat_id, session=session, arg=arg)

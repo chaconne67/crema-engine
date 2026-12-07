@@ -9,7 +9,7 @@ import subprocess
 
 import pytest
 
-import crema_engine
+import krema_engine
 
 
 @pytest.fixture
@@ -39,7 +39,7 @@ def test_inherited_keys_and_hermes_settings_are_dropped_and_krema_keys_load(envi
     }
     os.environ.update({**inherited, **kept})
 
-    crema_engine.use_only_krema_connections()
+    krema_engine.use_only_krema_connections()
     load_hermes_dotenv(hermes_home=tmp_path)
 
     assert os.environ["OPENAI_API_KEY"] == "krema-key"

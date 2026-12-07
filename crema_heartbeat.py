@@ -30,13 +30,13 @@ def active(ref, session):
         return False
     origin = job["origin"]
     if origin["platform"] == "crema":
-        from agent.crema_file_turns import _directory
+        from agent.krema_file_turns import _directory
         return any(row["id"] == origin["chat_id"] and row["session"] == session for row in _directory())
     return origin["session_id"] == session
 
 
 def desktop_session(job):
-    from agent.crema_file_turns import _directory
+    from agent.krema_file_turns import _directory
 
     chat = job["origin"]["chat_id"]
     return next((row["session"] for row in _directory() if row["id"] == chat), "")
@@ -85,7 +85,7 @@ def command(home, *, server, chat, session, arg):
             if context["chatId"] != chat:
                 return {"error": "하트비트를 켤 대화를 확인해 주세요."}
         else:
-            from agent.crema_file_turns import _directory
+            from agent.krema_file_turns import _directory
             if not any(row["id"] == chat and row["session"] == session for row in _directory()):
                 return {"error": "열려 있는 대화에서 하트비트를 켜 주세요."}
 

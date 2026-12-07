@@ -26,7 +26,7 @@ SIGN_IN_RETURN = "/api/mcp/oauth/callback/{server_name:path}"
 def install_turn_collaboration_route(settings) -> None:
     """Expose work lifecycle actions to the PC app; user grant changes stay server-authenticated."""
     from fastapi import HTTPException
-    from agent import crema_file_turns
+    from agent import krema_file_turns
 
     @settings.post("/api/crema/turns/collab")
     async def turn_collaboration(body: dict):
@@ -36,7 +36,7 @@ def install_turn_collaboration_route(settings) -> None:
         if not isinstance(action, str) or action not in {"claim", "validate", "accepted", "report", "history"}:
             raise HTTPException(status_code=400, detail="unsupported collaboration action")
         try:
-            return await asyncio.to_thread(crema_file_turns.collaborate, body, trusted_user=False)
+            return await asyncio.to_thread(krema_file_turns.collaborate, body, trusted_user=False)
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
@@ -46,7 +46,7 @@ def install_turn_collaboration_route(settings) -> None:
 def install_user_collaboration_route(settings, consent_token: str) -> None:
     """Accept grant changes only from the native UI's one-run consent capability."""
     from fastapi import HTTPException, Request
-    from agent import crema_file_turns
+    from agent import krema_file_turns
 
     @settings.post("/api/crema/turns/user-collab")
     async def user_collaboration(request: Request, body: dict):
@@ -65,7 +65,7 @@ def install_user_collaboration_route(settings, consent_token: str) -> None:
                                               or not body["request_id"] or "\0" in body["request_id"])):
             raise HTTPException(status_code=400, detail="collaboration assignment fields are invalid")
         try:
-            return await asyncio.to_thread(crema_file_turns.collaborate, body, trusted_user=True)
+            return await asyncio.to_thread(krema_file_turns.collaborate, body, trusted_user=True)
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
@@ -120,7 +120,7 @@ async def main() -> None:
     if len(token) < 16:
         sys.exit("HERMES_DASHBOARD_SESSION_TOKEN is missing or too short")
     import krema_startup as startup
-    from tools import crema_failures
+    from tools import krema_failures
 
     startup.prepare_desktop(use_only_krema_connections)
 
@@ -147,7 +147,7 @@ async def main() -> None:
     api = create_local_api(token)
     if not await api.connect():
         sys.exit("the run API did not start")
-    from agent import crema_file_turns
+    from agent import krema_file_turns
     from tools import crema_services
 
     startup.initialize(api=api)
@@ -262,45 +262,45 @@ async def main() -> None:
         return await asyncio.to_thread(
             distill, api, str(body.get("session_id") or ""), str(body.get("model") or ""), str(body.get("provider") or ""))
 
-    # Whose turn it is with a shared file: what the app shows and starts again (agent/crema_file_turns.py).
+    # Whose turn it is with a shared file: what the app shows and starts again (agent/krema_file_turns.py).
     @settings.get("/api/crema/turns")
     async def turns():
-        await asyncio.to_thread(crema_file_turns.settle)
-        return await asyncio.to_thread(crema_file_turns.state, active_only=True)
+        await asyncio.to_thread(krema_file_turns.settle)
+        return await asyncio.to_thread(krema_file_turns.state, active_only=True)
 
     install_turn_collaboration_route(settings)
     install_user_collaboration_route(settings, native_consent_token)
 
     @settings.post("/api/crema/turns/woken")
     async def turns_woken(body: dict):
-        await asyncio.to_thread(crema_file_turns.woken, str(body.get("session_id") or ""))
+        await asyncio.to_thread(krema_file_turns.woken, str(body.get("session_id") or ""))
         return {"ok": True}
 
     @settings.post("/api/crema/turns/order")
     async def turns_order(body: dict):
         try:
-            await asyncio.to_thread(crema_file_turns.order, str(body.get("first") or ""), str(body.get("second") or ""))
+            await asyncio.to_thread(krema_file_turns.order, str(body.get("first") or ""), str(body.get("second") or ""))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         return {"ok": True}
 
     @settings.post("/api/crema/turns/release")
     async def turns_release(body: dict):
-        await asyncio.to_thread(crema_file_turns.release, str(body.get("session_id") or ""))
+        await asyncio.to_thread(krema_file_turns.release, str(body.get("session_id") or ""))
         return {"ok": True}
 
     # Messages between chats (tools/krema_chats_tool.py): the sidebar's chats the tool may name, and the
     # messages the app hands over (turns/handed).
     @settings.post("/api/crema/chats")
     async def chats_known(body: dict):
-        await asyncio.to_thread(crema_file_turns.set_chats, list(body.get("chats") or []))
-        await asyncio.to_thread(crema_file_turns.set_models, list(body.get("models") or []))
+        await asyncio.to_thread(krema_file_turns.set_chats, list(body.get("chats") or []))
+        await asyncio.to_thread(krema_file_turns.set_models, list(body.get("models") or []))
         return {"ok": True}
 
-    # The files a chat wrote during a reply (agent/crema_file_turns.py files_since): the line under it in the app.
+    # The files a chat wrote during a reply (agent/krema_file_turns.py files_since): the line under it in the app.
     @settings.get("/api/crema/files")
     async def files_written(session_id: str = "", since: int = 0):
-        return {"files": await asyncio.to_thread(crema_file_turns.files_since, session_id, since)}
+        return {"files": await asyncio.to_thread(krema_file_turns.files_since, session_id, since)}
 
     # Settings → 메일 연결 (tools/krema_mail_tool.py): the accounts, one connected after a real sign-in, one removed.
     from tools import krema_mail_tool
@@ -426,7 +426,7 @@ async def main() -> None:
     # Crema takes the failures kept since it last looked and sends them, or drops them when the user turned that off.
     @settings.get("/api/crema/failures")
     async def failures():
-        return crema_failures.take()
+        return krema_failures.take()
 
     # The skills the app's '/' menu lists; "/name …" in a message has the agent follow one (api_server_runs).
     @settings.get("/api/crema/skills")
@@ -438,14 +438,14 @@ async def main() -> None:
 
     @settings.post("/api/crema/turns/handed")
     async def turns_handed(body: dict):
-        await asyncio.to_thread(crema_file_turns.handed, str(body.get("session_id") or ""), int(body.get("upto") or 0))
+        await asyncio.to_thread(krema_file_turns.handed, str(body.get("session_id") or ""), int(body.get("upto") or 0))
         return {"ok": True}
 
     # A reply another chat's message started is finished, or ended unfinished (problem: why): that chat is told, and
     # goes on with it.
     @settings.post("/api/crema/turns/finished")
     async def turns_finished(body: dict):
-        problem = await asyncio.to_thread(crema_file_turns.finished, str(body.get("session_id") or ""),
+        problem = await asyncio.to_thread(krema_file_turns.finished, str(body.get("session_id") or ""),
                                           str(body.get("to") or ""), str(body.get("problem") or ""))
         return {"ok": not problem, **({"problem": problem} if problem else {})}
 
@@ -470,7 +470,7 @@ async def main() -> None:
         # A settings call that did not finish (an install, a connection, an address refused): the route, never what
         # was asked. An exception the route did not answer comes through here, before the server makes its 500 of it.
         def failed(status):
-            crema_failures.record("settings", f"{request.method} {getattr(request.scope.get('route'), 'path', '?')} {status}")
+            krema_failures.record("settings", f"{request.method} {getattr(request.scope.get('route'), 'path', '?')} {status}")
 
         try:
             response = await call_next(request)
@@ -730,7 +730,7 @@ def estimate_context(api, session_id: str, model: str = "", provider: str = "") 
     Settings locks 앞 대화 요약 시점 on such a model (주인님 2026-11-07)."""
     from agent.model_metadata import estimate_request_tokens_rough
     from agent.system_prompt import build_system_prompt_parts
-    from agent.crema_file_turns import conversation_messages
+    from agent.krema_file_turns import conversation_messages
 
     store = api._ensure_store()
     messages = conversation_messages(store, session_id)
@@ -757,7 +757,7 @@ def distill(api, session_id: str, model: str = "", provider: str = "", *, on_rev
     from agent.background_review import (_background_review_task_config, spawn_background_review_thread,
                                          prepare_background_review_run, finish_background_review_run)
     from agent.knowledge_store import KnowledgeStore
-    from agent.crema_file_turns import conversation_messages
+    from agent.krema_file_turns import conversation_messages
     from hermes_cli.config import load_config_readonly
 
     from tools.knowledge_tool import plan_free

@@ -1,7 +1,7 @@
 """List project collaborators without granting access to their conversations."""
 import uuid
 
-from agent import crema_file_turns as turns
+from agent import krema_file_turns as turns
 from agent.krema_collaboration import _active_grants
 
 

@@ -1,11 +1,11 @@
 """Crema: scheduled tasks are cron jobs handed to the chat that made them (tools/krema_schedule_tool.py,
-agent/crema_file_turns.scheduled, cron/scheduler.py run_job)."""
+agent/krema_file_turns.scheduled, cron/scheduler.py run_job)."""
 import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from agent import crema_file_turns as turns
+from agent import krema_file_turns as turns
 from cron import jobs
 from cron.scheduler import run_job
 from tools.krema_schedule_tool import crema_schedule

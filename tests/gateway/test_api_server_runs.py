@@ -2013,7 +2013,7 @@ class TestRunIdempotency:
     @pytest.mark.asyncio
     async def test_desktop_restart_recovers_only_work_admissions(self, tmp_path, monkeypatch):
         from gateway.platforms.api_server_runs import work_run_receipt
-        from crema_engine import create_local_api
+        from krema_engine import create_local_api
         monkeypatch.setenv("HERMES_HOME", str(tmp_path))
         db = tmp_path / "admissions.db"
         work = {"recipient": "agent-client-worker", "attempt_id": "one", "message_id": "delivery"}

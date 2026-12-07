@@ -3,7 +3,7 @@
 
 Crema's own Google sign-in app (CLIENT_ID, a Desktop client of the Google Cloud project crema-aishift, Aishift's)
 asks for the permission; the user only picks the account and allows. `start` opens Google's consent page for one
-feature (FEATURES); Google comes back to this engine's settings server (CALLBACK, served by crema_engine.py),
+feature (FEATURES); Google comes back to this engine's settings server (CALLBACK, served by krema_engine.py),
 `finish` trades the code for tokens, checks the feature's permission was given by the right account (and that
 Gmail lets the address in), and adds the feature to the account. The newest refresh token holds every permission
 the account gave (asked with include_granted_scopes), so one is kept per account. Nothing goes through Aishift:
@@ -326,9 +326,9 @@ def finish(code: str, state: str, error: str) -> str:
     reason = "denied" if error else _trade(flow, code)
     flow.update({"status": "failed", "reason": reason} if reason else {"status": "done", "reason": ""})
     if reason:
-        from tools import crema_failures
+        from tools import krema_failures
 
-        crema_failures.record("connect.google", f"{flow.get('feature', '')} {reason}")
+        krema_failures.record("connect.google", f"{flow.get('feature', '')} {reason}")
     return reason or "done"
 
 

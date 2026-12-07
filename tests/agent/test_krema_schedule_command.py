@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from agent import crema_file_turns as turns
+from agent import krema_file_turns as turns
 from cron import jobs
 from krema_schedule_command import command, once, repeat
 

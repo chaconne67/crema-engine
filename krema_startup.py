@@ -103,10 +103,10 @@ def prepare_desktop(isolate_connections):
     if startup["connectionPolicy"]["source"] == "local":
         isolate_connections()
     os.environ["HERMES_BUNDLED_SKILLS"] = str(Path(os.environ["CREMA_ENGINE_INPUT"]).with_name("skills"))
-    if any(hook.startswith("engine/tools/crema_failures.py:")
+    if any(hook.startswith("engine/tools/krema_failures.py:")
            for hooks in startup["hooks"].values() for hook in hooks):
-        from tools import crema_failures
-        crema_failures.watch()
+        from tools import krema_failures
+        krema_failures.watch()
 
 
 def desktop_toolsets(config, platform, names):
@@ -151,13 +151,13 @@ def hook_id(callback, home):
 
 
 def _callbacks(desktop):
-    from agent import crema_file_turns
-    from crema_engine import drop_next_input
-    from tools import crema_failures
+    from agent import krema_file_turns
+    from krema_engine import drop_next_input
+    from tools import krema_failures
 
-    desktop_hooks = (crema_file_turns.before_tool, crema_file_turns.after_tool, crema_file_turns.notes_for_turn,
-                     crema_file_turns.tool_result) if desktop else ()
-    return (*desktop_hooks, *crema_failures.observers(), drop_next_input)
+    desktop_hooks = (krema_file_turns.before_tool, krema_file_turns.after_tool, krema_file_turns.notes_for_turn,
+                     krema_file_turns.tool_result) if desktop else ()
+    return (*desktop_hooks, *krema_failures.observers(), drop_next_input)
 
 
 def _profile_hooks(selected, additions):
@@ -211,13 +211,13 @@ def select_hooks(manager, config):
         if required:
             raise ValueError(f"Missing engine hooks for {event}: {', '.join(required)}")
         callbacks = extensions + [available[name] for name in wanted if name in available] + config_hooks
-        pair = ("plugins/settings/browser_fallback.py:reply", "engine/crema_engine.py:drop_next_input")
+        pair = ("plugins/settings/browser_fallback.py:reply", "engine/krema_engine.py:drop_next_input")
         if event == "transform_llm_output" and all(name in wanted for name in pair):
             first, second = (available[name] for name in pair)
             # The engine uses the first replacement. Take both transformations at that seam.
             callbacks = [(_chain_reply(first, second) if callback is first else callback)
                          for callback in callbacks if callback is not second]
-        from crema_engine import change_principles_hook, change_principles_start
+        from krema_engine import change_principles_hook, change_principles_start
         if event in ("pre_tool_call", "pre_llm_call"):
             gate = change_principles_hook if event == "pre_tool_call" else change_principles_start
             callbacks = [callback for callback in callbacks if callback is not gate]
@@ -251,11 +251,11 @@ def initialize(*, api=None):
     config = load_config()
     startup = engine_input(config)
     if config.get("crema_profile_hooks"):
-        from tools import crema_failures
-        crema_failures.watch()
+        from tools import krema_failures
+        krema_failures.watch()
     if api is not None:
-        from agent import crema_file_turns
-        crema_file_turns.install(api)
+        from agent import krema_file_turns
+        krema_file_turns.install(api)
     if startup is not None:
         discover_plugins()
     manager = get_plugin_manager()

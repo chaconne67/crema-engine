@@ -1,7 +1,7 @@
 """Crema: messages between chats through the crema_chats tool (tools/krema_chats_tool.py)."""
 import json
 
-from agent import crema_file_turns as turns
+from agent import krema_file_turns as turns
 from tools.registry import registry
 from toolsets import resolve_toolset
 

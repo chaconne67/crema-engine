@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import crema_engine
+import krema_engine
 from agent.knowledge_store import KnowledgeStore
 
 
@@ -87,13 +87,13 @@ def reviews(monkeypatch, store):
 
 def test_a_quiet_chat_with_enough_new_turns_is_distilled_once(store, reviews):
     api = FakeApi({"agent-client-a": (turns(3), time.time())})
-    out = crema_engine.distill(api, "agent-client-a", model="m", provider="p")
+    out = krema_engine.distill(api, "agent-client-a", model="m", provider="p")
     assert out["ran"] and out["written"][0]["slug"] == "incident/세금-오류"
     assert api.created[0]["requested_model"] == "m" and api._memory_sessions.checked_in
     assert set(reviews[0]["extra"]) >= {"knowledge_search", "knowledge_write"} and reviews[0]["memory"] and reviews[0]["skills"]
     assert "language the user writes in" in reviews[0]["focus"]
     # Nothing new since: not again.
-    assert crema_engine.distill(api, "agent-client-a")["ran"] is False
+    assert krema_engine.distill(api, "agent-client-a")["ran"] is False
 
 
 def test_a_review_that_fails_leaves_the_chat_to_be_distilled_again(store, monkeypatch):
@@ -101,11 +101,11 @@ def test_a_review_that_fails_leaves_the_chat_to_be_distilled_again(store, monkey
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread",
                         lambda agent, messages, **_: (lambda: False, "prompt"))
     api = FakeApi({"agent-client-a": (turns(3), time.time())})
-    assert crema_engine.distill(api, "agent-client-a")["ran"] is False
+    assert krema_engine.distill(api, "agent-client-a")["ran"] is False
     assert store.distilled_count("agent-client-a") == 0
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread",
                         lambda agent, messages, **_: (lambda: True, "prompt"))
-    assert crema_engine.distill(api, "agent-client-a")["ran"] is True
+    assert krema_engine.distill(api, "agent-client-a")["ran"] is True
     assert store.distilled_count("agent-client-a") == len(turns(3))
 
 
@@ -145,18 +145,18 @@ def test_a_review_tells_what_it_changed_in_memory_and_skills_and_each_can_be_und
             new_skill.write_text("기록 전 본문 읽기", encoding="utf-8")
         return target, "prompt"
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread", spawn)
-    out = crema_engine.distill(FakeApi({"agent-client-a": (turns(3), time.time())}), "agent-client-a")
+    out = krema_engine.distill(FakeApi({"agent-client-a": (turns(3), time.time())}), "agent-client-a")
     assert [w["title"] for w in out["written"]] == ["나에 대한 기억"]
     assert sorted(w["title"] for w in out["learned"]) == ["gbrain-record", "release-krema"]
 
     for change in out["written"] + out["learned"]:
-        assert crema_engine.undo_review_change(change["slug"])["result"] == "reverted"
+        assert krema_engine.undo_review_change(change["slug"])["result"] == "reverted"
     assert (home / "memories" / "USER.md").read_text(encoding="utf-8") == "이름: 주인님"
     assert old_skill.read_text(encoding="utf-8") == "릴리스 절차 v1"
     assert not (home / "skills" / "gbrain-record").exists()
     # Undone once: the same slug is no longer known.
     with pytest.raises(ValueError):
-        crema_engine.undo_review_change(out["written"][0]["slug"])
+        krema_engine.undo_review_change(out["written"][0]["slug"])
 
 
 def test_distilling_does_not_bring_back_a_page_the_user_deleted(store, monkeypatch):
@@ -172,7 +172,7 @@ def test_distilling_does_not_bring_back_a_page_the_user_deleted(store, monkeypat
                  "body": "사업자번호 누락. 거래처 정보 수정으로 해결", "sources": []}, session_id="agent-client-a")))
         return target, "prompt"
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread", spawn)
-    out = crema_engine.distill(FakeApi({"agent-client-a": (turns(3), time.time())}), "agent-client-a")
+    out = krema_engine.distill(FakeApi({"agent-client-a": (turns(3), time.time())}), "agent-client-a")
     assert out["ran"] and out["written"] == []
     assert "deleted by the user" in replies[0]["error"]
     assert store.list() == [] and store.search(["세금계산서"]) == []
@@ -180,23 +180,23 @@ def test_distilling_does_not_bring_back_a_page_the_user_deleted(store, monkeypat
 
 def test_short_chats_other_sessions_and_memory_off_are_left_alone(store, reviews, monkeypatch):
     api = FakeApi({"agent-client-short": (turns(1), 0), "cron_x": (turns(5), 0), "agent-client-tool": (turns(1, tool=True), 0)})
-    assert crema_engine.distill(api, "agent-client-short")["ran"] is False
-    assert crema_engine.distill(api, "cron_x")["ran"] is False
-    assert crema_engine.distill(api, "agent-client-tool")["ran"] is True  # a tool call counts
+    assert krema_engine.distill(api, "agent-client-short")["ran"] is False
+    assert krema_engine.distill(api, "cron_x")["ran"] is False
+    assert krema_engine.distill(api, "agent-client-tool")["ran"] is True  # a tool call counts
     monkeypatch.setattr("hermes_cli.config.load_config_readonly",
                         lambda: {"memory": {"memory_enabled": False, "user_profile_enabled": False}})
     api.db.chats["agent-client-short"] = (turns(5), 0)
-    assert crema_engine.distill(api, "agent-client-short")["ran"] is False
+    assert krema_engine.distill(api, "agent-client-short")["ran"] is False
 
 
 def test_daily_pass_waits_for_quiet_then_runs_once_a_day(store, reviews):
     now = time.time()
     api = FakeApi({"agent-client-a": (turns(4), now - 60)})
-    assert crema_engine.daily_once(api, now) == {}  # someone is working
+    assert krema_engine.daily_once(api, now) == {}  # someone is working
     api.db.chats["agent-client-a"] = (turns(4), now - 3600)
-    report = crema_engine.daily_once(api, now)
+    report = krema_engine.daily_once(api, now)
     assert report["distilled"] == 1 and "purged" in report
-    assert crema_engine.daily_once(api, now + 3600) == {}  # done today
+    assert krema_engine.daily_once(api, now + 3600) == {}  # done today
     assert store.maintenance_value("last_daily")["distilled"] == 1
 
 
@@ -205,7 +205,7 @@ def test_daily_pass_off_only_empties_old_deletes(store, reviews, monkeypatch):
     store.write("reference/a", title="A", body="a", sources=["t"])
     store.conn.execute("UPDATE pages SET confirmed_at = ?", (time.time() - 100 * 86400,))
     api = FakeApi({"agent-client-a": (turns(4), time.time() - 3600)})
-    report = crema_engine.daily_once(api)
+    report = krema_engine.daily_once(api)
     assert report["needs_review"] == 0 and report["distilled"] == 0 and not reviews
     assert store.get("reference/a")["status"] == "active"
 
@@ -213,13 +213,13 @@ def test_daily_pass_off_only_empties_old_deletes(store, reviews, monkeypatch):
 def test_daily_pass_skips_ai_steps_in_light_mode(store, reviews, monkeypatch):
     monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: {"knowledge": {"search_mode": "light"}})
     api = FakeApi({"agent-client-a": (turns(4), time.time() - 3600)})
-    report = crema_engine.daily_once(api)
+    report = krema_engine.daily_once(api)
     assert report["distilled"] == 0 and not reviews
 
 
 def test_free_plan_distills_nothing(store, reviews, monkeypatch):
     monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: {"crema": {"free": True}})
-    assert crema_engine.distill(object(), "agent-client-free", "m", "p") == {"ran": False, "written": [], "skipped": "free"}
+    assert krema_engine.distill(object(), "agent-client-free", "m", "p") == {"ran": False, "written": [], "skipped": "free"}
     assert reviews == []
 
 
@@ -234,8 +234,8 @@ def test_daily_pass_distills_each_left_chat_on_its_own_model(store, reviews, mon
     for i, row in enumerate(rows):
         row.update(model=f"model-{i}", billing_provider="openai-codex")
     monkeypatch.setattr(api.db, "list_sessions_rich", lambda **_: rows)
-    report = crema_engine.daily_once(api, now)
-    assert report["distilled"] == crema_engine.DAILY_MAX_CHATS == 10
+    report = krema_engine.daily_once(api, now)
+    assert report["distilled"] == krema_engine.DAILY_MAX_CHATS == 10
     assert [c["requested_model"] for c in api.created] == [f"model-{i}" for i in range(10)]
     assert {c["requested_provider"] for c in api.created} == {"openai-codex"}
 
@@ -258,7 +258,7 @@ def test_upkeep_marks_disagreeing_pages_for_a_check_and_never_merges(store, judg
     store.write("decision/세금계산서-발행일", title="세금계산서 발행일", body="매달 10일에 발행한다", sources=["chat:a"])
     store.write("decision/세금계산서-발행", title="세금계산서 발행", body="매달 25일에 발행한다", sources=["chat:b"])
     answers["knowledge_upkeep"] = {"same_topic": True, "contradicts": True, "why": "발행일이 10일과 25일로 다르다"}
-    report = crema_engine.notebook_upkeep(store, time.time())
+    report = krema_engine.notebook_upkeep(store, time.time())
     assert report["conflicts"] == 1 and report["merge_candidates"] == 0
     for slug, other in (("decision/세금계산서-발행일", "decision/세금계산서-발행"), ("decision/세금계산서-발행", "decision/세금계산서-발행일")):
         page = store.get(slug)
@@ -267,7 +267,7 @@ def test_upkeep_marks_disagreeing_pages_for_a_check_and_never_merges(store, judg
     assert len(store.list()) == 2  # both pages are still there
     # The same pair with the same text is not judged again.
     n = len(calls)
-    crema_engine.notebook_upkeep(store, time.time())
+    krema_engine.notebook_upkeep(store, time.time())
     assert len(calls) == n
 
 
@@ -276,7 +276,7 @@ def test_upkeep_marks_a_close_page_as_a_merge_candidate_only(store, judge):
     store.write("incident/vpn-끊김", title="VPN 끊김", body="공유기 재시작으로 해결", sources=["chat:a"])
     store.write("incident/vpn-연결-오류", title="VPN 연결 오류", body="공유기를 껐다 켜서 해결", sources=["chat:b"])
     answers["knowledge_upkeep"] = {"same_topic": True, "contradicts": False, "why": "같은 VPN 문제와 해결"}
-    report = crema_engine.notebook_upkeep(store, time.time())
+    report = krema_engine.notebook_upkeep(store, time.time())
     assert report["merge_candidates"] == 1 and report["conflicts"] == 0
     statuses = {p["slug"]: p["status"] for p in store.list()}
     assert sorted(statuses.values()) == ["active", "needs_review"]
@@ -291,18 +291,18 @@ def test_upkeep_writes_a_pattern_only_from_two_or_more_real_pages(store, judge):
         {"title": "결론부터 보고", "body": "보고는 결론을 먼저 쓴다.", "slugs": ["feedback/지적-1", "feedback/지적-2", "feedback/없는-쪽"]},
         {"title": "한 쪽만", "body": "근거가 하나뿐", "slugs": ["feedback/지적-0"]},
     ]}
-    report = crema_engine.notebook_upkeep(store, time.time())
+    report = krema_engine.notebook_upkeep(store, time.time())
     assert report["patterns"] == 1
     page = store.get("feedback/결론부터-보고")
     assert "[[feedback/지적-1]]" in page["body"] and "[[feedback/지적-2]]" in page["body"]
     assert "없는-쪽" not in page["body"] and page["authority"] == "agent_observed"
     # Nothing new since: the patterns are not looked for again, and the pattern page is not its own evidence.
     n = len([c for c in calls if c["task"] == "knowledge_patterns"])
-    crema_engine.notebook_upkeep(store, time.time())
+    krema_engine.notebook_upkeep(store, time.time())
     assert len([c for c in calls if c["task"] == "knowledge_patterns"]) == n
     # Something new: the patterns are read again, with the recorded one named so it is updated, not doubled.
     store.write("feedback/지적-3", title="지적 3", body="결론을 맨 위에", sources=["chat:3"])
-    crema_engine.notebook_upkeep(store, time.time())
+    krema_engine.notebook_upkeep(store, time.time())
     last = [c for c in calls if c["task"] == "knowledge_patterns"][-1]
     assert "Patterns already recorded: 결론부터 보고" in last["user"] and "[feedback/결론부터-보고]" not in last["user"]
 
@@ -312,8 +312,8 @@ def test_upkeep_stays_within_its_daily_calls(store, judge):
     for i in range(20):
         store.write(f"reference/자료-{i}", title=f"자료 {i}", body=f"내용 {i}", sources=["t"])
     answers["knowledge_upkeep"] = {"same_topic": False, "contradicts": False, "why": ""}
-    crema_engine.notebook_upkeep(store, time.time())
-    assert len(calls) <= crema_engine.UPKEEP_MAX_CHECKS
+    krema_engine.notebook_upkeep(store, time.time())
+    assert len(calls) <= krema_engine.UPKEEP_MAX_CHECKS
 
 
 def test_daily_pass_has_no_upkeep_on_the_free_plan_or_in_light_mode(store, reviews, judge, monkeypatch):
@@ -324,7 +324,7 @@ def test_daily_pass_has_no_upkeep_on_the_free_plan_or_in_light_mode(store, revie
     for config in ({"crema": {"free": True}}, {"knowledge": {"search_mode": "light"}}):
         store.set_maintenance_value("last_daily", {"at": 0})
         monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda config=config: config)
-        report = crema_engine.daily_once(FakeApi({"agent-client-a": (turns(1), time.time() - 3600)}))
+        report = krema_engine.daily_once(FakeApi({"agent-client-a": (turns(1), time.time() - 3600)}))
         assert "conflicts" not in report
     assert calls == []
 
@@ -333,9 +333,9 @@ def test_daily_pass_counts_attempts_so_a_failing_provider_stops_at_the_cap(store
     now = time.time()
     api = FakeApi({f"agent-client-{i}": (turns(4), now - 3600 - i) for i in range(30)})
     attempts = []
-    monkeypatch.setattr(crema_engine, "distill", lambda api, sid, *a: attempts.append(sid) or {"ran": False})
-    report = crema_engine.daily_once(api, now)
-    assert len(attempts) == crema_engine.DAILY_MAX_CHATS and report["distilled"] == 0
+    monkeypatch.setattr(krema_engine, "distill", lambda api, sid, *a: attempts.append(sid) or {"ran": False})
+    report = krema_engine.daily_once(api, now)
+    assert len(attempts) == krema_engine.DAILY_MAX_CHATS and report["distilled"] == 0
     assert all(store.distilled_count(sid) == 0 for sid in attempts)  # left for another day
 
 
@@ -363,7 +363,7 @@ def test_daily_upkeep_does_not_cache_an_incomplete_judgment(store, judge, monkey
 
     answers[task] = malformed
     now = time.time()
-    report = crema_engine.daily_once(FakeApi({}), now)
+    report = krema_engine.daily_once(FakeApi({}), now)
     assert report.get("upkeep_failed") is True
     assert len([c for c in calls if c["task"] == task]) == 2  # one repair, inside the daily budget
     key = "upkeep_judged" if phase == "pair" else "upkeep_patterns"
@@ -372,7 +372,7 @@ def test_daily_upkeep_does_not_cache_an_incomplete_judgment(store, judge, monkey
     # A later daily pass must still try the same evidence and may then mark it complete.
     answers[task] = valid
     before = len(calls)
-    report = crema_engine.daily_once(FakeApi({}), now + crema_engine.DAILY_EVERY_S + 1)
+    report = krema_engine.daily_once(FakeApi({}), now + krema_engine.DAILY_EVERY_S + 1)
     assert not report.get("upkeep_failed")
     assert len(calls) > before and store.maintenance_value(key)
 
@@ -390,12 +390,12 @@ def test_daily_upkeep_repairs_output_once_and_keeps_valid_empty_results(store, j
     replies = iter([None, valid])
     answers[task] = lambda _: next(replies)
     now = time.time()
-    report = crema_engine.daily_once(FakeApi({}), now)
+    report = krema_engine.daily_once(FakeApi({}), now)
     assert not report.get("upkeep_failed")
-    assert len(calls) == 2 and len(calls) <= crema_engine.UPKEEP_MAX_CHECKS
+    assert len(calls) == 2 and len(calls) <= krema_engine.UPKEEP_MAX_CHECKS
     assert len(calls[1]["user"]) > len(calls[0]["user"])  # repair gets the actual output error
     before = len(calls)
-    crema_engine.daily_once(FakeApi({}), now + crema_engine.DAILY_EVERY_S + 1)
+    krema_engine.daily_once(FakeApi({}), now + krema_engine.DAILY_EVERY_S + 1)
     assert len(calls) == before  # valid "none" is a completed judgment, not a failure
 
 
@@ -412,7 +412,7 @@ def test_daily_upkeep_rechecks_changed_evidence_on_the_same_day(store, judge, mo
     answers["knowledge_patterns"] = {"patterns": []}
     task = "knowledge_upkeep" if phase == "pair" else "knowledge_patterns"
     now = time.time()
-    crema_engine.daily_once(FakeApi({}), now)
+    krema_engine.daily_once(FakeApi({}), now)
     before = len([c for c in calls if c["task"] == task])
     slug = f"{kind}/변경-{count - 1}"
     page = store.get(slug)
@@ -422,7 +422,7 @@ def test_daily_upkeep_rechecks_changed_evidence_on_the_same_day(store, judge, mo
         store.write(slug, title=page["title"], body="같은 날 고친 새 본문" if edit == "body" else page["body"],
                     sources=["test"], authority="standing_instruction" if edit == "authority" else page["authority"])
     assert store.get(slug)["updated"] == page["updated"]  # day-only updated is deliberately identical
-    report = crema_engine.daily_once(FakeApi({}), now + crema_engine.DAILY_EVERY_S + 1)
+    report = krema_engine.daily_once(FakeApi({}), now + krema_engine.DAILY_EVERY_S + 1)
     assert not report.get("upkeep_failed")
     assert len([c for c in calls if c["task"] == task]) > before
 
@@ -434,7 +434,7 @@ def test_daily_upkeep_preserves_corrections_in_bounded_model_input(store, judge)
                     sources=["test"], authority="standing_instruction" if i == 0 else "agent_observed")
     store.add_timeline("reference/긴-본문-0", "현재 정정: 더 이상 이전 방식을 쓰지 않는다", source="chat:correction")
     answers["knowledge_upkeep"] = {"same_topic": False, "contradicts": False, "why": ""}
-    crema_engine.daily_once(FakeApi({}), time.time())
+    krema_engine.daily_once(FakeApi({}), time.time())
     assert calls and all("현재 정정" in c["user"] and "standing_instruction" in c["user"] for c in calls)
 
 
@@ -456,10 +456,10 @@ def test_daily_upkeep_can_reach_a_later_conflicting_search_candidate(store, judg
     answers["knowledge_upkeep"] = judgment
     now = time.time()
     if already_checked:
-        crema_engine.daily_once(FakeApi({}), now)
+        krema_engine.daily_once(FakeApi({}), now)
         targets.append(old)
-        now += crema_engine.DAILY_EVERY_S + 1
-    report = crema_engine.daily_once(FakeApi({}), now)
+        now += krema_engine.DAILY_EVERY_S + 1
+    report = krema_engine.daily_once(FakeApi({}), now)
     assert report["conflicts"] == 1
     assert store.get(old)["status"] == store.get(current)["status"] == "needs_review"
     assert store.get(decoy)["status"] == "active"
@@ -478,8 +478,8 @@ def test_daily_upkeep_output_repairs_share_the_original_call_budget(store, judge
         return None if seen % 2 else {"same_topic": False, "contradicts": False, "why": ""}
 
     answers["knowledge_upkeep"] = reply
-    report = crema_engine.daily_once(FakeApi({}), time.time())
-    assert len(calls) <= crema_engine.UPKEEP_MAX_CHECKS
+    report = krema_engine.daily_once(FakeApi({}), time.time())
+    assert len(calls) <= krema_engine.UPKEEP_MAX_CHECKS
     assert len(calls) > 1
     assert not report.get("upkeep_failed")
 
@@ -498,7 +498,7 @@ def test_server_review_ready_is_before_request_and_can_cancel(store, monkeypatch
         assert run is tokens[0] and run.cancel_requested.is_set()
         return lambda:False,"prompt"
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread",spawn)
-    result=crema_engine.distill(api,"agent-client-a",on_review_ready=ready)
+    result=krema_engine.distill(api,"agent-client-a",on_review_ready=ready)
     assert result["ran"] is False and store.distilled_count("agent-client-a")==0
     assert api._memory_sessions.checked_in==[parent]
     assert tokens[0].request_done.is_set() and parent._background_review_run is None
@@ -513,7 +513,7 @@ def test_server_review_setup_failure_releases_parent_and_token(store, monkeypatc
         tokens.append(agent._background_review_run)
         raise RuntimeError("setup failed")
     with pytest.raises(RuntimeError,match="setup failed"):
-        crema_engine.distill(api,"agent-client-a",on_review_ready=ready)
+        krema_engine.distill(api,"agent-client-a",on_review_ready=ready)
     assert api._memory_sessions.checked_in==[parent]
     assert tokens[0].request_done.is_set() and parent._background_review_run is None
     assert store.distilled_count("agent-client-a")==0
@@ -535,7 +535,7 @@ def test_server_cancel_during_request_finishes_before_live_turn(store,monkeypatc
         return target,"prompt"
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread",spawn)
     def worker():
-        try:results.append(crema_engine.distill(api,"agent-client-a",on_review_ready=lambda _:None))
+        try:results.append(krema_engine.distill(api,"agent-client-a",on_review_ready=lambda _:None))
         finally:done.set()
     thread=threading.Thread(target=worker);thread.start();assert started.wait(2)
     cancel_background_review_for_live_turn(parent)
@@ -555,6 +555,6 @@ def test_daily_pass_forwards_server_cancellation_to_review(store,monkeypatch):
         assert kwargs["review_run"].cancel_requested.is_set()
         return lambda:False,"prompt"
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread",spawn)
-    report=crema_engine.daily_once(api,on_review_ready=on_ready)
+    report=krema_engine.daily_once(api,on_review_ready=on_ready)
     assert ready==[parent] and report["distilled"]==0
     assert store.distilled_count("agent-client-a")==0

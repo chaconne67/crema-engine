@@ -295,7 +295,7 @@ def ensure_repo(folder: str) -> None:
     as uncommitted and no turn would be handed over). Left as it is: a folder inside a work tree already (a
     repository inside another hides the folder from the outer one), and a drive root, the home folder or a Windows
     user folder itself, whose whole tree would go in. A step that fails is recorded; the reply goes on."""
-    from tools import crema_failures
+    from tools import krema_failures
 
     if (_git(folder, "rev-parse", "--is-inside-work-tree") or "").strip() == "true":
         return
@@ -304,18 +304,18 @@ def ensure_repo(folder: str) -> None:
         return
     try:
         if _git(folder, "init", "-q", "-b", "main") is None:
-            return crema_failures.record("git_init", "init")
+            return krema_failures.record("git_init", "init")
         if not (path / ".gitignore").exists():
             (path / ".gitignore").write_text(GITIGNORE, encoding="utf-8")
         if not (_git(folder, "config", "user.email") or "").strip():
             _git(folder, "config", "user.name", product_name())
             _git(folder, "config", "user.email", "crema@localhost")
         if _git(folder, "add", "-A", timeout=300) is None:
-            return crema_failures.record("git_init", "add")
+            return krema_failures.record("git_init", "add")
         if _git(folder, "commit", "-q", "-m", f"{product_name()}: 처음 기록", timeout=300) is None:
-            crema_failures.record("git_init", "commit")
+            krema_failures.record("git_init", "commit")
     except OSError as exc:
-        crema_failures.failed("git_init", exc)
+        krema_failures.failed("git_init", exc)
 
 
 def _folder(path: str) -> str:

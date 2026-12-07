@@ -3900,7 +3900,7 @@ class GatewayRunner(
         api_vars = api_session_vars()
         api_cwd = api_vars.get("cwd") or ""
         if api_cwd:
-            from agent.crema_file_turns import ensure_repo
+            from agent.krema_file_turns import ensure_repo
             from tools.terminal_tool import register_task_env_overrides
 
             ensure_repo(api_cwd)

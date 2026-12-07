@@ -4,14 +4,14 @@ from collections import defaultdict
 
 import pytest
 
-from tools import crema_failures
+from tools import krema_failures
 
 
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch):
-    monkeypatch.setattr(crema_failures, "_waiting", defaultdict(list))
-    monkeypatch.setattr(crema_failures, "_seen", defaultdict(set))
-    handler = crema_failures._Handler(logging.ERROR)
+    monkeypatch.setattr(krema_failures, "_waiting", defaultdict(list))
+    monkeypatch.setattr(krema_failures, "_seen", defaultdict(set))
+    handler = krema_failures._Handler(logging.ERROR)
     logging.getLogger().addHandler(handler)
     yield
     logging.getLogger().removeHandler(handler)
@@ -26,14 +26,14 @@ def test_an_error_logged_while_handling_an_exception_keeps_only_where_and_what_k
         _bash_missing()
     except RuntimeError:
         logging.getLogger("tools.terminal_tool").error("terminal_tool exception: %s", "rm -rf ~/내 문서")
-    taken = crema_failures.take()
+    taken = krema_failures.take()
     assert taken["os"]
     [failure] = taken["failures"]
     assert (failure["stage"], failure["code"]) == ("tools.terminal_tool", "RuntimeError")
     assert failure["details"]["trace"][-1].startswith("tests/tools/test_krema_failures.py:")
     assert failure["details"]["trace"][-1].endswith(" _bash_missing")
     assert "김철수" not in str(taken) and "rm -rf" not in str(taken) and "Git Bash" not in str(taken)
-    assert crema_failures.take()["failures"] == []  # taken once
+    assert krema_failures.take()["failures"] == []  # taken once
 
 
 def test_the_same_kind_waits_once_and_plain_errors_are_not_failures():
@@ -44,25 +44,25 @@ def test_the_same_kind_waits_once_and_plain_errors_are_not_failures():
             logging.getLogger("tools.file_operations").exception("read failed")
     logging.getLogger("run_agent").error("a provider answered 429")  # no exception: not a failure of the engine
     logging.getLogger("run_agent").warning("retrying", exc_info=(ValueError, ValueError("x"), None))
-    assert [f["stage"] for f in crema_failures.take()["failures"]] == ["tools.file_operations"]
+    assert [f["stage"] for f in krema_failures.take()["failures"]] == ["tools.file_operations"]
 
 
 def test_frames_outside_the_engine_are_left_out_and_codes_stay_ascii():
-    crema_failures.record("settings", "POST /api/crema/ego/install 502")
-    crema_failures.record("설정", "오류")  # nothing ASCII left: nothing kept
-    assert crema_failures.take()["failures"] == [
+    krema_failures.record("settings", "POST /api/crema/ego/install 502")
+    krema_failures.record("설정", "오류")  # nothing ASCII left: nothing kept
+    assert krema_failures.take()["failures"] == [
         {"stage": "settings", "code": "POST /api/crema/ego/install 502", "details": {}}]
     try:
         import json
         json.loads("{")
     except ValueError as exc:
-        assert all(not line.startswith("json/") for line in crema_failures._frames(exc.__traceback__))
+        assert all(not line.startswith("json/") for line in krema_failures._frames(exc.__traceback__))
 
 
 def test_the_moments_the_user_was_let_down_are_kept_by_kind():
     import json
 
-    on_end, on_tool, on_approval, on_error = crema_failures.observers()
+    on_end, on_tool, on_approval, on_error = krema_failures.observers()
     hooks = {"on_session_end": on_end, "post_tool_call": on_tool,
              "post_approval_response": on_approval, "api_request_error": on_error}
     hooks["on_session_end"](session_id="s", completed=True, failed=False, interrupted=False)  # a finished answer
@@ -79,7 +79,7 @@ def test_the_moments_the_user_was_let_down_are_kept_by_kind():
     hooks["api_request_error"](provider="openrouter", status_code=429, reason="rate_limit", retryable=True,
                                retry_count=1, max_retries=3)
     hooks["api_request_error"](provider="openrouter", status_code=401, reason="auth", retryable=False)
-    taken = crema_failures.take()
+    taken = krema_failures.take()
     assert [(f["stage"], f["code"]) for f in taken["failures"]] == [
         ("turn", "stopped"), ("turn", "max_iterations_reached"), ("tool", "terminal exit 127"), ("tool", "mail"),
         ("approval", "timeout"), ("model", "openrouter auth")]
@@ -90,8 +90,8 @@ def test_a_step_that_raised_keeps_its_class_and_where():
     try:
         _bash_missing()
     except RuntimeError as exc:
-        crema_failures.failed("connect.service", exc)
-    [failure] = crema_failures.take()["failures"]
+        krema_failures.failed("connect.service", exc)
+    [failure] = krema_failures.take()["failures"]
     assert (failure["stage"], failure["code"]) == ("connect.service", "RuntimeError")
     assert failure["details"]["trace"][-1].endswith(" _bash_missing")
 
@@ -99,12 +99,12 @@ def test_a_step_that_raised_keeps_its_class_and_where():
 def test_the_agent_records_a_request_krema_fell_short_of_by_kind_only():
     import json
 
-    assert json.loads(crema_failures.crema_unmet({"why": "no_tool", "area": "documents"})) == {"recorded": True}
-    assert "error" in json.loads(crema_failures.crema_unmet({"why": "엑셀 수식을 못 고침", "area": "documents"}))
-    assert crema_failures.take()["failures"] == [{"stage": "unmet", "code": "no_tool documents", "details": {}}]
+    assert json.loads(krema_failures.crema_unmet({"why": "no_tool", "area": "documents"})) == {"recorded": True}
+    assert "error" in json.loads(krema_failures.crema_unmet({"why": "엑셀 수식을 못 고침", "area": "documents"}))
+    assert krema_failures.take()["failures"] == [{"stage": "unmet", "code": "no_tool documents", "details": {}}]
     # Customer work has its own area (stage5 2026-12-02), not other.
-    assert json.loads(crema_failures.crema_unmet({"why": "blocked", "area": "customers"})) == {"recorded": True}
-    assert crema_failures.take()["failures"] == [{"stage": "unmet", "code": "blocked customers", "details": {}}]
+    assert json.loads(krema_failures.crema_unmet({"why": "blocked", "area": "customers"})) == {"recorded": True}
+    assert krema_failures.take()["failures"] == [{"stage": "unmet", "code": "blocked customers", "details": {}}]
 
 
 def test_krema_offers_the_unmet_tool_directly():
@@ -127,14 +127,14 @@ def test_unmet_and_native_failures_use_one_profile_queue(tmp_path, monkeypatch):
     for home in (developer, staff, jabis):
         token = set_hermes_home_override(home)
         try:
-            crema_failures.crema_unmet({"why": "no_tool", "area": "files"})
-            crema_failures._model_failed(provider="provider", reason="auth")
-            crema_failures._tool_ended(tool_name="file", status="error", result={"exit_code": 7})
-            crema_failures._approval_answered(choice="timeout")
-            crema_failures._turn_ended(failed=True)
-            crema_failures.record("settings", "GET 500")
-            crema_failures.record("settings", "GET 500", ["never sent"])
-            assert crema_failures.take() == {"os": "server", "failures": []}
+            krema_failures.crema_unmet({"why": "no_tool", "area": "files"})
+            krema_failures._model_failed(provider="provider", reason="auth")
+            krema_failures._tool_ended(tool_name="file", status="error", result={"exit_code": 7})
+            krema_failures._approval_answered(choice="timeout")
+            krema_failures._turn_ended(failed=True)
+            krema_failures.record("settings", "GET 500")
+            krema_failures.record("settings", "GET 500", ["never sent"])
+            assert krema_failures.take() == {"os": "server", "failures": []}
         finally:
             reset_hermes_home_override(token)
     deliveries = {}
@@ -152,9 +152,9 @@ def test_unmet_and_native_failures_use_one_profile_queue(tmp_path, monkeypatch):
 
     monkeypatch.setitem(__import__("sys").modules, "engine_home", SimpleNamespace(
         HOME=tmp_path, ProfileAPIError=type("ProfileAPIError", (ValueError,), {}), profile_api=report))
-    crema_failures.flush_server()
+    krema_failures.flush_server()
     assert developer not in deliveries
-    crema_failures.flush_server()
+    krema_failures.flush_server()
     assert deliveries[developer][0] == initial
     assert set(deliveries) == {developer, staff, jabis}
     for rows in deliveries.values():

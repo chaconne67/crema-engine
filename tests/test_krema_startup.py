@@ -64,7 +64,7 @@ def test_change_review_uses_the_active_chat_connection(monkeypatch, provider, mo
 def test_change_principles_reuses_plan_and_commit_gate(monkeypatch, tmp_path):
     from types import SimpleNamespace
     import sys
-    import crema_engine
+    import krema_engine
 
     config = {"crema_theme": "krema-developer", "terminal": {"cwd": str(tmp_path)}}
     active = {"allowed": True}
@@ -74,9 +74,9 @@ def test_change_principles_reuses_plan_and_commit_gate(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "engine_home", SimpleNamespace(profile_has=lambda *_: active["allowed"]))
     events = []
     decisions = iter([("hold", "plan missing"), None, ("hold", "commit check"), None, ("notice", "read only")])
-    monkeypatch.setattr(crema_engine, "_change_principles_decision",
+    monkeypatch.setattr(krema_engine, "_change_principles_decision",
                         lambda event: events.append(event) or next(decisions))
-    call = crema_engine.change_principles_hook
+    call = krema_engine.change_principles_hook
     assert call("write_file", args={"path": "product.py"}, session_id="own") is None
     assert events == []
     config["crema_change_principles"] = {"enabled": True}
@@ -181,8 +181,8 @@ def check_registration(home, startup, expected):
         emitted = manager._hooks["transform_llm_output"][0]
         assert emitted(response_text="Reply\n[[NEXT_INPUT: x]]", turn_id="snapshot") == "Reply"
     if "changePrinciples" in startup["hookOptions"]:
-        wanted["pre_tool_call"][:0] = ["engine/crema_engine.py:change_principles_hook"]
-        wanted["pre_llm_call"][:0] = ["engine/crema_engine.py:change_principles_start"]
+        wanted["pre_tool_call"][:0] = ["engine/krema_engine.py:change_principles_hook"]
+        wanted["pre_llm_call"][:0] = ["engine/krema_engine.py:change_principles_start"]
     assert {event: [hook_id(callback, home) for callback in callbacks]
             for event, callbacks in manager._hooks.items()} == wanted
     assert [{"path": path.relative_to(home / "skills").as_posix(), "bundleSha256": dir_hash(path.parent)}
@@ -190,10 +190,10 @@ def check_registration(home, startup, expected):
 
 
 def test_desktop_launch_preserves_tools_and_hooks(app, tmp_path, monkeypatch):
-    import crema_engine
+    import krema_engine
     from gateway.platforms.api_server import APIServerAdapter
     from hermes_cli.config import load_config
-    from tools import crema_failures
+    from tools import krema_failures
 
     home = Path(os.environ["HERMES_HOME"])
     startup, expected = setup_input(app, tmp_path, "crema-engine", "crema", monkeypatch)
@@ -221,17 +221,17 @@ def test_desktop_launch_preserves_tools_and_hooks(app, tmp_path, monkeypatch):
         raise Started
 
     monkeypatch.setattr(APIServerAdapter, "connect", connect)
-    monkeypatch.setattr(crema_engine, "free_port", lambda: 8650)
+    monkeypatch.setattr(krema_engine, "free_port", lambda: 8650)
     monkeypatch.setattr(threading.Thread, "start", skip_ticker)
     monkeypatch.setattr("uvicorn.Server", capture_settings)
     monkeypatch.setattr(asyncio.BaseEventLoop, "run_in_executor", lambda loop, *_: loop.create_future())
     root = logging.getLogger()
     try:
         with pytest.raises(Started):
-            asyncio.run(crema_engine.main())
+            asyncio.run(krema_engine.main())
         initialize()
         check_registration(home, startup, expected)
-        assert sum(isinstance(handler, crema_failures._Handler) for handler in root.handlers) == 1
+        assert sum(isinstance(handler, krema_failures._Handler) for handler in root.handlers) == 1
         config = load_config()
         check_tools(config, "api_server", expected["chat"])
         # Exercise the saved overlay produced by the desktop's media settings.
@@ -252,7 +252,7 @@ def test_desktop_launch_preserves_tools_and_hooks(app, tmp_path, monkeypatch):
         assert [callback.__name__ for callback in on_end[1:]] == ["shell_hook[on_session_end:approved-fixture]"]
     finally:
         for handler in list(root.handlers):
-            if isinstance(handler, crema_failures._Handler):
+            if isinstance(handler, krema_failures._Handler):
                 root.removeHandler(handler)
 
 

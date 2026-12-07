@@ -2,7 +2,7 @@
 any other the user gives the address of in a chat (기타 서비스). One way in for both (start): the server is added,
 its sign-in, when it asks for one, opens in the user's browser and is followed until done, and the engine attaches
 it (sync_services); a sign-in that fails or is cancelled takes it off again. Settings follows the job through the
-settings API (crema_engine.py); the agent's crema_services tool asks the user once, then waits for it.
+settings API (krema_engine.py); the agent's crema_services tool asks the user once, then waits for it.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from tools.registry import registry, tool_error
 from krema_startup import product_name
 
 # The engine's settings API, which runs the sign-in (the MCP router's flow and the address the sign-in page comes
-# back to): {"port", "token"}, set by crema_engine.py once it listens.
+# back to): {"port", "token"}, set by krema_engine.py once it listens.
 SETTINGS: Dict[str, Any] = {}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 WAIT_S = 360  # a sign-in left open runs out in the engine after 300s
@@ -189,9 +189,9 @@ def _connect(job: dict, url: str, title: str) -> None:
             job["error"] = "connection_failed" if profile_connection else str(exc)
             job["status"] = "cancelled" if job["cancelled"] else "failed"
         if not job["cancelled"]:
-            from tools import crema_failures
+            from tools import krema_failures
 
-            crema_failures.failed("connect.service", exc)
+            krema_failures.failed("connect.service", exc)
 
 
 def job_state(job_id: str) -> dict | None:

@@ -151,7 +151,7 @@ def test_personal_skill_management_uses_local_store_and_preserves_slash_list(des
         (package / "SKILL.md").write_text(text(name, "제품 안내"), encoding="utf-8")
     from hermes_cli.config import save_config as save_skills_config
 
-    save_skills_config({"skills": {"external_dirs": [str(bundled)]}}, merge_existing=True)  # as crema_engine does
+    save_skills_config({"skills": {"external_dirs": [str(bundled)]}}, merge_existing=True)  # as krema_engine does
     sync_skills(quiet=True)
     assert not (home / "skills/krema-guide").exists()  # read in place, never copied (주인님 2026-12-02)
     before = get_skill_commands()
@@ -316,7 +316,7 @@ def test_local_features_absent_when_engine_input_does_not_select_them(desktop, b
 async def test_engine_startup_installs_local_features_behind_the_settings_token(desktop, monkeypatch):
     import threading
 
-    import crema_engine
+    import krema_engine
     from tools import crema_services
 
     # Keep the real settings construction and middleware. The worker and listener are
@@ -350,15 +350,15 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
     token = "isolated-settings-test-token"
     monkeypatch.setenv("HERMES_DASHBOARD_SESSION_TOKEN", token)
     monkeypatch.setattr(krema_startup, "initialize", lambda **kwargs: None)
-    monkeypatch.setattr(crema_engine, "use_only_krema_connections", lambda: None)
-    monkeypatch.setattr(crema_engine, "index_past_chats", lambda: None)
+    monkeypatch.setattr(krema_engine, "use_only_krema_connections", lambda: None)
+    monkeypatch.setattr(krema_engine, "index_past_chats", lambda: None)
     monkeypatch.setattr(crema_services, "sync_services", lambda: None)
     monkeypatch.setattr(crema_services, "SETTINGS", {})
     monkeypatch.setattr(APIServerAdapter, "connect", run_api_connected)
     monkeypatch.setattr(threading.Thread, "start", skip_cron)
     monkeypatch.setattr("uvicorn.Server", InProcessSettings)
 
-    task = asyncio.create_task(crema_engine.main())
+    task = asyncio.create_task(krema_engine.main())
     try:
         await asyncio.wait_for(ready.wait(), timeout=5)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=settings), base_url="http://settings") as client:

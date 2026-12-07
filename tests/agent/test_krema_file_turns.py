@@ -1,4 +1,4 @@
-"""Crema: chats that change the same file take turns (agent/crema_file_turns.py)."""
+"""Crema: chats that change the same file take turns (agent/krema_file_turns.py)."""
 import json
 import os
 import subprocess
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent import crema_file_turns as turns
+from agent import krema_file_turns as turns
 
 A, B = "agent-client-a", "agent-client-b"
 
@@ -374,7 +374,7 @@ def test_install_puts_the_turn_rule_in_the_engines_pre_tool_call(api, judge, rep
     build.write_text(json.dumps({
         "themeIds": ["crema"], "placement": "embedded", "identity": {"name": "Krema Local"}, "engineInputs": {"crema": {
             "brain": "pc", "plugins": {"enabled": []}, "hookOptions": {},
-            "hooks": {"pre_tool_call": ["engine/agent/crema_file_turns.py:before_tool"]},
+            "hooks": {"pre_tool_call": ["engine/agent/krema_file_turns.py:before_tool"]},
         }},
     }))
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(build))

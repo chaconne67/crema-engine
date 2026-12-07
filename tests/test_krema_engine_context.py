@@ -1,7 +1,7 @@
 """The context ring's estimate before a chat's first reply: instructions, tools and the chat so far."""
 from types import SimpleNamespace
 
-import crema_engine
+import krema_engine
 from agent import model_metadata, system_prompt
 
 
@@ -45,7 +45,7 @@ def test_new_chat_counts_the_prompt_built_now_and_tools(monkeypatch):
     monkeypatch.setattr(system_prompt, "build_system_prompt_parts",
                         lambda agent: {"stable": "기본 지시", "context": "", "volatile": "기억"})
     api, agent = _api(FakeDb([]), checked_in)
-    assert crema_engine.estimate_context(api, "agent-client-x") == {"used": 17_000, "max": 256_000, "floor": 0}
+    assert krema_engine.estimate_context(api, "agent-client-x") == {"used": 17_000, "max": 256_000, "floor": 0}
     assert seen == [([], "기본 지시\n\n기억", agent.tools)]
     assert checked_in == [agent]
 
@@ -56,7 +56,7 @@ def test_a_model_under_512k_says_it_is_compressed_at_75_at_least(monkeypatch):
     monkeypatch.setattr(system_prompt, "build_system_prompt_parts", lambda agent: {"stable": "", "context": "", "volatile": ""})
     api, agent = _api(FakeDb([]), [])
     agent.context_compressor.context_length = 500_000
-    assert crema_engine.estimate_context(api, "agent-client-x")["floor"] == 75
+    assert krema_engine.estimate_context(api, "agent-client-x")["floor"] == 75
 
 
 def test_continuing_chat_counts_its_stored_prompt_and_history(monkeypatch):
@@ -64,7 +64,7 @@ def test_continuing_chat_counts_its_stored_prompt_and_history(monkeypatch):
     monkeypatch.setattr(system_prompt, "build_system_prompt_parts", lambda agent: (_ for _ in ()).throw(AssertionError))
     history = [{"role": "user", "content": "안녕"}, {"role": "assistant", "content": "네"}]
     api, _ = _api(FakeDb(history, prompt="처음 지시"), checked_in)
-    assert crema_engine.estimate_context(api, "agent-client-x")["used"] == 17_002
+    assert krema_engine.estimate_context(api, "agent-client-x")["used"] == 17_002
     assert seen[0][:2] == (history, "처음 지시")
 
 

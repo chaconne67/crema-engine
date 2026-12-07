@@ -137,7 +137,7 @@ TOOLSETS = {
     "crema_chats": _ts("List the user's other chats and send one a message", ["crema_chats"]),
     # Crema: scheduled tasks handed to the chat that made them (tools/krema_schedule_tool.py).
     "crema_schedule": _ts("Schedule work for this chat at a time or on a repeat", ["crema_schedule"]),
-    # Crema: a request the agent could not do because of Crema, for 오류 정보 보내기 (tools/crema_failures.py).
+    # Crema: a request the agent could not do because of Crema, for 오류 정보 보내기 (tools/krema_failures.py).
     "crema_unmet": _ts("Record a request Crema fell short of, kinds only", ["crema_unmet"]),
     # Crema: connect an MCP server the user gives the address of (tools/crema_services.py).
     "crema_services": _ts("Connect, list and remove the services the agent works in", ["crema_services"]),

@@ -1,5 +1,5 @@
 """Crema: one chat sends a message to another of the user's chats, starts a new chat under itself with one, reads
-a chat's latest reply, or closes a chat it started (agent/crema_file_turns.py keeps the mailbox; the app hands a message over). Codex's way
+a chat's latest reply, or closes a chat it started (agent/krema_file_turns.py keeps the mailbox; the app hands a message over). Codex's way
 between chats (send_message_to_thread, spawn, read_thread)."""
 from __future__ import annotations
 
@@ -10,13 +10,13 @@ from tools.registry import registry, tool_error
 
 
 def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = "", **_: Any) -> str:
-    from agent import crema_file_turns
+    from agent import krema_file_turns
 
     action = args.get("action")
     if action == "list":
-        return json.dumps({"chats": crema_file_turns.chats(session_id)}, ensure_ascii=False)
+        return json.dumps({"chats": krema_file_turns.chats(session_id)}, ensure_ascii=False)
     if action == "models":
-        return json.dumps({"models": crema_file_turns.models()}, ensure_ascii=False)
+        return json.dumps({"models": krema_file_turns.models()}, ensure_ascii=False)
     if action == "contacts":
         from agent.krema_work_contacts import contacts
         result = contacts(session_id, topic=args.get("topic", ""), path=args.get("path", ""))
@@ -50,14 +50,14 @@ def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = 
                         target_attempt_id=args.get("target_attempt_id", ""),
                         target_message_id=args.get("target_message_id", ""))
     elif action == "start":
-        result = crema_file_turns.start(session_id, args.get("role", ""), args.get("message", ""),
+        result = krema_file_turns.start(session_id, args.get("role", ""), args.get("message", ""),
                                         args.get("model", ""), args.get("reasoning", ""))
     elif action == "read":
-        result = crema_file_turns.read(session_id, args.get("to", ""), args.get("request_id", ""))
+        result = krema_file_turns.read(session_id, args.get("to", ""), args.get("request_id", ""))
     elif action == "close":
-        result = crema_file_turns.close(session_id, args.get("to", ""))
+        result = krema_file_turns.close(session_id, args.get("to", ""))
     elif action == "hand_over":
-        result = crema_file_turns.hand_over(session_id, args.get("to", ""))
+        result = krema_file_turns.hand_over(session_id, args.get("to", ""))
     else:
         return tool_error("action must be list, models, contacts, send, work, start, read, close or hand_over")
     if "error" in result:
@@ -85,7 +85,7 @@ def _brief(result: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in result.items() if key != "delivery"}
 
 
-# Crema: Jabis has no session collaboration (theme feature session_collaboration, read as crema_file_turns reads it),
+# Crema: Jabis has no session collaboration (theme feature session_collaboration, read as krema_file_turns reads it),
 # so its chats get neither contacts and work nor their fields (stage5 2026-12-02).
 COLLABORATION_ONLY = ("contacts", "work")
 COLLABORATION_FIELDS = ("topic", "path", "mode", "reply_to", "kind", "attempt_id", "message_id", "revision",
@@ -158,7 +158,7 @@ def _plain_parameters() -> Dict[str, Any]:
 
 
 def _schema_overrides() -> Dict[str, Any]:
-    from agent.crema_file_turns import _collaboration_enabled
+    from agent.krema_file_turns import _collaboration_enabled
     return {} if _collaboration_enabled() else {"description": PLAIN_DESCRIPTION, "parameters": _plain_parameters()}
 
 

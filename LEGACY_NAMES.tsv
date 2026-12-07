@@ -1,100 +1,100 @@
 old	what	new	remove_by	limit
-CHANGES-crema				-
-CREMA		Krema Local, Krema, Jabis		56
-CREMA_COLLAB_CONSENT_TOKEN				-
-CREMA_EMBED_MODEL				-
-CREMA_ENGINE_INPUT				-
-CREMA_GIT_BASH				-
-CREMA_GOOGLE_				-
-CREMA_GOOGLE_CLIENT				-
-CREMA_GOOGLE_ME_GMAIL_COM				-
-CREMA_MAIL_PASSWORD_				-
-CREMA_MAIL_PASSWORD_ME_GMAIL_COM				-
-CREMA_MAIL_PASSWORD_ME_NAVER_COM				-
-CREMA_NAVER_API_KEY				-
-CREMA_ROLLOUT_DIR				-
-CREMA_TEST_EMBED_MODEL				-
-Crema		Krema Local, Krema, Jabis		750
-Crema-				-
-Crema-3				-
-Crema-GBrain-				-
-Crema-Gemini-				-
-Crema-Hermes-				-
-Crema-ego-lite-				-
-Crema-owned				-
-Crema-setup-x64				-
-CremaUpdate				-
-X-Crema-Collaboration-Consent				-
-X-Crema-Fixed-Model				-
-X-Crema-Scheduled-Turn				-
-X-Crema-Theme				-
-crema		Krema Local, Krema, Jabis		199
-crema-				-
-crema-account				-
-crema-agent				-
-crema-aishift				-
-crema-appdesign				-
-crema-backup-				-
-crema-c-bubble				-
-crema-chats				-
-crema-child-approvals				-
-crema-cron-ticker				-
-crema-desktop-work				-
-crema-engine				-
-crema-free-connections				-
-crema-google-app				-
-crema-guide				-
-crema-message				-
-crema-models				-
-crema-parent				-
-crema-request				-
-crema-results				-
-crema-schedule				-
-crema-scheduled-				-
-crema-scheduled-test-				-
-crema-tool				-
-crema-undo				-
-crema-work				-
-crema_backup				-
-crema_change_principles				-
-crema_chats				-
-crema_connection_check				-
-crema_deny_guarded_file_writes				-
-crema_ego				-
-crema_engine				-
-crema_failures				-
-crema_file				-
-crema_file_turns				-
-crema_finish_owed				-
-crema_finish_told				-
-crema_gemini_subscription				-
-crema_guide				-
-crema_heartbeat				-
-crema_judged				-
-crema_let_go				-
-crema_messages_handed				-
-crema_note				-
-crema_notes_read				-
-crema_nudged				-
-crema_ordered				-
-crema_personal_schedule_mode				-
-crema_profile_hooks				-
-crema_project				-
-crema_prompt_layout_v1				-
-crema_reasoning_forwarded				-
-crema_released				-
-crema_schedule				-
-crema_scheduled				-
-crema_service_connect				-
-crema_services				-
-crema_theme				-
-crema_thinking				-
-crema_together				-
-crema_turns				-
-crema_unmet				-
-crema_user_export_dir				-
-crema_waiting				-
-crema_woken				-
-crema_worker				-
-crema_wrote				-
-ncrema-guide				-
+CHANGES-crema	3 모델이 읽는 스킬 글이 이 파일 이름을 적음(조정실 공통 스킬과 함께)	CHANGES-krema		-
+CREMA	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		56
+CREMA_COLLAB_CONSENT_TOKEN	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	KREMA_COLLAB_CONSENT_TOKEN		-
+CREMA_EMBED_MODEL	2 앱·서버·엔진이 주고받는 이름	KREMA_EMBED_MODEL		-
+CREMA_ENGINE_INPUT	2 앱·서버·엔진이 주고받는 이름	KREMA_ENGINE_INPUT		-
+CREMA_GIT_BASH	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	KREMA_GIT_BASH		-
+CREMA_GOOGLE_	4 저장 자료 이름	KREMA_GOOGLE_		-
+CREMA_GOOGLE_CLIENT	4 저장 자료 이름	KREMA_GOOGLE_CLIENT		-
+CREMA_GOOGLE_ME_GMAIL_COM	시험 값: 저장 비밀값 이름(4)과 함께 바꿈	KREMA_GOOGLE_ME_GMAIL_COM		-
+CREMA_MAIL_PASSWORD_	4 저장 자료 이름	KREMA_MAIL_PASSWORD_		-
+CREMA_MAIL_PASSWORD_ME_GMAIL_COM	시험 값: 저장 비밀값 이름(4)과 함께 바꿈	KREMA_MAIL_PASSWORD_ME_GMAIL_COM		-
+CREMA_MAIL_PASSWORD_ME_NAVER_COM	시험 값: 저장 비밀값 이름(4)과 함께 바꿈	KREMA_MAIL_PASSWORD_ME_NAVER_COM		-
+CREMA_NAVER_API_KEY	2 앱·서버·엔진이 주고받는 이름	KREMA_NAVER_API_KEY		-
+CREMA_ROLLOUT_DIR	2 앱·서버·엔진이 주고받는 이름	KREMA_ROLLOUT_DIR		-
+CREMA_TEST_EMBED_MODEL	5 운영·빌드 이름	KREMA_TEST_EMBED_MODEL		-
+Crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		750
+Crema-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-		-
+Crema-3	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-3		-
+Crema-GBrain-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-GBrain-		-
+Crema-Gemini-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-Gemini-		-
+Crema-Hermes-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-Hermes-		-
+Crema-ego-lite-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-ego-lite-		-
+Crema-owned	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-owned		-
+Crema-setup-x64	3 모델이 보는 이름 (Krema Local, 5단계)	Krema-setup-x64		-
+CremaUpdate	3 모델이 보는 이름 (Krema Local, 5단계)	KremaUpdate		-
+X-Crema-Collaboration-Consent	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	X-Krema-Collaboration-Consent		-
+X-Crema-Fixed-Model	2 앱·서버·엔진이 주고받는 이름	X-Krema-Fixed-Model		-
+X-Crema-Scheduled-Turn	2 앱·서버·엔진이 주고받는 이름	X-Krema-Scheduled-Turn		-
+X-Crema-Theme	2 앱·서버·엔진이 주고받는 이름	X-Krema-Theme		-
+crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		199
+crema-	4 저장 자료 이름	유지(옛 이름 호환)		-
+crema-account	4 저장 자료 이름 (Krema Local, 5단계)	krema-account		-
+crema-agent	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	krema-agent		-
+crema-aishift	5 운영·빌드 이름	krema-aishift		-
+crema-appdesign	시험 값: 옛 스킬 이름 호환 시험 입력	유지(옛 이름 호환)		-
+crema-backup-	3 사용자가 문서 폴더에서 보는 백업 파일 이름(백업 폴더 이름과 함께)	krema-backup-		-
+crema-c-bubble	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	krema-c-bubble		-
+crema-chats	4 저장 자료 이름	krema-chats		-
+crema-child-approvals	기록: 엔진 변경 목록의 지난 설명에만 남음(지운 파일 이름)	krema-child-approvals		-
+crema-cron-ticker	2 앱·서버·엔진이 주고받는 이름	krema-cron-ticker		-
+crema-desktop-work	4 저장 자료 이름	krema-desktop-work		-
+crema-engine	6 저장소·폴더 이름	krema-engine		-
+crema-free-connections	4 저장 자료 이름	krema-free-connections		-
+crema-google-app	5 운영·빌드 이름	krema-google-app		-
+crema-guide	4 저장 자료 이름	유지(옛 이름 호환)		-
+crema-message	4 저장 자료 이름	krema-message		-
+crema-models	4 저장 자료 이름	krema-models		-
+crema-parent	4 저장 자료 이름	krema-parent		-
+crema-request	4 저장 자료 이름	krema-request		-
+crema-results	4 저장 자료 이름	krema-results		-
+crema-schedule	2 앱·서버·엔진이 주고받는 이름	krema-schedule		-
+crema-scheduled-	4 저장 자료 이름	krema-scheduled-		-
+crema-scheduled-test-	시험 값: 저장되는 예약 실행 이름의 앞부분(crema-scheduled-)과 맞아야 함, 4와 함께	krema-scheduled-test-		-
+crema-tool	4 저장 자료 이름	krema-tool		-
+crema-undo	4 저장 자료 이름 (Krema Local, 5단계)	krema-undo		-
+crema-work	4 저장 자료 이름	krema-work		-
+crema_backup	4 저장 자료 이름	krema_backup		-
+crema_change_principles	4 저장 자료 이름	krema_change_principles		-
+crema_chats	4 저장 자료 이름	krema_chats		-
+crema_connection_check	3 모델이 보는 이름	krema_connection_check		-
+crema_deny_guarded_file_writes	4 저장 자료 이름	krema_deny_guarded_file_writes		-
+crema_ego	4 저장 자료 이름	krema_ego		-
+crema_engine	1 내부: 엔진 모듈. 다른 대화가 고치는 테마 기준 파일이 경로를 적어 그 작업 뒤에	krema_engine		-
+crema_failures	1 내부: 엔진 모듈. 다른 대화가 고치는 테마 기준 파일·service.yaml이 경로를 적어 그 작업 뒤에	krema_failures		-
+crema_file	4 저장 자료 이름	krema_file		-
+crema_file_turns	1 내부: 엔진 모듈. 다른 대화가 고치는 테마 기준 파일·service.yaml이 경로를 적어 그 작업 뒤에	krema_file_turns		-
+crema_finish_owed	4 저장 자료 이름	krema_finish_owed		-
+crema_finish_told	4 저장 자료 이름	krema_finish_told		-
+crema_gemini_subscription	4 저장 자료 이름	krema_gemini_subscription		-
+crema_guide	시험 값: 옛 슬래시 명령 호환 시험 입력(앱은 저장소 밖 파일을 가리키는 주석)	유지(옛 이름 호환)		-
+crema_heartbeat	2 앱·서버·엔진이 주고받는 이름	krema_heartbeat		-
+crema_judged	4 저장 자료 이름	krema_judged		-
+crema_let_go	4 저장 자료 이름	krema_let_go		-
+crema_messages_handed	4 저장 자료 이름	krema_messages_handed		-
+crema_note	4 저장 자료 이름	krema_note		-
+crema_notes_read	4 저장 자료 이름	krema_notes_read		-
+crema_nudged	4 저장 자료 이름	krema_nudged		-
+crema_ordered	4 저장 자료 이름	krema_ordered		-
+crema_personal_schedule_mode	4 저장 자료 이름	krema_personal_schedule_mode		-
+crema_profile_hooks	4 저장 자료 이름	krema_profile_hooks		-
+crema_project	2 앱·서버·엔진이 주고받는 이름	krema_project		-
+crema_prompt_layout_v1	4 저장 자료 이름	krema_prompt_layout_v1		-
+crema_reasoning_forwarded	1 내부(미확인): 응답 객체의 표시. 저장되는지 확인한 뒤 바꿈	krema_reasoning_forwarded		-
+crema_released	4 저장 자료 이름	krema_released		-
+crema_schedule	4 저장 자료 이름	krema_schedule		-
+crema_scheduled	4 저장 자료 이름	krema_scheduled		-
+crema_service_connect	2 앱·서버·엔진이 주고받는 이름	krema_service_connect		-
+crema_services	4 저장 자료 이름	krema_services		-
+crema_theme	4 저장 자료 이름	krema_theme		-
+crema_thinking	4 저장 자료 이름	krema_thinking		-
+crema_together	4 저장 자료 이름	krema_together		-
+crema_turns	4 저장 자료 이름	krema_turns		-
+crema_unmet	4 저장 자료 이름	krema_unmet		-
+crema_user_export_dir	4 저장 자료 이름	krema_user_export_dir		-
+crema_waiting	4 저장 자료 이름	krema_waiting		-
+crema_woken	4 저장 자료 이름	krema_woken		-
+crema_worker	2 앱·서버·엔진이 주고받는 이름	krema_worker		-
+crema_wrote	4 저장 자료 이름	krema_wrote		-
+ncrema-guide	시험 값: 옛 스킬 이름 호환 시험 입력	nkrema-guide		-

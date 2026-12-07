@@ -239,7 +239,8 @@ def state() -> Dict[str, Any]:
     """Settings: the accounts and their features."""
     from hermes_cli.config import get_env_value
     result = {"accounts": accounts()}
-    if os.environ.get("CREMA_ENGINE_INPUT") or os.environ.get("SERVICE_DIR"):
+    from krema_startup import input_path
+    if input_path() or os.environ.get("SERVICE_DIR"):
         result["app_required"] = _app_required()
     if os.environ.get("SERVICE_DIR"):
         configured = bool(get_env_value(CLIENT_KEY))

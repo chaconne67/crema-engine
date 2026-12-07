@@ -499,9 +499,9 @@ def krema_method_guidance(tool_names) -> str:
 def krema_product_guide(tool_names) -> str:
     """The guide from the assembled input's agent.guide; "" without one (a theme with no guide, a development run
     without an assembled input)."""
-    if not os.environ.get("CREMA_ENGINE_INPUT"):
+    from krema_startup import engine_input, input_path
+    if not input_path():
         return ""
-    from krema_startup import engine_input
     from hermes_cli.config import load_config_readonly
 
     guide = ((engine_input(load_config_readonly()) or {}).get("agent") or {}).get("guide")

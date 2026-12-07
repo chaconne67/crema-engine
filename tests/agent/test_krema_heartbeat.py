@@ -11,7 +11,7 @@ def test_desktop_heartbeat_lifecycle(monkeypatch, tmp_path):
     build_input = tmp_path / "engine-input.json"
     build_input.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded",
                                       "engineInputs": {"test": {"schedules": {"heartbeat": True}}}}))
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(build_input))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(build_input))
     chat, session = "mine", "agent-client-mine"
     krema_file_turns.set_chats([{"id": chat, "session": session, "title": "원래 대화"}])
 

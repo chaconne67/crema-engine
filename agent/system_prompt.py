@@ -261,9 +261,9 @@ def gemini_service_policy(agent: Any) -> dict:
 
 
 def model_names_visible() -> bool:
-    if not os.environ.get("CREMA_ENGINE_INPUT"):
+    from krema_startup import engine_input, input_path
+    if not input_path():
         return True
-    from krema_startup import engine_input
     from hermes_cli.config import load_config_readonly
 
     startup = engine_input(load_config_readonly())
@@ -709,7 +709,8 @@ def _active_profile_line(agent: Any) -> str:
     otherwise print "default" for a bot profile)."""
     # Crema: an assembled Krema-family engine gives each account its own profile; another person's data is
     # principle 2's, and the paths only cost tokens (다이어트 묶음 2026-12-02).
-    if os.environ.get("CREMA_ENGINE_INPUT"):
+    from krema_startup import input_path
+    if input_path():
         return ""
     _agent_home_path = _agent_home(agent)
     active_profile = _active_profile_name(agent, _ambient_file_safety_profile_name)

@@ -267,6 +267,7 @@ def test_without_a_working_model_words_still_work_and_vectors_fill_later(store, 
 
 
 def test_no_model_means_keyword_search(store, meaning, monkeypatch):
+    monkeypatch.delenv("KREMA_EMBED_MODEL", raising=False)
     monkeypatch.delenv("CREMA_EMBED_MODEL", raising=False)
     knowledge_embed.set_embedder(None)
     _two_pages(store)

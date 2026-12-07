@@ -265,7 +265,7 @@ def crema_services(args: Dict[str, Any], **_: Any) -> str:
         return tool_error("action must be list, connect, remove or status")
     url, title = str(args.get("url") or "").strip(), str(args.get("title") or "").strip()
     # The approval card shows "<description> — <command>" to the user (the app's renderApproval).
-    why = ask_once(url, f"{title or name} 연결", "crema_service_connect")
+    why = ask_once(url, f"{title or name} 연결", "krema_service_connect")
     if why is not None:
         return tool_error(f"BLOCKED: connecting {url} {why} Do NOT retry it unless the user asks again.")
     try:

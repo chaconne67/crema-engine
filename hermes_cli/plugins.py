@@ -532,7 +532,8 @@ class PluginManager(PluginLoaderMixin, PluginDispatchMixin, PluginLedgerMixin):
         manifests.extend(ep_manifests)
         disabled = _get_disabled_plugins()
         enabled = _get_enabled_plugins()  # None = opt-in default (nothing enabled)
-        if os.environ.get("CREMA_ENGINE_INPUT"):
+        from krema_startup import input_path
+        if input_path():
             from krema_startup import engine_input
             startup = engine_input(load_config_readonly())
             enabled = (enabled or set()) | set(startup["plugins"]["enabled"])

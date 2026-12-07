@@ -160,7 +160,7 @@ async def main() -> None:
     from cron.scheduler_provider import resolve_cron_scheduler
 
     threading.Thread(target=resolve_cron_scheduler().start, args=(threading.Event(),), daemon=True,
-                     name="crema-cron-ticker").start()
+                     name="krema-cron-ticker").start()
 
     import uvicorn
     from fastapi import FastAPI, HTTPException, Request

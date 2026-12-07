@@ -344,7 +344,7 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
     start_thread = threading.Thread.start
 
     def skip_cron(thread):
-        if thread.name != "crema-cron-ticker":
+        if thread.name != "krema-cron-ticker":
             start_thread(thread)
 
     token = "isolated-settings-test-token"

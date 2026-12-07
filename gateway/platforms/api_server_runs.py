@@ -985,7 +985,9 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     # there is refused: the run never falls back to another folder.
     cwd = body.get("cwd")
     request_profile = _api_server._api_request_profile.get()
-    if request_profile and cwd is None and isinstance(project := body.get("crema_project"), dict):
+    # A screen opened before this release and a scheduled run submitted before it send the old names (7단계 묶음 2);
+    # Krema Local 0.3.1 sends the old heartbeat name until its installer changes (5단계).
+    if request_profile and cwd is None and isinstance(project := body.get("krema_project", body.get("crema_project")), dict):
         path = project.get("path")
         if isinstance(path, str) and not path.startswith("pc://"):
             cwd = path
@@ -1038,7 +1040,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     session_id = selected_session_id or run_id
     from tools.krema_schedule_tool import is_scheduled_request
     schedule = {} if is_scheduled_request(request, request_profile) else None
-    heartbeat = body.get("crema_heartbeat")
+    heartbeat = body.get("krema_heartbeat", body.get("crema_heartbeat"))
     if heartbeat is not None:
         from crema_heartbeat import STOPPED, active
         requested_session = str(body.get("session_id") or "")
@@ -1643,7 +1645,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
             worker = _submit_api_worker(loop, _run_and_flush)
             task = asyncio.current_task()
             if task is not None:
-                task.crema_worker = worker
+                task.krema_worker = worker
             result, usage, served_runtime = await asyncio.shield(worker)
         # Publish request metrics (daily counters + latency) with each completed run (#52323).
         self._record_api_metrics(usage, time.perf_counter() - _run_started_at)

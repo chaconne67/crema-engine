@@ -4,7 +4,7 @@ run on the user's PC with onnxruntime, tokenizers and numpy — no network, no m
 The model is Crema's int8 build of exp-models/dragonkue-KoEn-E5-Tiny (Apache-2.0; see the Crema repo's
 scripts/embedding-model/build.py): mean pooling over the last hidden state, then L2 normalization;
 queries take the prefix "query: ", passages "passage: ". Crema names its folder (model.onnx,
-tokenizer.json) in CREMA_EMBED_MODEL. Without it, or when it cannot be loaded, get_embedder() returns
+tokenizer.json) in KREMA_EMBED_MODEL (Krema Local 0.3.1 sets the old CREMA_EMBED_MODEL, read too). Without it, or when it cannot be loaded, get_embedder() returns
 None and the notebook searches by words only.
 """
 from __future__ import annotations
@@ -63,6 +63,12 @@ class Embedder:
         return np.concatenate(out) if out else np.zeros((0, DIM), dtype=np.float32)
 
 
+def _model_folder() -> str:
+    # The server sets KREMA_EMBED_MODEL; Krema Local 0.3.1 still sets the old name until its installer changes
+    # (src-tauri/src/lib.rs, 7단계 묶음 2, the installer in 5단계).
+    return os.getenv("KREMA_EMBED_MODEL") or os.getenv("CREMA_EMBED_MODEL", "")
+
+
 def get_embedder() -> Optional[Embedder]:
     """The loaded model, loading it on first use; None when it is not there or does not load."""
     global _embedder, _failed
@@ -70,10 +76,10 @@ def get_embedder() -> Optional[Embedder]:
         return _embedder
     with _lock:
         if _embedder is None and not _failed:
-            folder = os.getenv("CREMA_EMBED_MODEL", "")
+            folder = _model_folder()
             try:
                 if not folder or not (Path(folder) / "model.onnx").exists():
-                    raise FileNotFoundError(folder or "CREMA_EMBED_MODEL is not set")
+                    raise FileNotFoundError(folder or "KREMA_EMBED_MODEL is not set")
                 _embedder = Embedder(Path(folder))
             except Exception as exc:
                 _failed = True
@@ -83,7 +89,7 @@ def get_embedder() -> Optional[Embedder]:
 
 def available() -> bool:
     """Whether meaning search is on, without loading the model."""
-    return _embedder is not None or (not _failed and (Path(os.getenv("CREMA_EMBED_MODEL", "") or ".") / "model.onnx").is_file())
+    return _embedder is not None or (not _failed and (Path(_model_folder() or ".") / "model.onnx").is_file())
 
 
 def set_embedder(embedder) -> None:

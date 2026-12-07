@@ -811,12 +811,13 @@ class TestHealthEndpoint:
         import json
 
         app = _create_app(adapter)
+        monkeypatch.delenv("KREMA_ENGINE_INPUT", raising=False)
         monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
         async with TestClient(TestServer(app)) as cli:
             assert "commit" not in await (await cli.get("/health")).json()
         assembled = tmp_path / "engine-input.json"
         assembled.write_text(json.dumps({"pin": {"engineCommit": "b" * 40}}), encoding="utf-8")
-        monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
+        monkeypatch.setenv("KREMA_ENGINE_INPUT", str(assembled))
         async with TestClient(TestServer(app)) as cli:
             assert (await (await cli.get("/health")).json())["commit"] == "b" * 40
 

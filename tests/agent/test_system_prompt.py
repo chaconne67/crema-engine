@@ -75,7 +75,7 @@ def test_the_product_guide_comes_first(monkeypatch, tmp_path):
     guide = "You are the agent of GUIDE_FIXTURE. You run on its server."
     assembled = tmp_path / "engine-input.json"
     assembled.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(assembled))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(assembled))
     monkeypatch.setattr(krema_startup, "engine_input", lambda _config: {"agent": {"guide": guide}})
     names = ["skill_view", "knowledge_search", "tool_search"]
 

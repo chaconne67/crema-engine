@@ -214,7 +214,7 @@ def test_desktop_launch_preserves_tools_and_hooks(app, tmp_path, monkeypatch):
     start = threading.Thread.start
 
     def skip_ticker(thread):
-        if thread.name != "crema-cron-ticker":
+        if thread.name != "krema-cron-ticker":
             return start(thread)
 
     def capture_settings(config):
@@ -323,15 +323,20 @@ def test_product_name_is_the_assembled_services_the_familys_without_one_and_fail
     import krema_startup
     from hermes_cli.default_soul import _KREMA_SOUL_MD, is_legacy_template_soul
 
+    monkeypatch.delenv("KREMA_ENGINE_INPUT", raising=False)
     monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
     assert krema_startup.product_name() == "Krema"
     # The input is read once per path, so each case gets its own file.
-    named, unnamed = tmp_path / "named.json", tmp_path / "unnamed.json"
+    named, unnamed, server = (tmp_path / "named.json", tmp_path / "unnamed.json", tmp_path / "server.json")
     named.write_text(json.dumps({"identity": {"name": "Krema Local"}}), encoding="utf-8")
     unnamed.write_text(json.dumps({}), encoding="utf-8")
+    server.write_text(json.dumps({"identity": {"name": "Jabis"}}), encoding="utf-8")
+    # Krema Local 0.3.1 names its input with the old variable; the server with the new one, which wins.
     monkeypatch.setenv("CREMA_ENGINE_INPUT", str(named))
     assert krema_startup.product_name() == "Krema Local"
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unnamed))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(server))
+    assert krema_startup.product_name() == "Jabis"
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(unnamed))
     with pytest.raises(RuntimeError, match="identity.name"):
         krema_startup.product_name()
     # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
@@ -355,14 +360,15 @@ def test_hermes_base_version_is_the_recorded_release_and_health_falls_back_to_it
 def test_engine_commit_is_the_assembled_pin_none_without_input_and_fails_without_one(monkeypatch, tmp_path):
     import krema_startup
 
+    monkeypatch.delenv("KREMA_ENGINE_INPUT", raising=False)
     monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
     assert krema_startup.engine_commit() is None
     pinned, unpinned = tmp_path / "pinned.json", tmp_path / "unpinned.json"
     pinned.write_text(json.dumps({"pin": {"engineCommit": "a" * 40}}), encoding="utf-8")
     unpinned.write_text(json.dumps({"identity": {"name": "Krema"}}), encoding="utf-8")
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(pinned))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(pinned))
     assert krema_startup.engine_commit() == "a" * 40
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(unpinned))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(unpinned))
     with pytest.raises(RuntimeError, match="pin.engineCommit"):
         krema_startup.engine_commit()
 

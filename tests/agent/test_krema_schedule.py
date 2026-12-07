@@ -191,7 +191,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
         def post(self, url, *, json):
             assert url == f"http://{request_host}:8754/p/own/v1/runs"
             assert json["session_id"] == A and json["input"] == "작업"
-            assert json.get("crema_project") == project
+            assert json.get("krema_project") == project
             if project and project["path"].startswith("pc://"):
                 assert project["path"] in json["instructions"]
             assert (json["provider"], json["model"], json["model_options"]) == (
@@ -289,7 +289,7 @@ def test_scheduled_pc_offline_posts_without_starting_a_run(tmp_path, monkeypatch
             pass
 
         def post(self, url, *, json):
-            assert json["crema_project"]["path"] == "pc://own-pc/C:/current"
+            assert json["krema_project"]["path"] == "pc://own-pc/C:/current"
             return SimpleNamespace(status_code=409, json=lambda: {"error": {"code": "scheduled_pc_unavailable"}})
 
     monkeypatch.setattr(turns, "_api", SimpleNamespace(_port=8754))

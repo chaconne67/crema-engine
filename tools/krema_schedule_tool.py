@@ -15,14 +15,14 @@ from tools.registry import registry, tool_error
 from krema_startup import product_name
 
 PLATFORM = "crema"
-SCHEDULED_HEADER = "X-Crema-Scheduled-Turn"
+SCHEDULED_HEADER = "X-Krema-Scheduled-Turn"
 _scheduled_turn = ContextVar("krema_scheduled_turn", default=None)
 MISSING_SOURCE = "이 예약의 원래 대화를 확인하지 못했습니다."
 MISSING_SOURCE_NEXT = "예약을 만든 대화가 지워졌거나 보관됐습니다. 이 예약을 지우고 이 대화에서 다시 만들지 사용자에게 물어보세요."
 
 
 def scheduled_signature(key, occurrence):
-    return hmac.new(key.encode(), ("crema-schedule:" + occurrence).encode(), hashlib.sha256).hexdigest()
+    return hmac.new(key.encode(), ("krema-schedule:" + occurrence).encode(), hashlib.sha256).hexdigest()
 
 
 def is_scheduled_request(request, profile):
@@ -109,9 +109,9 @@ def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
         key = engine_key(home.name)
         body = {"session_id": session, "input": job["prompt"] + (f"\n\n{extra_prompt}" if extra_prompt else "")}
         if heartbeat is not None:
-            body["crema_heartbeat"] = heartbeat
+            body["krema_heartbeat"] = heartbeat
         headers = {"Authorization": f"Bearer {key}", "Idempotency-Key": occurrence,
-                   SCHEDULED_HEADER: scheduled_signature(key, occurrence), "X-Crema-Theme": startup["themeId"]}
+                   SCHEDULED_HEADER: scheduled_signature(key, occurrence), "X-Krema-Theme": startup["themeId"]}
         url = f"{listener_base_url(HOST, PORT)}/p/{home.name}/v1/runs"
         run_id = occurrence
         status = "unavailable"
@@ -133,7 +133,7 @@ def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
             else:
                 project, model = context["project"], context["model"]
                 if project is not None:
-                    body["crema_project"] = project
+                    body["krema_project"] = project
                     path = project["path"]
                     if path.startswith("pc://"):
                         device, _, folder = path[5:].partition("/")

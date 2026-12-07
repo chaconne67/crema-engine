@@ -23,9 +23,11 @@ async def _client():
     {"model_options": {"reasoning": {"effort": "high"}}}, {"model_options": {"fast": True}}])
 async def test_a_fixed_model_account_cannot_name_a_model(choice):
     async with await _client() as client:
-        response = await client.post("/v1/runs", json={"input": "hi", **choice}, headers=FIXED)
-        assert response.status == 403
-        assert (await response.json())["error"]["code"] == "model_choice_not_allowed"
+        # The previous release's proxy marks the account with the old name only (7단계 묶음 2).
+        for marked in (FIXED, {"X-Crema-Fixed-Model": "1"}):
+            response = await client.post("/v1/runs", json={"input": "hi", **choice}, headers=marked)
+            assert response.status == 403
+            assert (await response.json())["error"]["code"] == "model_choice_not_allowed"
 
 
 @pytest.mark.asyncio

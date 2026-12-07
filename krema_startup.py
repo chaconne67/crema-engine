@@ -25,13 +25,20 @@ def migrate_instructions_file(home):
         os.replace(old, new)
 
 
+def input_path():
+    """Where the application's assembled engine input is: KREMA_ENGINE_INPUT, which the server sets. Krema Local
+    0.3.1 still sets the old CREMA_ENGINE_INPUT (src-tauri/src/lib.rs), so that is read too until its installer
+    changes (7단계 묶음 2, the installer in 5단계)."""
+    return os.environ.get("KREMA_ENGINE_INPUT") or os.environ.get("CREMA_ENGINE_INPUT")
+
+
 @lru_cache(maxsize=1)
 def _deployment(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def engine_input(config):
-    path = os.environ.get("CREMA_ENGINE_INPUT")
+    path = input_path()
     if not path:
         return None
     deployment = _deployment(path)
@@ -45,7 +52,7 @@ def product_name():
     """The product the person uses (its service's name: Krema, Jabis, Krema Local), said in what the engine
     writes for them and its model. Without an assembled input (a development run or a test) it is the family's; an
     assembled input that does not name its service is a broken build and fails."""
-    path = os.environ.get("CREMA_ENGINE_INPUT")
+    path = input_path()
     if not path:
         return "Krema"
     name = (_deployment(path).get("identity") or {}).get("name")
@@ -63,7 +70,7 @@ def hermes_base_version():
 def engine_commit():
     """The engine commit the assembled input pins (pin.engineCommit), shown beside the Hermes version on /status.
     A development run or a test has no assembled input and so none; an assembled input without it is a broken build."""
-    path = os.environ.get("CREMA_ENGINE_INPUT")
+    path = input_path()
     if not path:
         return None
     commit = (_deployment(path).get("pin") or {}).get("engineCommit")
@@ -78,7 +85,7 @@ def server_tools_use_desktop():
 
 def connection_policy():
     from hermes_cli.config import load_config_readonly
-    startup = engine_input(load_config_readonly()) if os.environ.get("CREMA_ENGINE_INPUT") else None
+    startup = engine_input(load_config_readonly()) if input_path() else None
     return startup["connectionPolicy"] if startup is not None else {}
 
 
@@ -99,10 +106,10 @@ def read_product_skills_in_place():
 def prepare_desktop(isolate_connections):
     startup = engine_input({})
     if startup is None or startup["brain"] != "pc":
-        raise ValueError("CREMA_ENGINE_INPUT must point to an embedded engine deployment")
+        raise ValueError("KREMA_ENGINE_INPUT must point to an embedded engine deployment")
     if startup["connectionPolicy"]["source"] == "local":
         isolate_connections()
-    os.environ["HERMES_BUNDLED_SKILLS"] = str(Path(os.environ["CREMA_ENGINE_INPUT"]).with_name("skills"))
+    os.environ["HERMES_BUNDLED_SKILLS"] = str(Path(input_path()).with_name("skills"))
     if any(hook.startswith("engine/tools/krema_failures.py:")
            for hooks in startup["hooks"].values() for hook in hooks):
         from tools import krema_failures

@@ -377,7 +377,7 @@ def test_install_puts_the_turn_rule_in_the_engines_pre_tool_call(api, judge, rep
             "hooks": {"pre_tool_call": ["engine/agent/krema_file_turns.py:before_tool"]},
         }},
     }))
-    monkeypatch.setenv("CREMA_ENGINE_INPUT", str(build))
+    monkeypatch.setenv("KREMA_ENGINE_INPUT", str(build))
     hooks = get_plugin_manager()._hooks
     before = {name: list(hooks.get(name, [])) for name in ("pre_tool_call", "post_tool_call", "transform_tool_result", "pre_llm_call")}
     try:

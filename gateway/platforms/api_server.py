@@ -674,7 +674,9 @@ _SECURITY_HEADERS = {
     "X-XSS-Protection": "0",
     "Referrer-Policy": "no-referrer"}
 # Set by a front proxy that knows who is asking, never by the client itself (fixed_model_middleware).
-FIXED_MODEL_HEADER = "X-Crema-Fixed-Model"
+FIXED_MODEL_HEADER = "X-Krema-Fixed-Model"
+# The previous release's proxy and server send only the old name; either marks the account (7단계 묶음 2).
+FIXED_MODEL_HEADERS = (FIXED_MODEL_HEADER, "X-Crema-Fixed-Model")
 
 if AIOHTTP_AVAILABLE:
     @web.middleware
@@ -722,7 +724,7 @@ if AIOHTTP_AVAILABLE:
         """A front proxy that knows who is asking (Crema's service server) marks the accounts that may not choose a
         model with FIXED_MODEL_HEADER. A request of theirs that names one is refused, not run on another model
         without a word. Without the header nothing changes."""
-        if (request.headers.get(FIXED_MODEL_HEADER) and request.method in {"POST", "PUT", "PATCH"}
+        if (any(request.headers.get(name) for name in FIXED_MODEL_HEADERS) and request.method in {"POST", "PUT", "PATCH"}
                 and not request.content_type.startswith("multipart/")):
             try:
                 body = json.loads(await request.read())

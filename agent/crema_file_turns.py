@@ -599,7 +599,7 @@ def before_tool(tool_name: str = "", args: Optional[dict] = None, session_id: st
 
 def _turn_for(path: str, session_id: str, tool_name: str, args: dict) -> Optional[str]:
     """None when this chat may write ``path`` now; otherwise why it waits (also recorded on the board)."""
-    from agent.crema_work_contacts import ask_file_holder
+    from agent.krema_work_contacts import ask_file_holder
     conn = _board()
     try:
         for holder in _holders(conn, path, session_id):
@@ -644,7 +644,7 @@ def _turn_for(path: str, session_id: str, tool_name: str, args: dict) -> Optiona
 
 
 def _wait(conn, me, holder, path: str, reason: str, *, ask: bool, inquiry=None) -> str:
-    from agent.crema_work_contacts import ask_file_holder
+    from agent.krema_work_contacts import ask_file_holder
     contacted = inquiry or ask_file_holder(conn, me, holder, path)
     _add_event(conn, me.id, "crema_waiting", {"holder": holder.id, "holder_session": holder.session_id,
                                               "path": path, "reason": reason, "ask": ask,
@@ -1063,7 +1063,7 @@ def start(session_id: str, role: str, message: str, model: str = "", reasoning: 
     start = {"id": chat, "role": role, "parent": mine["id"], **chosen,
              **({"provider": provider} if model else {})}
     if collaborative_start:
-        from agent.crema_collaboration import create
+        from agent.krema_collaboration import create
         result = create(session_id, chat, message, model=model, reply_by_message=True,
                         start={**start, "project_id": mine["project_id"], "collaboration": 1})
         if "error" in result:
@@ -1184,7 +1184,7 @@ def _still_doing(conn, sender: str, skip: set) -> list[dict]:
 def read(session_id: str, to: str, request_id: str = "") -> dict:
     """The latest reply of chat ``to``, for this chat to use what that chat found."""
     if request_id:
-        from agent.crema_collaboration import read_request
+        from agent.krema_collaboration import read_request
         return read_request(session_id, to, request_id)
     _, target, problem = _addressed(session_id, to)
     if problem:
@@ -1288,7 +1288,7 @@ def _work_item(work, directory):
 def state(*, active_only=False) -> dict:
     """Chats that wait (and why), chats the user must order, chats whose turn came, and the messages the app is to
     hand over."""
-    from agent.crema_collaboration import reconcile_stopping, settle_delivery
+    from agent.krema_collaboration import reconcile_stopping, settle_delivery
     reconcile_stopping()
     conn = _board()
     try:
@@ -1427,7 +1427,7 @@ def handed(session_id: str, upto: int) -> None:
 
 def collaborate(body: dict, *, trusted_user: bool = False) -> dict:
     """The account-scoped app adapter for request, attempt and grant updates."""
-    from agent.crema_collaboration import collaborate as apply
+    from agent.krema_collaboration import collaborate as apply
     return apply(body, trusted_user=trusted_user)
 
 

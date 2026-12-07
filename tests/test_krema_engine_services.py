@@ -63,7 +63,7 @@ def engine(monkeypatch):
 
 def finished(started):
     for thread in threading.enumerate():
-        if thread.name == f"crema-service-{started['name']}":
+        if thread.name == f"krema-service-{started['name']}":
             thread.join(5)
     return crema_services.job_state(started["id"])
 

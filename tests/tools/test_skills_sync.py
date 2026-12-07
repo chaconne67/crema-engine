@@ -1094,7 +1094,7 @@ class TestCallTimeDirResolution:
             reset_hermes_home_override(token)
 
 
-class TestCremaEssentialSkill:
+class TestKremaEssentialSkill:
     """Crema: the essential `krema-guide` manual is the installed version — an edited or deleted copy
     comes back on the next sync, while other bundled skills keep the upstream rules."""
 
@@ -1187,8 +1187,8 @@ class TestCremaEssentialSkill:
 
 
 class TestKremaSkillNames:
-    _bundled = TestCremaEssentialSkill._bundled
-    _sync = TestCremaEssentialSkill._sync
+    _bundled = TestKremaEssentialSkill._bundled
+    _sync = TestKremaEssentialSkill._sync
 
     @pytest.mark.parametrize("state", ["pristine", "edited", "deleted", "archived", "collision"])
     def test_upgrade(self, tmp_path, state):

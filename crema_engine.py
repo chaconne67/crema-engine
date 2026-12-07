@@ -76,7 +76,7 @@ def install_user_collaboration_route(settings, consent_token: str) -> None:
 APP_SET = frozenset({"HERMES_HOME", "HERMES_DASHBOARD_SESSION_TOKEN", "HERMES_FTS5_CJK_SO"})
 
 
-def use_only_crema_connections() -> None:
+def use_only_krema_connections() -> None:
     """Crema uses only what was connected in Crema: keys from its own .env (loaded after this) and sign-ins
     from its own auth.json. The app starts the engine with the user's whole environment, so drop what would
     connect or steer it from outside: every provider and tool key the engine knows (exported for other
@@ -109,7 +109,7 @@ def create_local_api(token):
     from gateway.platforms.api_server import APIServerAdapter
 
     api = APIServerAdapter(PlatformConfig(enabled=True, extra={"key": token, "host": "127.0.0.1", "port": free_port()}))
-    api._crema_local_work_home = str(Path(os.environ["HERMES_HOME"]).resolve())
+    api._krema_local_work_home = str(Path(os.environ["HERMES_HOME"]).resolve())
     return api
 
 
@@ -122,7 +122,7 @@ async def main() -> None:
     import crema_startup as startup
     from tools import crema_failures
 
-    startup.prepare_desktop(use_only_crema_connections)
+    startup.prepare_desktop(use_only_krema_connections)
 
     # Only the packages bundled with Crema (the `crema` extra); never install more at run time.
     os.environ["HERMES_DISABLE_LAZY_INSTALLS"] = "1"
@@ -166,7 +166,7 @@ async def main() -> None:
     from fastapi.responses import HTMLResponse, JSONResponse
     from hermes_cli.web_routers import analytics, audio, config_env, cron, mcp, models, oauth, sessions, status, tools
 
-    from crema_free import create_router as free_connection_router
+    from krema_free import create_router as free_connection_router
 
     settings = FastAPI()
     install_change_principles(settings)
@@ -175,9 +175,9 @@ async def main() -> None:
     from crema_schedule_command import install as install_schedule_command
     install_schedule_command(settings)
     try:
-        from crema_desktop_features import install as install_desktop_features
+        from krema_desktop_features import install as install_desktop_features
     except ModuleNotFoundError as error:
-        if error.name != "crema_desktop_features":
+        if error.name != "krema_desktop_features":
             raise
     else:
         install_desktop_features(settings, api, startup)
@@ -289,7 +289,7 @@ async def main() -> None:
         await asyncio.to_thread(crema_file_turns.release, str(body.get("session_id") or ""))
         return {"ok": True}
 
-    # Messages between chats (tools/crema_chats_tool.py): the sidebar's chats the tool may name, and the
+    # Messages between chats (tools/krema_chats_tool.py): the sidebar's chats the tool may name, and the
     # messages the app hands over (turns/handed).
     @settings.post("/api/crema/chats")
     async def chats_known(body: dict):
@@ -450,7 +450,7 @@ async def main() -> None:
         return {"ok": not problem, **({"problem": problem} if problem else {})}
 
     @settings.middleware("http")
-    async def only_crema(request: Request, call_next):
+    async def only_krema(request: Request, call_next):
         given = request.headers.get("X-Hermes-Session-Token", "")
         # The browser comes back from a service's or Google's sign-in page without the token; those routes take
         # only the one-time state of a sign-in Crema started. The page's 「Crema 열기」 only brings Crema forward.

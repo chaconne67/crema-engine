@@ -115,10 +115,10 @@ class _Install:
 
 @pytest.fixture
 def ego_process_env():
-    return {"HERMES_HOME": os.environ["HERMES_HOME"], "CREMA_EGO_TEST_ENV": "sentinel"}
+    return {"HERMES_HOME": os.environ["HERMES_HOME"], "KREMA_EGO_TEST_ENV": "sentinel"}
 
 
-def test_install_sets_ego_lite_up_as_crema_chooses(monkeypatch, tmp_path, config, ego_process_env):
+def test_install_sets_ego_lite_up_as_krema_chooses(monkeypatch, tmp_path, config, ego_process_env):
     install = _Install(monkeypatch, tmp_path)
     config["skills"]["disabled"].append("ego-browser")  # turned off before: 설치하고 켜기 turns it on
     with patch.dict(os.environ, ego_process_env, clear=True):
@@ -141,7 +141,7 @@ def test_install_sets_ego_lite_up_as_crema_chooses(monkeypatch, tmp_path, config
 
 @pytest.mark.platforms("windows")
 def test_window_control_inherits_environment_with_its_request(monkeypatch, tmp_path, ego_process_env):
-    from tools import crema_ego_windows
+    from tools import krema_ego_windows
 
     captured = []
 
@@ -149,12 +149,12 @@ def test_window_control_inherits_environment_with_its_request(monkeypatch, tmp_p
         captured.append(kwargs["env"])
         return subprocess.CompletedProcess(command, 0, stdout='{"ok": true}')
 
-    monkeypatch.setattr(crema_ego_windows.subprocess, "run", run)
+    monkeypatch.setattr(krema_ego_windows.subprocess, "run", run)
     exe = tmp_path / "ego.exe"
     with patch.dict(os.environ, ego_process_env, clear=True):
-        assert crema_ego_windows.call("hide", exe, hwnd=42) == {"ok": True}
+        assert krema_ego_windows.call("hide", exe, hwnd=42) == {"ok": True}
     request = {"action": "hide", "exe": str(exe), "hwnd": 42}
-    assert captured == [{**ego_process_env, "CREMA_EGO_WINDOW_REQUEST": json.dumps(request, ensure_ascii=False)}]
+    assert captured == [{**ego_process_env, "KREMA_EGO_WINDOW_REQUEST": json.dumps(request, ensure_ascii=False)}]
 
 
 def test_bringing_the_sign_ins_along_failed_install_again_finishes_it(monkeypatch, tmp_path):
@@ -476,7 +476,7 @@ def test_browser_does_not_claim_another_chat_or_replaced_space(monkeypatch, tmp_
     assert len(fake.touched) == before
 
 
-def test_a_space_closed_outside_crema_does_not_lock_the_chat_out(monkeypatch, tmp_path):
+def test_a_space_closed_outside_krema_does_not_lock_the_chat_out(monkeypatch, tmp_path):
     # A chat's own script closed its Space with the SDK's finish() (2026-10-29): Crema's note of it stayed, and every
     # later start and finish failed with 'no longer exists' until the note was removed by hand.
     fake = _Browser(monkeypatch, tmp_path)
@@ -547,7 +547,7 @@ def test_browser_tool_rejects_a_missing_session(monkeypatch, tmp_path):
     assert "conversation required" in str(result)
 
 
-def test_crema_platform_exposes_the_single_browser_lifecycle():
+def test_krema_platform_exposes_the_single_browser_lifecycle():
     from toolsets import TOOLSETS
     assert "crema_ego" in TOOLSETS["hermes-api-server"]["tools"]
 

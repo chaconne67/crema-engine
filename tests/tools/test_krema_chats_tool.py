@@ -1,4 +1,4 @@
-"""Crema: messages between chats through the crema_chats tool (tools/crema_chats_tool.py)."""
+"""Crema: messages between chats through the crema_chats tool (tools/krema_chats_tool.py)."""
 import json
 
 from agent import crema_file_turns as turns
@@ -16,7 +16,7 @@ class FakeApi:
 
 
 def test_the_tool_lists_and_sends_through_the_registry(monkeypatch):
-    import tools.crema_chats_tool  # noqa: F401 — registers the tool
+    import tools.krema_chats_tool  # noqa: F401 — registers the tool
 
     monkeypatch.setattr(turns, "_api", FakeApi())
     turns.set_chats([{"id": "a", "session": A, "title": "보고서"}, {"id": "b", "session": B, "title": "메일"}])
@@ -33,13 +33,13 @@ def test_the_tool_lists_and_sends_through_the_registry(monkeypatch):
     assert "error" in json.loads(registry.dispatch("crema_chats", {"action": "other"}, session_id=A))
 
 
-def test_crema_offers_the_tool():
+def test_krema_offers_the_tool():
     assert "crema_chats" in resolve_toolset("hermes-api-server")
 
 
 def test_work_action_dispatches_request_ids_without_exposing_grant_actions(monkeypatch):
-    import tools.crema_chats_tool as tool
-    from agent import crema_collaboration
+    import tools.krema_chats_tool as tool
+    from agent import krema_collaboration
 
     seen = {}
 
@@ -47,7 +47,7 @@ def test_work_action_dispatches_request_ids_without_exposing_grant_actions(monke
         seen.update(session_id=session_id, to=to, message=message, **kwargs)
         return {"ok": True, "work": {"request_id": kwargs["request_id"], "message_id": kwargs["message_id"]}}
 
-    monkeypatch.setattr(crema_collaboration, "create", create)
+    monkeypatch.setattr(krema_collaboration, "create", create)
     reply = json.loads(tool.crema_chats({"action": "work", "to": "b", "message": "확인",
                                          "request_id": "r1", "attempt_id": "a1", "message_id": "m1",
                                          "mode": "steer", "kind": "question"}, session_id=A))
@@ -63,12 +63,12 @@ def test_work_action_dispatches_request_ids_without_exposing_grant_actions(monke
 
 def test_work_results_keep_only_what_the_next_call_needs(monkeypatch):
     """Not the text just sent, a review's document or the board's own fields (stage5 2026-12-02)."""
-    import tools.crema_chats_tool as tool
-    from agent import crema_collaboration
+    import tools.krema_chats_tool as tool
+    from agent import krema_collaboration
 
     work = {"request_id": "r1", "attempt_id": "a1", "message_id": "m1", "status": "queued", "text": "가" * 4000,
             "sender": A, "recipient": B, "project_id": "p", "revision": {"title": "문서", "content": "본문" * 500}}
-    monkeypatch.setattr(crema_collaboration, "create", lambda *a, **k: {"ok": True, "work": work, "duplicate": True})
+    monkeypatch.setattr(krema_collaboration, "create", lambda *a, **k: {"ok": True, "work": work, "duplicate": True})
     reply = json.loads(tool.crema_chats({"action": "work", "to": "b", "message": "확인"}, session_id=A))
     assert reply == {"ok": True, "request_id": "r1", "attempt_id": "a1", "message_id": "m1", "status": "queued",
                      "duplicate": True}
@@ -80,17 +80,17 @@ def test_work_results_keep_only_what_the_next_call_needs(monkeypatch):
 
 
 def test_an_error_carries_what_to_do_next(monkeypatch):
-    import tools.crema_chats_tool as tool
-    from agent import crema_collaboration
+    import tools.krema_chats_tool as tool
+    from agent import krema_collaboration
 
-    monkeypatch.setattr(crema_collaboration, "create", lambda *a, **k: {"error": "x", "next": "Ask the user."})
+    monkeypatch.setattr(krema_collaboration, "create", lambda *a, **k: {"error": "x", "next": "Ask the user."})
     assert json.loads(tool.crema_chats({"action": "work", "to": "b", "message": "확인"}, session_id=A)) == {
         "error": "x", "next": "Ask the user."}
 
 
 def test_without_session_collaboration_the_tool_offers_no_contacts_or_work(monkeypatch):
     """Jabis: the theme has no session_collaboration, so neither the actions nor their fields are offered."""
-    import tools.crema_chats_tool  # noqa: F401 — registers the tool
+    import tools.krema_chats_tool  # noqa: F401 — registers the tool
 
     overrides = registry.get_entry("crema_chats").dynamic_schema_overrides
     monkeypatch.setattr(turns, "_collaboration_enabled", lambda: True)

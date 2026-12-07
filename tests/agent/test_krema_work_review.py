@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agent.crema_work_review import finish_review, prepare_review, review_prompt
+from agent.krema_work_review import finish_review, prepare_review, review_prompt
 
 
 def snapshot(text, previous=None):

@@ -1474,7 +1474,7 @@ def _build_chat_completions_kwargs(agent, api_messages, tools_for_api, reasoning
         ephemeral_system_prompt=getattr(agent, "ephemeral_system_prompt", None))
     if agent.provider == "gemini-agy":
         from agent.system_prompt import gemini_service_policy
-        _common["crema_service_policy"] = gemini_service_policy(agent)
+        _common["krema_service_policy"] = gemini_service_policy(agent)
     if _profile:
         # Profiles handle per-provider quirks via hooks fed the context above.
         return transport.build_kwargs(provider_profile=_profile, **_common)
@@ -1780,7 +1780,7 @@ def rewrite_prompt_model_identity(agent, model: str, provider: str) -> None:
             sp = f"{sp[:last.start()]}{label}: {value}{sp[last.end():]}"
     agent._cached_system_prompt = sp
     if layout:
-        agent._crema_prompt_layout = {**agent._crema_prompt_layout, "digest": _prompt_digest(sp)}
+        agent._krema_prompt_layout = {**agent._krema_prompt_layout, "digest": _prompt_digest(sp)}
 
 
 def _fallback_entry_key(fb: dict) -> tuple[str, str, str]:

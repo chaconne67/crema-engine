@@ -14,11 +14,11 @@ def _prompt(**overrides):
         return build_system_prompt(_make_agent(load_soul_identity=True, valid_tool_names=_TOOLS, **overrides))
 
 
-def test_default_and_explicit_crema_mode_build_the_same_prompt():
+def test_default_and_explicit_krema_mode_build_the_same_prompt():
     assert _prompt() == _prompt(_prompt_mode="crema")
 
 
-def test_assistant_mode_leads_with_crema_guidance_and_drops_coding_scaffolding():
+def test_assistant_mode_leads_with_krema_guidance_and_drops_coding_scaffolding():
     """다이어트 4단계 (주인님 2026-12-02): Jabis gets the same principles and steering note first; SOUL.md follows the
     service instructions as the persona. Coding posture, profile line and runtime environment stay out, and so does
     Hermes' memory block (the memory tool's description carries it)."""
@@ -26,9 +26,9 @@ def test_assistant_mode_leads_with_crema_guidance_and_drops_coding_scaffolding()
     assert lean.startswith(full[:full.index("Mid-turn user steering")])
     assert lean.index("# Principles") < lean.index("Mid-turn user steering") < lean.index("# Persona") < lean.index(_SOUL)
     assert "Conversation started:" in lean
-    for crema_only in ("# Runtime environment", "Active profile"):
-        assert crema_only in full
-        assert crema_only not in lean
+    for krema_only in ("# Runtime environment", "Active profile"):
+        assert krema_only in full
+        assert krema_only not in lean
     assert "You have persistent memory" not in lean
 
 
@@ -64,7 +64,7 @@ def test_assistant_reads_service_own_and_project_instructions_once(tmp_path):
 def test_new_assistant_prompt_guidance_follows_request_tools_and_schedule():
     """A saved assistant prompt records its guidance range like Crema's: the same tools keep the saved bytes, a
     no_tools request gets the toolless principles, a scheduled run the scheduled form."""
-    from agent.prompt_builder import crema_method_guidance
+    from agent.prompt_builder import krema_method_guidance
     from agent.system_prompt import effective_system_prompt, prompt_layout_patch, restore_prompt_layout
     from gateway.session_api_turn import api_execution
 
@@ -76,7 +76,7 @@ def test_new_assistant_prompt_guidance_follows_request_tools_and_schedule():
     assert effective_system_prompt(same, saved) == saved
     same.valid_tool_names = []
     bare = effective_system_prompt(same, saved)
-    assert crema_method_guidance([]) in bare and crema_method_guidance(_TOOLS) not in bare
+    assert krema_method_guidance([]) in bare and krema_method_guidance(_TOOLS) not in bare
     assert bare.endswith(saved[saved.index("# Persona"):])
     same.valid_tool_names = _TOOLS
     execution = api_execution.set({"crema_scheduled": True})

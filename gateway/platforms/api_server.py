@@ -93,7 +93,7 @@ def _approval_request_event(run_id: str, approval_data: Optional[dict[str, Any]]
     envelope, and the ``choices`` the client may send back to ``POST /v1/runs/{id}/approval``."""
     from gateway.platforms.api_server_runs import _run_event
     from gateway.run import _redact_approval_command
-    from agent.crema_approval_words import korean_description
+    from agent.krema_approval_words import korean_description
     event = dict(approval_data or {})  # consent prompts (MCP, vault) carry server/model text in the description
     event.update({k: _redact_approval_command(event[k]) for k in ("command", "description") if k in event})
     if event.get("description"):

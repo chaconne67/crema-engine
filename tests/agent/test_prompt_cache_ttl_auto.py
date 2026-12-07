@@ -42,7 +42,7 @@ def test_real_agent_resolves_auto_from_its_platform(tmp_path, monkeypatch):
                 close()
 
 
-def test_crema_keeps_cache_markers_enabled_without_refresh_requests(tmp_path, monkeypatch):
+def test_krema_keeps_cache_markers_enabled_without_refresh_requests(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock
 

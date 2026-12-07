@@ -15,7 +15,7 @@ from tools.environments.local import build_subprocess_env
 _SCRIPT = r'''
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
-$r = $env:CREMA_EGO_WINDOW_REQUEST | ConvertFrom-Json
+$r = $env:KREMA_EGO_WINDOW_REQUEST | ConvertFrom-Json
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type @"
@@ -259,7 +259,7 @@ def call(action: str, exe: Path, **payload) -> dict:
         raise OSError("Ego window control requires Windows")
     request = {"action": action, "exe": str(exe), **payload}
     env = build_subprocess_env(scrub_secrets=False, inherit_profile_home=False,
-                               extra={"CREMA_EGO_WINDOW_REQUEST": json.dumps(request, ensure_ascii=False)})
+                               extra={"KREMA_EGO_WINDOW_REQUEST": json.dumps(request, ensure_ascii=False)})
     completed = subprocess.run(
         ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", _SCRIPT],
         env=env,

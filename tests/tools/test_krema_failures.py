@@ -30,7 +30,7 @@ def test_an_error_logged_while_handling_an_exception_keeps_only_where_and_what_k
     assert taken["os"]
     [failure] = taken["failures"]
     assert (failure["stage"], failure["code"]) == ("tools.terminal_tool", "RuntimeError")
-    assert failure["details"]["trace"][-1].startswith("tests/tools/test_crema_failures.py:")
+    assert failure["details"]["trace"][-1].startswith("tests/tools/test_krema_failures.py:")
     assert failure["details"]["trace"][-1].endswith(" _bash_missing")
     assert "김철수" not in str(taken) and "rm -rf" not in str(taken) and "Git Bash" not in str(taken)
     assert crema_failures.take()["failures"] == []  # taken once
@@ -96,7 +96,7 @@ def test_a_step_that_raised_keeps_its_class_and_where():
     assert failure["details"]["trace"][-1].endswith(" _bash_missing")
 
 
-def test_the_agent_records_a_request_crema_fell_short_of_by_kind_only():
+def test_the_agent_records_a_request_krema_fell_short_of_by_kind_only():
     import json
 
     assert json.loads(crema_failures.crema_unmet({"why": "no_tool", "area": "documents"})) == {"recorded": True}
@@ -107,7 +107,7 @@ def test_the_agent_records_a_request_crema_fell_short_of_by_kind_only():
     assert crema_failures.take()["failures"] == [{"stage": "unmet", "code": "blocked customers", "details": {}}]
 
 
-def test_crema_offers_the_unmet_tool_directly():
+def test_krema_offers_the_unmet_tool_directly():
     from tools.tool_search import _DIRECT_SURFACE_TOOLSETS
     from toolsets import TOOLSETS
 

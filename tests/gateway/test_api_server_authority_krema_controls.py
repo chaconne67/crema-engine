@@ -20,7 +20,7 @@ APPROVAL = {"kind": "approval", "prompt_id": "a1", "execution_generation": 3, "c
 
 
 def test_a_clarify_prompt_reaches_the_app_as_one_question_with_bare_choices():
-    event = runs._crema_control_event("run-1", "clarify.request", CLARIFY)
+    event = runs._krema_control_event("run-1", "clarify.request", CLARIFY)
     assert (event["event"], event["run_id"], event["clarify_id"]) == ("clarify.request", "run-1", "c1")
     assert event["questions"] == [{"qid": "c1", "question": "이 범위로 진행할까요?", "context": "",
                                    "choices": ["지메일 연결 진행", "준비 상태만 확인"], "descriptions": [],
@@ -30,20 +30,20 @@ def test_a_clarify_prompt_reaches_the_app_as_one_question_with_bare_choices():
 def test_the_app_card_drops_the_messaging_skip_hint():
     from agent.i18n import t
     prompt = {**CLARIFY, "question": CLARIFY["question"] + "\n" + t("gateway.clarify.skip_hint")}
-    event = runs._crema_control_event("run-1", "clarify.request", prompt)
+    event = runs._krema_control_event("run-1", "clarify.request", prompt)
     assert event["questions"][0]["question"] == "이 범위로 진행할까요?"
     assert event["question"] == prompt["question"]
 
 
 def test_an_approval_prompt_keeps_its_id_kind_and_choices():
-    event = runs._crema_control_event("run-1", "approval.request", APPROVAL)
+    event = runs._krema_control_event("run-1", "approval.request", APPROVAL)
     assert (event["event"], event["request_id"], event["pattern_key"]) == ("approval.request", "a1", "mail_send")
     assert event["command"] == "send_mail to=a@b.c"
     assert event["choices"] == ["once", "deny"]
 
 
 def test_a_settled_prompt_passes_as_it_is():
-    event = runs._crema_control_event("run-1", "clarify.settled", {"prompt_id": "c1", "execution_generation": 3})
+    event = runs._krema_control_event("run-1", "clarify.settled", {"prompt_id": "c1", "execution_generation": 3})
     assert (event["event"], event["prompt_id"]) == ("clarify.settled", "c1")
 
 
@@ -75,7 +75,7 @@ def test_a_poll_shows_the_waiting_prompt_as_the_stream_showed_it(monkeypatch, pr
     from gateway.platforms import api_server_authority_runs as authority_runs
     monkeypatch.setattr(authority_runs, "run_projection", lambda adapter, run_id: {
         "pending_controls": [prompt], "run_id": run_id, "status": "running", "execution_generation": 3})
-    streamed = runs._crema_control_event("run-1", f"{kind}.request", prompt)
+    streamed = runs._krema_control_event("run-1", f"{kind}.request", prompt)
     adapter = SimpleNamespace(_run_statuses={"run-1": {"status": f"waiting_for_{kind}", kind: streamed}})
     polled = runs._durable_run_status(adapter, None, "run-1")
     assert polled["status"] == f"waiting_for_{kind}"

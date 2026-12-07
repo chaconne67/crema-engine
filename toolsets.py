@@ -8,7 +8,7 @@ from typing import Dict, List, Any, Set, Optional, Tuple
 # in `desktop_ui`/`project`, enabled per desktop-sourced session by the GUI gateway
 # (tui_gateway/server.py::_load_enabled_toolsets). HA, kanban and computer_use
 # entries are further gated by their tools' check_fns.
-CREMA_RESTRICTED_BROWSER_TOOLS = (
+KREMA_RESTRICTED_BROWSER_TOOLS = (
     "browser_navigate", "browser_snapshot", "browser_click", "browser_type", "browser_scroll",
     "browser_back", "browser_press", "browser_get_images", "browser_vision", "browser_console",
 )
@@ -113,7 +113,7 @@ TOOLSETS = {
     "browser": _ts(
         "Browser automation: drive a real browser with Python over CDP (navigate, "
         "click, type, extract, screenshots), raw CDP, dialogs and vault logins",
-        [t for t in _HERMES_CORE_TOOLS if t.startswith("browser_")] + list(CREMA_RESTRICTED_BROWSER_TOOLS),
+        [t for t in _HERMES_CORE_TOOLS if t.startswith("browser_")] + list(KREMA_RESTRICTED_BROWSER_TOOLS),
     ),
     "cronjob": _ts(
         "Cronjob management tool - create, list, update, pause, resume, remove, and "
@@ -133,7 +133,7 @@ TOOLSETS = {
                                                                                "knowledge_write", "knowledge_think"]),
     # Crema: "백업해 줘" (tools/crema_backup_tool.py), since Settings has no 기억 section.
     "backup": _ts("Back up chats, memory and settings into one file without keys", ["crema_backup"]),
-    # Crema: messages between the user's chats (tools/crema_chats_tool.py).
+    # Crema: messages between the user's chats (tools/krema_chats_tool.py).
     "crema_chats": _ts("List the user's other chats and send one a message", ["crema_chats"]),
     # Crema: scheduled tasks handed to the chat that made them (tools/crema_schedule_tool.py).
     "crema_schedule": _ts("Schedule work for this chat at a time or on a repeat", ["crema_schedule"]),
@@ -223,7 +223,7 @@ TOOLSETS = {
          "mail", "calendar", "drive", "crema_services", "crema_ego", "crema_unmet"],
     ),
     "hermes-cli": _bundle("Full interactive CLI toolset - all default tools plus cronjob management",
-                          CREMA_RESTRICTED_BROWSER_TOOLS),
+                          KREMA_RESTRICTED_BROWSER_TOOLS),
 
     # Mirrors hermes-cli; `hermes tools` platform config filters it down and
     # _get_platform_tools() drops _DEFAULT_OFF_TOOLSETS unless user-enabled.

@@ -998,7 +998,7 @@ def test_turn_exit_log_carries_fork_origin_tag():
     assert "origin=background_review" in records[1], records[1]
 
 
-def test_review_prompts_protect_crema_skills():
+def test_review_prompts_protect_krema_skills():
     from agent.background_review import _COMBINED_REVIEW_PROMPT, _SKILL_REVIEW_PROMPT
 
     for prompt in (_SKILL_REVIEW_PROMPT, _COMBINED_REVIEW_PROMPT):

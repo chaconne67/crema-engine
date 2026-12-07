@@ -14,7 +14,7 @@ def test_backs_up_without_secrets_into_the_named_folder(tmp_path, monkeypatch):
     assert (seen["output"], seen["no_secrets"], seen["keep"]) == (out["path"], True, 0)
 
 
-def test_goes_to_documents_crema_backup_when_no_folder_is_named(tmp_path, monkeypatch):
+def test_goes_to_documents_krema_backup_when_no_folder_is_named(tmp_path, monkeypatch):
     monkeypatch.setattr(cb, "documents_folder", lambda: tmp_path)
     monkeypatch.setattr("hermes_cli.backup.run_backup", lambda args: False)
     out = json.loads(cb.crema_backup({}))
@@ -29,7 +29,7 @@ def test_a_backup_that_cannot_run_is_a_tool_error(tmp_path, monkeypatch):
     assert "error" in json.loads(cb.crema_backup({"folder": str(tmp_path)}))
 
 
-def test_crema_offers_it():
+def test_krema_offers_it():
     assert "crema_backup" in resolve_toolset("hermes-api-server")
 
 

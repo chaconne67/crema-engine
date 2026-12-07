@@ -647,19 +647,19 @@
     "reason": "only asks whether the caller's bare git is on PATH; when it is not (Desktop on a Windows install whose only git is install.ps1's PM-staged copy) it defers to update_pause_record._git_executable, the updater's own resolution"
   },
   {
-    "path": "tools/crema_browser_install.py",
+    "path": "tools/krema_browser_install.py",
     "symbol": "_agent_browser_candidates",
     "kind": "bare_which",
     "reason": "Crema accepts a separately installed agent-browser CLI on the host before trying the npm package."
   },
   {
-    "path": "tools/crema_browser_install.py",
+    "path": "tools/krema_browser_install.py",
     "symbol": "_chromium_installed",
     "kind": "bare_which",
     "reason": "The browser can use host-installed Chromium or Chrome without an engine-managed browser download."
   },
   {
-    "path": "tools/crema_browser_install.py",
+    "path": "tools/krema_browser_install.py",
     "symbol": "_resolve_npx_bin",
     "kind": "bare_which",
     "reason": "Crema's browser can use a runnable host npm when the engine did not install npm on that machine."

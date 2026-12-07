@@ -469,7 +469,7 @@ def _credential_scope(self, _api_server) -> str:
 
 
 def _local_work_scope(api):
-    home = getattr(api, "_crema_local_work_home", None)
+    home = getattr(api, "_krema_local_work_home", None)
     if isinstance(home, str) and home:
         return hashlib.sha256(f"crema-desktop-work\0{home}".encode()).hexdigest()
     return None
@@ -566,7 +566,7 @@ def _durable_run_status(self, request: web.Request, run_id: str) -> dict[str, An
             kind = prompt["kind"]
             shown = retained.get(kind) or {}
             if shown.get("clarify_id" if kind == "clarify" else "request_id") != prompt["prompt_id"]:
-                shown = _crema_control_event(run_id, f"{kind}.request", prompt)
+                shown = _krema_control_event(run_id, f"{kind}.request", prompt)
             canonical = {**canonical, "status": f"waiting_for_{kind}", kind: shown}
         return {"object": "hermes.run", **{key: retained[key] for key in ("model", "runtime", "created_at")
                                            if key in retained}, **canonical}
@@ -1288,16 +1288,16 @@ def _run_agent_sync(self, run: _RunLaunch, agent, approval_notify, *, _api_serve
             # the existing capture lease until the agent has written the path to history.
             if isinstance(user_message, list) and (media := commit_api_images(user_message, max_images=None)):
                 user_message = restore_api_images(user_message, media)
-            agent._crema_run_id = run.run_id
+            agent._krema_run_id = run.run_id
             if run.krema_input_id:
-                agent._crema_input_id = run.krema_input_id
+                agent._krema_input_id = run.krema_input_id
             try:
                 r = agent.run_conversation(
                     user_message=user_message, conversation_history=run.conversation_history,
                     task_id=effective_task_id, **author_kwargs)
             finally:
-                agent.__dict__.pop("_crema_run_id", None)
-                agent.__dict__.pop("_crema_input_id", None)
+                agent.__dict__.pop("_krema_run_id", None)
+                agent.__dict__.pop("_krema_input_id", None)
         finally:
             # Clear ownership now so a later stop can't reap work this run left running.
             _api_server._clear_turn_process_ownership(agent)
@@ -1475,7 +1475,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
                 translated = crema_thinking.translate(text)
                 _put_thought(step, translated or text, provider, summary=bool(translated), raw_text=text)
 
-        worker = threading.Thread(target=_translate, name=f"crema-thinking-{run_id}", daemon=True)
+        worker = threading.Thread(target=_translate, name=f"krema-thinking-{run_id}", daemon=True)
         worker.start()
 
     def _end_thought() -> None:
@@ -1532,10 +1532,10 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
 
     def _status_cb(kind: str, text: Any = None) -> None:
         # Only automatic compaction's start and end go out, tagged as the TUI gateway does, and the finish
-        # check holding the answer (agent/crema_finish_check.py): both otherwise look like a stalled turn
+        # check holding the answer (agent/krema_finish_check.py): both otherwise look like a stalled turn
         # (주인님 2026-11-01, 2026-12-01).
         from agent.conversation_compression import compaction_status_kind
-        from agent.crema_finish_check import FINISHING_STATUS
+        from agent.krema_finish_check import FINISHING_STATUS
         kind = compaction_status_kind(kind, text)
         if kind not in ("compacting", "compacted", FINISHING_STATUS, "fallback") or run_id not in self._run_streams:
             return
@@ -1573,7 +1573,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
             def _control_cb(event_type, prompt):
                 # Same authority prompt the WS viewer and GET pending_controls expose, on the run's own
                 # stream in the app's shape, and parked on the run status as the legacy bridges do.
-                event = _crema_control_event(run_id, event_type, prompt)
+                event = _krema_control_event(run_id, event_type, prompt)
                 kind = event_type.removesuffix(".request")
 
                 def publish():
@@ -1938,7 +1938,7 @@ async def _handle_run_approval(self, request: web.Request, *, _api_server) -> we
         "resolved": resolved})
 
 
-def _crema_control_event(run_id: str, event_type: str, prompt: dict[str, Any]) -> dict[str, Any]:
+def _krema_control_event(run_id: str, event_type: str, prompt: dict[str, Any]) -> dict[str, Any]:
     """The authority prompt's run event with the fields the app reads added: ``clarify.request`` as one question
     keyed by the prompt id (``clarify_id``, ``questions``), ``approval.request`` as the runs bridge sends it
     (``request_id``, Korean description, ``pattern_key``); the app answers with those ids
@@ -1964,7 +1964,7 @@ def _crema_control_event(run_id: str, event_type: str, prompt: dict[str, Any]) -
 async def _respond_authority_run(self, run_id, body, *, kind, _api_server):
     from gateway.platforms.api_server_authority_runs import respond_run, run_admission, store_error_response
     # The app answers without a generation (``{request_id, choice}``, or ``{clarify_id, answers | text}`` for
-    # the one question _crema_control_event showed): it answers the prompt of the run's current generation.
+    # the one question _krema_control_event showed): it answers the prompt of the run's current generation.
     # A body that names its generation is the authority's own shape and goes as it is.
     try:
         if "execution_generation" not in body:

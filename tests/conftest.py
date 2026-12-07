@@ -448,7 +448,7 @@ def _finish_check_off(request, monkeypatch):
     """The Krema finish check asks the model once more after a tool round; scripted fake models end
     without that reply. Tests marked real_finish_check keep it on."""
     if request.node.get_closest_marker("real_finish_check") is None:
-        monkeypatch.setattr("agent.crema_finish_check.finish_check_enabled", lambda config=None: False)
+        monkeypatch.setattr("agent.krema_finish_check.finish_check_enabled", lambda config=None: False)
 
 
 @pytest.fixture(autouse=True)

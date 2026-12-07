@@ -20,7 +20,7 @@ out.mkdir(parents=True, exist_ok=True)
 # Isolate controller records and configuration, not the user's Ego login profile.
 os.environ["HERMES_HOME"] = str(out / "engine-home")
 if args.candidate:
-    for name in ("crema_ego_windows", "crema_ego"):
+    for name in ("krema_ego_windows", "crema_ego"):
         spec = importlib.util.spec_from_file_location("tools." + name, Path(args.candidate) / (name + ".py"))
         module = importlib.util.module_from_spec(spec)
         sys.modules["tools." + name] = module

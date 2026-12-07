@@ -114,7 +114,7 @@ _SANE_PATH_DIRS = (
 )
 _SANE_PATH = os.pathsep.join(_SANE_PATH_DIRS)
 
-from tools import crema_browser_install as _install
+from tools import krema_browser_install as _install
 
 _last_screenshot_cleanup_by_dir: dict[str, float] = {}  # throttles full directory scans
 
@@ -1399,9 +1399,9 @@ _PLUGIN_COMPAT_LAZY = {
     'BrowserbaseProvider': ('plugins.browser.browserbase.provider', 'BrowserbaseBrowserProvider'),
     'CloudBrowserProvider': ('agent.browser_provider', 'BrowserProvider'),
     'FirecrawlProvider': ('plugins.browser.firecrawl.provider', 'FirecrawlBrowserProvider'),
-    'agent_browser_runnable': ('tools.crema_browser_install', 'agent_browser_runnable'),
-    'check_browser_requirements': ('tools.crema_browser_install', 'check_browser_requirements'),
-    'check_browser_vision_requirements': ('tools.crema_browser_install', 'check_browser_vision_requirements'),
+    'agent_browser_runnable': ('tools.krema_browser_install', 'agent_browser_runnable'),
+    'check_browser_requirements': ('tools.krema_browser_install', 'check_browser_requirements'),
+    'check_browser_vision_requirements': ('tools.krema_browser_install', 'check_browser_vision_requirements'),
     'cleanup_all_browsers': ('tools.browser_tool_lifecycle', 'cleanup_all_browsers'),
     'cleanup_browser': ('tools.browser_tool_lifecycle', 'cleanup_browser'),
     'get_hermes_home_override': ('hermes_constants', 'get_hermes_home_override'),

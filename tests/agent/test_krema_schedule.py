@@ -81,7 +81,7 @@ def test_the_server_description_drops_the_local_run_rule_and_points_news_to_news
     assert "news_watch" not in overrides()["description"]
 
 
-def test_only_a_crema_chat_schedules(crema):
+def test_only_a_krema_chat_schedules(crema):
     assert "error" in call("20261105_cli", action="create", when="in 30m", task="x")
     assert "error" in call("agent-client-aux-1", action="create", when="in 30m", task="x")
     assert jobs.load_jobs() == []
@@ -109,7 +109,7 @@ def test_a_run_missed_while_closed_says_when_it_was_due(crema):
     assert item["scheduled"] == {"name": "정리", "due": due} and "while Krema was closed" in item["prompt"]
 
 
-def test_a_run_for_a_chat_gone_from_crema_fails(crema):
+def test_a_run_for_a_chat_gone_from_krema_fails(crema):
     made = call(A, action="create", when="in 30m", task="x")["created"]
     turns.set_chats([{"id": "b", "session": B, "title": "보고서", "project": ""}])
     ok, _, _, error = run_job(jobs.get_job(made["id"]))

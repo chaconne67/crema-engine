@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent import crema_file_turns as turns
-from agent import crema_collaboration as collaboration
+from agent import krema_collaboration as collaboration
 
 
 def test_cancel_descendants_requests_exact_run_stop_and_waits_for_receipt(monkeypatch):

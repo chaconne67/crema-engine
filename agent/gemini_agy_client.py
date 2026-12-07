@@ -298,7 +298,7 @@ def _open_wire(entry, command, args, timeout, *, system_prompt=None):
             raise RuntimeError("Antigravity ACP does not support systemPrompt.append")
         return {"antigravity": {"systemPrompt": {"append": system_prompt}}}
 
-    cwd = entry.stack.enter_context(TemporaryDirectory(prefix="crema-agy-"))
+    cwd = entry.stack.enter_context(TemporaryDirectory(prefix="krema-agy-"))
     entry.wire = _GeminiWire(command=command, args=args, acp_cwd=cwd)
     session, entry.request = entry.stack.enter_context(
         entry.wire._session(min(timeout, 15.0), allow_file_requests=False,
@@ -380,15 +380,15 @@ class GeminiACPClient(ACPClient):
 
     def _create_chat_completion(
         self, *, model=None, messages=None, timeout=None, tools=None, tool_choice=None,
-        stream=False, crema_session_id=None, crema_run_instructions=None, crema_service_policy=None,
+        stream=False, krema_session_id=None, krema_run_instructions=None, krema_service_policy=None,
         reasoning_callback=None, text_callback=None, **_,
     ):
         messages = messages or []
-        conversation = (str(get_hermes_home()), crema_session_id) if crema_session_id else None
-        instructions = _sanitize_surrogates((crema_run_instructions or "").rstrip())
+        conversation = (str(get_hermes_home()), krema_session_id) if krema_session_id else None
+        instructions = _sanitize_surrogates((krema_run_instructions or "").rstrip())
         per_turn = ""
-        if crema_service_policy is not None:
-            messages, instructions, per_turn = _split_service_policy(messages, instructions, crema_service_policy)
+        if krema_service_policy is not None:
+            messages, instructions, per_turn = _split_service_policy(messages, instructions, krema_service_policy)
             instructions = _sanitize_surrogates(instructions)
         fingerprints = tuple(_fingerprint(message) for message in messages)
         instructions_digest = hashlib.sha256(instructions.encode()).digest()
@@ -404,7 +404,7 @@ class GeminiACPClient(ACPClient):
                 self._requests.add(entry)
             if entry.request is None:
                 prompt_messages = messages
-                if instructions and crema_service_policy is None:
+                if instructions and krema_service_policy is None:
                     # The main loop appends run instructions to the system row.
                     # Sending the entire Hermes system row as ACP metadata can
                     # trigger an upstream 429, so move only the instructions.

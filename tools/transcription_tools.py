@@ -251,7 +251,7 @@ def _get_provider(stt_config: dict) -> str:
     fallback); otherwise auto-detect local > groq > openai > mistral > xai > elevenlabs > deepinfra."""
     if not is_stt_enabled(stt_config):
         return "none"
-    from tools.crema_transcription import desktop_provider
+    from tools.krema_transcription import desktop_provider
     selected = desktop_provider()
     if selected is not None:
         return selected
@@ -577,7 +577,7 @@ def transcribe_audio(
     from tools.hosted_tool_policy import host_feature_refusal
     if refusal := host_feature_refusal("transcription", "Transcription"):
         return {"success": False, "transcript": "", "error": refusal}
-    from tools.crema_transcription import CLOUD_KEYS, PICK_METHOD, desktop_cloud_key, desktop_provider
+    from tools.krema_transcription import CLOUD_KEYS, PICK_METHOD, desktop_cloud_key, desktop_provider
     provider = desktop_provider()
     if provider == "none":
         return _error_result(PICK_METHOD)

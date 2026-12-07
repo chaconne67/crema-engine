@@ -223,7 +223,7 @@ def _save_work(session_id: str, work: dict) -> None:
 
 
 def _windows(action: str, **payload) -> dict:
-    from tools.crema_ego_windows import call
+    from tools.krema_ego_windows import call
 
     return call(action, _home() / "Application" / "ego.exe", **payload)
 

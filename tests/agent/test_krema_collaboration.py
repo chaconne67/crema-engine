@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent import crema_file_turns as turns
-from agent.crema_collaboration import create
+from agent.krema_collaboration import create
 
 A, B = "agent-client-a", "agent-client-b"
 C = "agent-client-c"
@@ -25,9 +25,9 @@ def collaboration_board(monkeypatch, tmp_path):
         {"id": "c", "session": C, "title": "다른 검토", "project_id": "project-1", "collaboration": 1},
     ])
     turns.set_models([{"model": "review-model", "provider": "test"}])
-    from agent import crema_collaboration
+    from agent import krema_collaboration
     receipts = {}
-    monkeypatch.setattr(crema_collaboration, "_run_receipt",
+    monkeypatch.setattr(krema_collaboration, "_run_receipt",
                         lambda work: receipts.get((work["attempt_id"], work["message_id"])))
     return SimpleNamespace(receipts=receipts)
 
@@ -39,7 +39,7 @@ def _key(work):
 
 def _stored(recipient, sent):
     """The full work record behind the crema_chats tool's short result (stage5 2026-12-02)."""
-    from agent.crema_collaboration import _events
+    from agent.krema_collaboration import _events
     conn = turns._board()
     try:
         return [p["work"] for p in _events(conn, recipient) if p["work"]["message_id"] == sent["message_id"]][-1]
@@ -64,7 +64,7 @@ def test_three_levels_of_delegation_report_final_status_to_original_sender(colla
 
 
 def test_archived_child_can_receive_new_work_only_from_its_parent(collaboration_board):
-    from tools.crema_chats_tool import crema_chats
+    from tools.krema_chats_tool import crema_chats
     rows = turns._directory()
     turns.set_chats([{**row, "archived": row["session"] == B} for row in rows])
     args = {"action": "send", "to": "b", "message": "이전 업무에 이어서 확인해 주세요."}
@@ -397,7 +397,7 @@ def test_queued_old_review_result_cannot_be_received_after_new_revision_is_regis
 
 
 def test_read_request_keeps_latest_completed_review_after_rejecting_late_old_claim(collaboration_board):
-    from agent.crema_collaboration import read_request
+    from agent.krema_collaboration import read_request
 
     old = create(A, "b", "구판 검토", kind="review", request_id="r-read-latest",
                  attempt_id="a-read-old", message_id="m-read-old", model="review-model",
@@ -697,7 +697,7 @@ def test_interrupt_stop_permission_does_not_authorize_an_unrelated_new_request(c
 
 
 def test_plain_delivery_reply_and_replay(collaboration_board):
-    from tools.crema_chats_tool import crema_chats
+    from tools.krema_chats_tool import crema_chats
 
     send = {"action": "send", "to": "b", "message": "일정은 금요일입니다."}
     def deliver(args, session, call_id):
@@ -728,7 +728,7 @@ def test_plain_delivery_reply_and_replay(collaboration_board):
 
 
 def test_manual_result_and_scoped_terminal_history(collaboration_board):
-    from agent.crema_collaboration import send_compatible
+    from agent.krema_collaboration import send_compatible
     job = create(A, "b", "확인")["work"]
     assert turns.collaborate({**_key(job), "action": "claim"})["claimed"]
     result = send_compatible(B, "a", "조사 결과", kind="result", request_id=job["request_id"])["work"]
@@ -800,7 +800,7 @@ def test_steer_tickets_separate_identical_words_and_preserve_user_leftovers():
 
 
 def test_one_final_message_for_explicit_reply_and_completed_run(collaboration_board):
-    from agent.crema_collaboration import send_compatible
+    from agent.krema_collaboration import send_compatible
     job = create(A, "b", "확인 부탁", reply_by_message=True)["work"]
     key = _key(job)
     assert turns.collaborate({**key, "action": "claim"})["claimed"]
@@ -819,7 +819,7 @@ def test_one_final_message_for_explicit_reply_and_completed_run(collaboration_bo
 
 def test_refused_work_says_what_to_do_next(collaboration_board):
     """stage5 2026-12-02: the step the model takes when work is refused rides on the error, not the description."""
-    from agent.crema_collaboration import send_compatible
+    from agent.krema_collaboration import send_compatible
     rows = turns._directory()
     turns.set_chats(rows + [{"id": "d", "session": "agent-client-d", "title": "다른 프로젝트",
                              "project_id": "project-2", "collaboration": 1}])

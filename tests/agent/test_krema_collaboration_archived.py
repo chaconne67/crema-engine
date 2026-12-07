@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent import crema_collaboration as collaboration
+from agent import krema_collaboration as collaboration
 from agent import crema_file_turns as turns
 
 

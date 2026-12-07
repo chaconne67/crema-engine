@@ -708,7 +708,7 @@ def test_a_finished_word_names_the_chats_still_doing_the_work(api, sidebar):
     assert "No other chat is still doing work this chat sent." in turns.state()["messages"][0]["items"][0]["prompt"]
 
 
-def test_crema_notes_still_reach_the_chat_and_messages_do_not_mix_with_them(api, sidebar):
+def test_krema_notes_still_reach_the_chat_and_messages_do_not_mix_with_them(api, sidebar):
     turns.send(A, "b", "안녕")
     conn = turns._board()
     try:
@@ -733,7 +733,7 @@ def test_a_chat_waiting_for_a_file_gets_its_messages_at_once(api, judge, repo, s
 def test_the_chat_holding_a_file_hands_it_over_uncommitted(api, judge, repo, sidebar):
     # 2026-11-27: a lead chat kept its work uncommitted on purpose and told the waiting chat in words that the file
     # was its now; the order stood until a commit, so the waiting chat ended without finishing.
-    from tools.crema_chats_tool import crema_chats
+    from tools.krema_chats_tool import crema_chats
     report = repo.path / "report.py"
     write(A, report, "v2\n")
     api.replying(A)
@@ -799,7 +799,7 @@ def test_files_since_lists_what_the_chat_made_or_changed_once_each(api, judge, r
     # A file gone since is left out.
     memo.unlink()
     assert turns.files_since(A, 0) == [{"path": str(report), "made": False}]
-    assert turns.files_since("not-a-crema-chat", 0) == []
+    assert turns.files_since("not-a-krema-chat", 0) == []
 
 
 def test_files_since_lists_a_terminal_commands_files_without_saying_made(api, judge, repo, folders):

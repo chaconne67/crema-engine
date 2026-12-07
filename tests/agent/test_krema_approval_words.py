@@ -1,10 +1,10 @@
-"""Crema: the approval box says in Korean what a held command would do (agent/crema_approval_words.py)."""
+"""Crema: the approval box says in Korean what a held command would do (agent/krema_approval_words.py)."""
 import asyncio
 from types import SimpleNamespace
 
 import pytest
 
-from agent.crema_approval_words import GENERAL, KOREAN, korean_description
+from agent.krema_approval_words import GENERAL, KOREAN, korean_description
 from tools import approval_detection
 
 

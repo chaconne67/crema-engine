@@ -1915,7 +1915,7 @@ async def test_ordinary_krema_run_confirms_durable_peer_steer(adapter, tmp_path,
     from gateway.platforms import api_server_runs as runs
 
     _use_idempotency_db(adapter, tmp_path / "idem.db")
-    adapter._crema_local_work_home = str(tmp_path)
+    adapter._krema_local_work_home = str(tmp_path)
     running, finish = asyncio.Event(), asyncio.Event()
     agent = MagicMock()
     agent.steer.return_value = True

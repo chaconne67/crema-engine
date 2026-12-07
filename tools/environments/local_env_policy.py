@@ -119,7 +119,7 @@ def _build_provider_env_blocklist() -> frozenset:
 # the child-process policy without shipping or registering the adapters.
 # Buzz relay and auth-tag values share the private key's session-scoped
 # terminal exception, so they also stay out of other child environments.
-_CREMA_ADAPTER_SECRET_ENV = frozenset({
+_KREMA_ADAPTER_SECRET_ENV = frozenset({
     "A2A_BEARER_TOKEN", "A2A_PEER_TOKENS", "A2A_PUSH_SECRET",
     "BUZZ_AUTH_TAG", "BUZZ_PRIVATE_KEY", "BUZZ_RELAY_URL",
     "DINGTALK_CLIENT_SECRET", "EMAIL_PASSWORD", "FEISHU_APP_SECRET",
@@ -150,7 +150,7 @@ def _build_adapter_secret_env() -> frozenset:
     # tests/gateway/test_platform_env_overrides.py pins that every such secret is listed here.
     names: set[str] = {"MSGRAPH_CLIENT_SECRET", "MSGRAPH_WEBHOOK_CLIENT_STATE",
                        "FEISHU_ENCRYPT_KEY", "FEISHU_VERIFICATION_TOKEN", "YUANBAO_APP_KEY"}
-    names.update(_CREMA_ADAPTER_SECRET_ENV)
+    names.update(_KREMA_ADAPTER_SECRET_ENV)
     names.update(name.upper() for name, meta in OPTIONAL_ENV_VARS.items()
                  if name in CORE_DECLARED_ENV_NAMES
                  and meta.get("category") == "messaging" and meta.get("password"))

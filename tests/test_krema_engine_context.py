@@ -68,7 +68,7 @@ def test_continuing_chat_counts_its_stored_prompt_and_history(monkeypatch):
     assert seen[0][:2] == (history, "처음 지시")
 
 
-def test_crema_compresses_a_1m_chat_at_half_its_window():
+def test_krema_compresses_a_1m_chat_at_half_its_window():
     """주인님 2026-11-04: no absolute cap — a 1M-window chat stays whole to 500K, not upstream's 256K."""
     from unittest.mock import patch
 

@@ -380,7 +380,7 @@ def create(session_id: str, to: str, text: str, *, mode: str = "queue", kind: st
     request_id = request_id or str(uuid.uuid4())
     review = None
     if kind == "review":
-        from agent.crema_work_review import prepare_review, review_prompt
+        from agent.krema_work_review import prepare_review, review_prompt
         previous = None
         conn = turns._board()
         try:
@@ -755,7 +755,7 @@ def _update_attempt(conn, session: str, request_id: str, attempt_id: str, messag
                 if limit_reason:
                     outcome = {"status": "waiting", "reason": limit_reason, "findings": []}
                 else:
-                    from agent.crema_work_review import finish_review
+                    from agent.krema_work_review import finish_review
                     outcome = finish_review(current["review"], actual_model=actual_model, output=result)
                 updated["review"] = {**current["review"], **outcome}
                 if current["review"].get("previous") and outcome.get("status") in {"completed", "partial"}:

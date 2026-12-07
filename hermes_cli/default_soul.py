@@ -7,7 +7,7 @@
 # nothing while working" and wrote text on 6% of tool steps against Claude Code's 14% (주인님 2026-11-01).
 from crema_startup import product_name
 
-# The persona sentence names the product (이름 체계 정리 계획 4-4 29번); _CREMA_SOUL_MD is what every product seeded
+# The persona sentence names the product (이름 체계 정리 계획 4-4 29번); _KREMA_SOUL_MD is what every product seeded
 # before it had its own name, so a file holding it is upgraded below.
 _SOUL_TAIL = (
     "쉬운 말로, 결론을 먼저 쓰고, 세 가지 이상은 항목으로 나눠 씁니다. "
@@ -16,7 +16,7 @@ _SOUL_TAIL = (
     "사용자 말이 틀렸으면 맞장구치지 않습니다."
 )
 DEFAULT_SOUL_MD = f"당신은 {product_name()}의 AI 에이전트입니다. 사용자가 쓰는 언어로 답합니다. 답의 길이는 요청의 무게에 맞춥니다. " + _SOUL_TAIL
-_CREMA_SOUL_MD = "당신은 Crema의 AI 에이전트입니다. 사용자가 쓰는 언어로 답합니다. 답의 길이는 요청의 무게에 맞춥니다. " + _SOUL_TAIL
+_KREMA_SOUL_MD = "당신은 Crema의 AI 에이전트입니다. 사용자가 쓰는 언어로 답합니다. 답의 길이는 요청의 무게에 맞춥니다. " + _SOUL_TAIL
 
 # Hermes' seeded default before Crema (auto-seeded, never user-written): upgraded in place below.
 _HERMES_SOUL_MD = (
@@ -66,7 +66,7 @@ _LEGACY_TEMPLATE_SOULS = (
     _HERMES_SOUL_MD,
     _HERMES_SOUL_MD.replace("\u2014", "--"),
     # Crema's third default (2026-11-01 .. 2026-11-29), the same words before the product's own name.
-    _CREMA_SOUL_MD,
+    _KREMA_SOUL_MD,
     # Crema's second default (2026-09-29 .. 2026-11-01), whose "과정 중계" ban silenced the work in progress.
     (
     "당신은 Crema의 AI 에이전트입니다. 사용자가 쓰는 언어로 답합니다. 답의 길이는 요청의 무게에 맞춥니다. "

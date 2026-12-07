@@ -18,11 +18,11 @@ def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = 
     if action == "models":
         return json.dumps({"models": crema_file_turns.models()}, ensure_ascii=False)
     if action == "contacts":
-        from agent.crema_work_contacts import contacts
+        from agent.krema_work_contacts import contacts
         result = contacts(session_id, topic=args.get("topic", ""), path=args.get("path", ""))
         return tool_error(result["error"]) if isinstance(result, dict) and "error" in result else json.dumps(result, ensure_ascii=False)
     if action == "send":
-        from agent.crema_collaboration import send_compatible
+        from agent.krema_collaboration import send_compatible
         import uuid
         message_id = args.get("message_id") or (
             uuid.uuid5(uuid.NAMESPACE_URL, f"crema-tool:{session_id}:{tool_call_id}").hex if tool_call_id else "")
@@ -35,7 +35,7 @@ def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = 
                                  target_attempt_id=args.get("target_attempt_id", ""),
                                  target_message_id=args.get("target_message_id", ""))
     elif action == "work":
-        from agent.crema_collaboration import create
+        from agent.krema_collaboration import create
         kind = args.get("kind", "request")
         if args.get("mode") == "steer" and kind == "request" and not (args.get("request_id") or args.get("model")):
             kind = "message"
@@ -73,7 +73,7 @@ WORK_FIELDS = ("request_id", "attempt_id", "message_id", "status")
 def _brief(result: Dict[str, Any]) -> Dict[str, Any]:
     work = result.get("work")
     if isinstance(work, dict) and "chat" in result:  # read with request_id: the saved result
-        from agent.crema_collaboration import _result_payload
+        from agent.krema_collaboration import _result_payload
         review = _result_payload(work)[1]
         return {"chat": result["chat"], "request_id": work.get("request_id"), "status": work.get("status"),
                 "result": work.get("result") or "",

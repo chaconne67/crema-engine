@@ -2,7 +2,7 @@
 import uuid
 
 from agent import crema_file_turns as turns
-from agent.crema_collaboration import _active_grants
+from agent.krema_collaboration import _active_grants
 
 
 def contacts(session_id, *, topic="", path=""):
@@ -33,7 +33,7 @@ def contacts(session_id, *, topic="", path=""):
 
 def ask_file_holder(conn, waiting, holder, path):
     """Ask once per blocked file turn, using the same request and delivery checks as a manual question."""
-    from agent.crema_collaboration import _events, create
+    from agent.krema_collaboration import _events, create
     directory = turns._directory()
     sender = next((row for row in directory if row["session"] == waiting.session_id), None)
     peer = next((row for row in directory if row["session"] == holder.session_id), None)

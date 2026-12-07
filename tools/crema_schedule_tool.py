@@ -16,7 +16,7 @@ from crema_startup import product_name
 
 PLATFORM = "crema"
 SCHEDULED_HEADER = "X-Crema-Scheduled-Turn"
-_scheduled_turn = ContextVar("crema_scheduled_turn", default=None)
+_scheduled_turn = ContextVar("krema_scheduled_turn", default=None)
 MISSING_SOURCE = "이 예약의 원래 대화를 확인하지 못했습니다."
 MISSING_SOURCE_NEXT = "예약을 만든 대화가 지워졌거나 보관됐습니다. 이 예약을 지우고 이 대화에서 다시 만들지 사용자에게 물어보세요."
 

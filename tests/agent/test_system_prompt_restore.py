@@ -632,7 +632,7 @@ def test_a_layout_saved_before_the_tools_record_takes_the_pinned_tools():
     with patch("tools.mcp_tool_agent.restore_agent_tool_prefix"):
         _restore_or_build_system_prompt(agent, None, [{"role": "user", "content": "hi"}])
     assert agent._cached_system_prompt == stored
-    assert agent._crema_prompt_layout["tools"] == ["read_file", "terminal"]
+    assert agent._krema_prompt_layout["tools"] == ["read_file", "terminal"]
 
 
 def test_null_stored_prompt_does_not_take_the_stale_probe_path(tmp_path):

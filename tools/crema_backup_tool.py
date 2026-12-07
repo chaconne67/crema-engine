@@ -51,7 +51,7 @@ def crema_backup(args: Dict[str, Any], **_: Any) -> str:
     if os.environ.get("SERVICE_DIR"):
         return _server_backup(args)
     folder = Path(args.get("folder") or documents_folder() / "Crema 백업").expanduser()
-    output = folder / f"crema-backup-{datetime.now():%Y%m%d-%H%M%S}.zip"
+    output = folder / f"krema-backup-{datetime.now():%Y%m%d-%H%M%S}.zip"
     try:
         folder.mkdir(parents=True, exist_ok=True)
         complete = run_backup(Namespace(output=str(output), keep=0, no_secrets=True))

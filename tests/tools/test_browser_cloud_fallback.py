@@ -18,7 +18,7 @@ _LOCAL_CDP = "ws://127.0.0.1:9333/devtools/browser/local"
 
 @pytest.mark.platforms("posix")
 def test_agent_browser_npx_uses_extended_path_before_system_path(tmp_path, monkeypatch):
-    from tools import browser_tool, browser_tool_session, crema_browser_install
+    from tools import browser_tool, browser_tool_session, krema_browser_install
 
     engine, system = tmp_path / "engine", tmp_path / "system"
     for directory in (engine, system):
@@ -30,12 +30,12 @@ def test_agent_browser_npx_uses_extended_path_before_system_path(tmp_path, monke
     companion.write_text("#!/bin/sh\nexit 0\n")
     companion.chmod(0o755)
     (engine / "npx").write_text("#!/usr/bin/env npx-test-node\n")
-    monkeypatch.setattr(crema_browser_install, "find_node_executable", lambda _name: None)
-    monkeypatch.setattr(crema_browser_install, "_browser_candidate_path_dirs", lambda: [str(engine)])
+    monkeypatch.setattr(krema_browser_install, "find_node_executable", lambda _name: None)
+    monkeypatch.setattr(krema_browser_install, "_browser_candidate_path_dirs", lambda: [str(engine)])
     monkeypatch.setattr(browser_tool, "_agent_browser_resolved", False)
     monkeypatch.setenv("PATH", str(system))
 
-    browser = crema_browser_install._find_agent_browser(validate=False)
+    browser = krema_browser_install._find_agent_browser(validate=False)
     assert browser == browser_tool.NPX_AGENT_BROWSER_SENTINEL
     assert browser_tool_session._agent_browser_argv(browser)[0] == str(engine / "npx")
 

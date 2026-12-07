@@ -42,16 +42,16 @@ def _make_agent(**overrides):
 def test_the_principles_lead_and_the_persona_follows_the_service_instructions():
     """다이어트 3단계 (주인님 2026-12-01): the top principles open the prompt; the persona, which decides only how
     the agent speaks, sits in the context tier after the service instructions."""
-    from agent.prompt_builder import crema_method_guidance, crema_persona
+    from agent.prompt_builder import krema_method_guidance, krema_persona
     agent = _make_agent(load_soul_identity=True, skip_context_files=True)
     with (
         patch("agent.prompt_builder.load_soul_md", return_value="You are Luna. Speak warmly."),
         patch("agent.prompt_builder.build_environment_hints", return_value=""),
     ):
         parts = build_system_prompt_parts(agent)
-    assert parts["stable"].startswith(crema_method_guidance([]))
+    assert parts["stable"].startswith(krema_method_guidance([]))
     assert "Luna" not in parts["stable"]
-    assert crema_persona("You are Luna. Speak warmly.") in parts["context"]
+    assert krema_persona("You are Luna. Speak warmly.") in parts["context"]
     assert all(name not in parts["stable"] for name in ("clarify", "read_file", "ego-browser"))
 
 
@@ -70,7 +70,7 @@ def test_two_personas_share_one_stable_prefix():
 
 def test_the_product_guide_comes_first(monkeypatch, tmp_path):
     import crema_startup
-    from agent.prompt_builder import crema_method_guidance
+    from agent.prompt_builder import krema_method_guidance
 
     guide = "You are the agent of GUIDE_FIXTURE. You run on its server."
     assembled = tmp_path / "engine-input.json"
@@ -85,7 +85,7 @@ def test_the_product_guide_comes_first(monkeypatch, tmp_path):
             return build_system_prompt_parts(_make_agent(valid_tool_names=names, skip_context_files=True))["stable"]
 
     text = stable()
-    assert text.startswith(f"# About Krema\n{guide}\n\n" + crema_method_guidance(names))
+    assert text.startswith(f"# About Krema\n{guide}\n\n" + krema_method_guidance(names))
     monkeypatch.setattr(crema_startup, "engine_input", lambda _config: {"agent": {"guide": None}})
     assert stable().startswith("# Principles")
 
@@ -136,7 +136,7 @@ def test_scheduled_turn_changes_only_the_renderer_guidance(monkeypatch, authorit
 def test_reused_prompt_guidance_follows_the_tools_this_request_sends():
     """One conversation sends tools, then none (no_tools), then none on a signed schedule, then tools again.
     The saved prompt is reused every turn; each request's guidance must match the tools it sends."""
-    from agent.prompt_builder import crema_method_guidance
+    from agent.prompt_builder import krema_method_guidance
     from agent.system_prompt import effective_system_prompt, prompt_layout_patch, restore_prompt_layout
     from gateway.session_api_turn import api_execution
 
@@ -161,7 +161,7 @@ def test_reused_prompt_guidance_follows_the_tools_this_request_sends():
     assert all(word in saved for word in tool_words)
     no_tools = wire(built, saved, [])
     assert not any(word in no_tools for word in tool_words)
-    assert crema_method_guidance([]) in no_tools
+    assert krema_method_guidance([]) in no_tools
     signed = wire(built, saved, [], scheduled=True)
     assert signed.startswith("# Scheduled run\n")
     assert not any(word in signed for word in tool_words)
@@ -248,19 +248,19 @@ def test_staff_omits_the_renderer_model_names_and_keeps_the_route(monkeypatch):
     assert "fixture-gpt-route" not in rendered and "fixture-provider" not in rendered
 
 
-def test_crema_chat_app_says_how_to_take_a_message_sent_while_working():
+def test_krema_chat_app_says_how_to_take_a_message_sent_while_working():
     """Crema sends what the user writes during a reply into it (/steer); the chat app section says what the marker
     looks like and to act on it at once (Crema plan Crema-작업중-끼어들기-계획-2026-10-09.md, 다이어트 5단계)."""
-    from agent.prompt_builder import CREMA_CHAT_MESSAGES, STEER_MARKER_CLOSE, STEER_MARKER_OPEN
+    from agent.prompt_builder import KREMA_CHAT_MESSAGES, STEER_MARKER_CLOSE, STEER_MARKER_OPEN
     assert "OUT-OF-BAND USER MESSAGE" in STEER_MARKER_OPEN
-    assert STEER_MARKER_OPEN in CREMA_CHAT_MESSAGES and STEER_MARKER_CLOSE in CREMA_CHAT_MESSAGES
-    assert "act on it at once" in CREMA_CHAT_MESSAGES
+    assert STEER_MARKER_OPEN in KREMA_CHAT_MESSAGES and STEER_MARKER_CLOSE in KREMA_CHAT_MESSAGES
+    assert "act on it at once" in KREMA_CHAT_MESSAGES
 
 
 def test_the_chat_app_section_replaces_the_steering_note_and_hint_on_api_server():
     """api_server (Krema's apps): one '# Chat app' section after the tool guidance holds the steering note and the
     display hint; the display hint is not repeated later. Other platforms keep Hermes' note and hint."""
-    from agent.prompt_builder import CREMA_CHAT_APP_HEADING, STEER_CHANNEL_NOTE
+    from agent.prompt_builder import KREMA_CHAT_APP_HEADING, STEER_CHANNEL_NOTE
 
     with patch("agent.prompt_builder.load_soul_md", return_value=""), \
             patch("agent.prompt_builder.build_environment_hints", return_value=""):
@@ -271,7 +271,7 @@ def test_the_chat_app_section_replaces_the_steering_note_and_hint_on_api_server(
                                                  skip_context_files=True, _user_text="persona"))
         other = build_system_prompt(_make_agent(platform="telegram", valid_tool_names=["read_file"],
                                                 skip_context_files=True))
-    assert app.count(CREMA_CHAT_APP_HEADING) == 1 and app.count("## Display") == 1
+    assert app.count(KREMA_CHAT_APP_HEADING) == 1 and app.count("## Display") == 1
     assert app.index("# Principles") < app.index("## Messages during your work") < app.index("## Display")
     # A server account loads no SOUL.md, so the reply lines come with the chat app section; Krema Local keeps them
     # in SOUL.md.
@@ -279,16 +279,16 @@ def test_the_chat_app_section_replaces_the_steering_note_and_hint_on_api_server(
     assert server.index("## Messages during your work") < server.index("## Replies") < server.index("## Display")
     assert STEER_CHANNEL_NOTE.strip() not in app
     assert "## Display" in bare and "## Messages during your work" not in bare
-    assert CREMA_CHAT_APP_HEADING not in other and STEER_CHANNEL_NOTE.strip() in other
+    assert KREMA_CHAT_APP_HEADING not in other and STEER_CHANNEL_NOTE.strip() in other
 
 
 def test_browser_details_live_in_the_browser_skill_not_the_principles():
     """다이어트 3단계: the principles name no product menu or browser; the ego-browser skill says where the toggle is
     and that the person's usual browser opens only when they ask for it."""
-    from agent.prompt_builder import crema_method_guidance
+    from agent.prompt_builder import krema_method_guidance
 
     for names in ([], ["skill_view", "web_extract"], ["terminal"]):
-        guidance = crema_method_guidance(names)
+        guidance = krema_method_guidance(names)
         assert "ego-browser" not in guidance and "웹 브라우저 조작" not in guidance
     skill = (Path(__file__).resolve().parents[2] / "skills/ego-browser/SKILL.md").read_text(encoding="utf-8")
     assert "부가 기능 연동 → 웹 브라우저 조작" in skill
@@ -728,12 +728,12 @@ def test_build_system_prompt_records_stable_prefix():
     ):
         prompt = build_system_prompt(agent)
 
-    from agent.prompt_builder import crema_persona
+    from agent.prompt_builder import krema_persona
     from agent.system_prompt import DEFAULT_AGENT_IDENTITY
 
     assert prompt.startswith(agent._cached_system_prompt_static)
     assert prompt[len(agent._cached_system_prompt_static):].startswith(
-        "\n\n" + crema_persona(DEFAULT_AGENT_IDENTITY) + "\n\ncontext")
+        "\n\n" + krema_persona(DEFAULT_AGENT_IDENTITY) + "\n\ncontext")
 
 
 def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
@@ -745,7 +745,7 @@ def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
         _parallel_tool_call_guidance=False,
     )
     monkeypatch.setattr(system_prompt, "DEFAULT_AGENT_IDENTITY", "IDENTITY")
-    monkeypatch.setattr(system_prompt._pb, "crema_method_guidance", lambda _names: "METHOD")
+    monkeypatch.setattr(system_prompt._pb, "krema_method_guidance", lambda _names: "METHOD")
     monkeypatch.setattr(system_prompt, "STEER_CHANNEL_NOTE", "STEER")
     monkeypatch.setattr(system_prompt, "get_hermes_home", lambda: Path("/hermes"))
 
@@ -764,7 +764,7 @@ def test_coding_prompt_orders_shared_context_before_workspace(monkeypatch):
         "METHOD",
         "STEER",
         "CODING_STABLE",
-        system_prompt._pb.crema_persona("IDENTITY"),
+        system_prompt._pb.krema_persona("IDENTITY"),
         "SYSTEM_MESSAGE",
         "CONTEXT_FILES",
         "WORKSPACE",

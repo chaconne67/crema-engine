@@ -22,7 +22,7 @@ from tools.registry import (
     CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
     registry, tool_error)
 from tools.registry import _MAX_TOOL_ERROR_CHARS as _TOOL_ERROR_MAX_LEN
-from toolsets import CREMA_RESTRICTED_BROWSER_TOOLS, resolve_toolset, validate_toolset
+from toolsets import KREMA_RESTRICTED_BROWSER_TOOLS, resolve_toolset, validate_toolset
 from tools.arg_coercion import coerce_tool_args
 from tools.todo_tool import TODO_LEGACY_ALIASES, TODO_SCHEMA
 
@@ -507,7 +507,7 @@ _DYNAMIC_SCHEMA_REWRITERS = {
     "execute_code": _rewrite_execute_code,
     "discord": _discord_rewriter("get_dynamic_schema_core"),
     "discord_admin": _discord_rewriter("get_dynamic_schema_admin"),
-    **dict.fromkeys(CREMA_RESTRICTED_BROWSER_TOOLS, _rewrite_legacy_browser),
+    **dict.fromkeys(KREMA_RESTRICTED_BROWSER_TOOLS, _rewrite_legacy_browser),
     "browser_navigate": _compose_rewriters(_rewrite_legacy_browser, _rewrite_browser_navigate),
     "browser_type": _compose_rewriters(_rewrite_legacy_browser, _rewrite_input_tool_for_vault),
     "browser_cdp": _compose_rewriters(_rewrite_browser_exec, _rewrite_browser_cdp),

@@ -1069,8 +1069,8 @@ class TestExecutionGuidanceConfig:
         assert OPENAI_MODEL_EXECUTION_GUIDANCE not in agent._build_system_prompt()
 
 
-class TestCremaMethodGuidance:
-    """Krema's top principles (agent/prompt_builder.py CREMA_PRINCIPLES): in every prompt, first (after the
+class TestKremaMethodGuidance:
+    """Krema's top principles (agent/prompt_builder.py KREMA_PRINCIPLES): in every prompt, first (after the
     product guide, which needs an assembled input), for every model, with or without tools; the persona
     follows in the context tier. No config key turns it off; it took over the former
     ``agent.task_completion_guidance`` block."""
@@ -1096,24 +1096,24 @@ class TestCremaMethodGuidance:
             return a
 
     def test_every_model_gets_it_once_before_the_persona(self):
-        from agent.prompt_builder import crema_method_guidance, crema_persona, DEFAULT_AGENT_IDENTITY
+        from agent.prompt_builder import krema_method_guidance, krema_persona, DEFAULT_AGENT_IDENTITY
         for model in ("anthropic/claude-opus-4.8", "openai/gpt-4.1", "google/gemini-3-pro-preview"):
             agent = self._make_agent(model=model)
-            method = crema_method_guidance(agent.valid_tool_names)
+            method = krema_method_guidance(agent.valid_tool_names)
             prompt = agent._build_system_prompt()
             assert prompt.startswith(method), model
             assert prompt.count(method) == 1, model
-            assert prompt.index(crema_persona(DEFAULT_AGENT_IDENTITY)) > len(method), model
+            assert prompt.index(krema_persona(DEFAULT_AGENT_IDENTITY)) > len(method), model
 
     def test_config_cannot_turn_it_off(self):
-        from agent.prompt_builder import crema_method_guidance
+        from agent.prompt_builder import krema_method_guidance
         agent = self._make_agent(task_completion_guidance=False)
-        assert crema_method_guidance(agent.valid_tool_names) in agent._build_system_prompt()
+        assert krema_method_guidance(agent.valid_tool_names) in agent._build_system_prompt()
 
     def test_without_tools_too(self):
-        from agent.prompt_builder import crema_method_guidance, DEFAULT_AGENT_IDENTITY
+        from agent.prompt_builder import krema_method_guidance, DEFAULT_AGENT_IDENTITY
         prompt = self._make_agent(tools=())._build_system_prompt()
-        assert prompt.startswith(crema_method_guidance([]))
+        assert prompt.startswith(krema_method_guidance([]))
         assert DEFAULT_AGENT_IDENTITY in prompt
 
 

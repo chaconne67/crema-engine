@@ -9,11 +9,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from crema_free import PROVIDERS, create_router
+from krema_free import PROVIDERS, create_router
 
 LIVE_KEYS = {
-    "openrouter": os.environ.get("CREMA_TEST_OPENROUTER_KEY", ""),
-    "gemini": os.environ.get("CREMA_TEST_GEMINI_FREE_KEY", ""),
+    "openrouter": os.environ.get("KREMA_TEST_OPENROUTER_KEY", ""),
+    "gemini": os.environ.get("KREMA_TEST_GEMINI_FREE_KEY", ""),
 }
 
 

@@ -1,4 +1,4 @@
-"""Krema finish check (``agent/crema_finish_check.py``; instruction audit finding 12).
+"""Krema finish check (``agent/krema_finish_check.py``; instruction audit finding 12).
 
 After a tool round, the answer that would end the turn is held off screen and the model gets one note
 only it sees. The user sees one answer: the held one (the model answered KEEP), or the one written
@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from agent.crema_finish_check import FINISH_CHECK_NOTE, note_tool_round, release_pending
+from agent.krema_finish_check import FINISH_CHECK_NOTE, note_tool_round, release_pending
 from tests.fakes.fake_llm_provider import FakeLLMServer, Text, ToolCall, write_hermes_home
 
 pytestmark = pytest.mark.real_finish_check
@@ -80,7 +80,7 @@ def test_keep_shows_the_held_answer_once():
 
 def test_the_screen_is_told_once_while_the_answer_is_held():
     """'마무리 확인 중' on the work line: nothing streams until the check resolves (주인님 2026-12-01)."""
-    from agent.crema_finish_check import FINISHING_STATUS
+    from agent.krema_finish_check import FINISHING_STATUS
 
     statuses: list = []
     _run([ToolCall("todo_list", {}), Text(ANSWER), Text("KEEP")], statuses=statuses)
@@ -307,14 +307,14 @@ def test_a_stop_while_the_model_answers_the_note_keeps_the_held_answer_hidden(mo
     from agent import turn_stop_gates
     from run_agent import AIAgent
 
-    hold = turn_stop_gates.crema_finish_check.hold_answer
+    hold = turn_stop_gates.krema_finish_check.hold_answer
 
     def hold_then_stop(agent, *args):
         held = hold(agent, *args)
         agent.interrupt()
         return held
 
-    monkeypatch.setattr(turn_stop_gates.crema_finish_check, "hold_answer", hold_then_stop)
+    monkeypatch.setattr(turn_stop_gates.krema_finish_check, "hold_answer", hold_then_stop)
     with FakeLLMServer([ToolCall("todo_list", {}), Text(ANSWER), Text("KEEP")]) as srv:
         _home(srv.base_url)
         agent = AIAgent(base_url=srv.base_url, api_key="sk-fake-e2e", provider="custom", model="fake-model",
@@ -337,5 +337,5 @@ def test_a_stop_while_the_model_answers_the_note_keeps_the_held_answer_hidden(mo
 ])
 def test_keep_as_models_write_it(text, keep):
     """운영 점검 2026-12-03: 'KEEP.' or KEEP with the end lines put the word KEEP on screen."""
-    from agent.crema_finish_check import _says_keep
+    from agent.krema_finish_check import _says_keep
     assert _says_keep(text) is keep

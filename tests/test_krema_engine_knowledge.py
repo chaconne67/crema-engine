@@ -132,7 +132,7 @@ def test_a_review_tells_what_it_changed_in_memory_and_skills_and_each_can_be_und
     home = get_hermes_home()
     (home / "memories").mkdir(parents=True, exist_ok=True)
     (home / "memories" / "USER.md").write_text("이름: 주인님", encoding="utf-8")
-    old_skill = home / "skills" / "release-crema" / "SKILL.md"
+    old_skill = home / "skills" / "release-krema" / "SKILL.md"
     old_skill.parent.mkdir(parents=True, exist_ok=True)
     old_skill.write_text("릴리스 절차 v1", encoding="utf-8")
 
@@ -147,7 +147,7 @@ def test_a_review_tells_what_it_changed_in_memory_and_skills_and_each_can_be_und
     monkeypatch.setattr("agent.background_review.spawn_background_review_thread", spawn)
     out = crema_engine.distill(FakeApi({"agent-client-a": (turns(3), time.time())}), "agent-client-a")
     assert [w["title"] for w in out["written"]] == ["나에 대한 기억"]
-    assert sorted(w["title"] for w in out["learned"]) == ["gbrain-record", "release-crema"]
+    assert sorted(w["title"] for w in out["learned"]) == ["gbrain-record", "release-krema"]
 
     for change in out["written"] + out["learned"]:
         assert crema_engine.undo_review_change(change["slug"])["result"] == "reverted"

@@ -530,7 +530,7 @@ _DO_NOT_CAPTURE_BLOCK = (
     "work' as a standalone constraint.\n\n"
 )
 
-_CREMA_REVIEW_SKILL_SCOPE = (
+_KREMA_REVIEW_SKILL_SCOPE = (
     "Protect bundled skills (including krema-guide, which Crema restores at startup), "
     "Hub-installed, external, pinned, locked, and user-owned skills. Only update skills "
     "created by the review agent. If a lesson belongs to a protected skill, describe the "
@@ -585,7 +585,7 @@ _SKILL_REVIEW_PROMPT = (
     "feature codename, library-alone name, or 'fix-X / debug-Y / audit-Z-today' session artifact. "
     "If the proposed name only makes sense for today's task, it's wrong — fall back to (1), (2), "
     "or (3).\n\n"
-    + _CREMA_REVIEW_SKILL_SCOPE +
+    + _KREMA_REVIEW_SKILL_SCOPE +
     "Read-before-write (ENFORCED — skill_manage refuses otherwise): before you patch or edit an "
     "existing skill's SKILL.md, call skill_view(name) for that skill during this review. Before "
     "you overwrite or remove an EXISTING supporting file, call skill_view(name, file_path=...) for "
@@ -638,7 +638,7 @@ _COMBINED_REVIEW_PROMPT = (
     "  4. CREATE A NEW CLASS-LEVEL UMBRELLA when nothing exists. Name at the class level — NOT a "
     "PR number, error string, codename, library-alone name, or 'fix-X / debug-Y' session artifact. "
     "If the name only fits today's task, fall back to (1), (2), or (3).\n\n"
-    + _CREMA_REVIEW_SKILL_SCOPE +
+    + _KREMA_REVIEW_SKILL_SCOPE +
     "Read-before-write (ENFORCED — skill_manage refuses otherwise): before patching or editing an "
     "existing skill's SKILL.md, call skill_view(name) during this review; before overwriting or "
     "removing an EXISTING supporting file, call skill_view(name, file_path=...) for that exact "

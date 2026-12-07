@@ -9,7 +9,7 @@ import pytest
 
 @pytest.fixture
 def local_browser_files(monkeypatch, tmp_path):
-    from tools import browser_tool, crema_browser_install
+    from tools import browser_tool, krema_browser_install
 
     command = tmp_path / "agent-browser"
     command.write_text("")
@@ -22,14 +22,14 @@ def local_browser_files(monkeypatch, tmp_path):
     monkeypatch.setattr(browser_tool, "_browser_engine_resolved", False)
     monkeypatch.setattr(browser_tool, "_cached_browser_engine", None)
     monkeypatch.setattr(browser_tool, "_cached_chromium_installed", None)
-    monkeypatch.setattr(crema_browser_install, "_agent_browser_candidates", lambda _: (str(command),))
-    monkeypatch.setattr(crema_browser_install, "_chromium_search_roots", lambda: [str(tmp_path)])
+    monkeypatch.setattr(krema_browser_install, "_agent_browser_candidates", lambda _: (str(command),))
+    monkeypatch.setattr(krema_browser_install, "_chromium_search_roots", lambda: [str(tmp_path)])
     return tmp_path
 
 
 @pytest.mark.parametrize("chromium_installed", [True, False])
 def test_local_browser_requirements(local_browser_files, chromium_installed):
-    from tools.crema_browser_install import check_browser_requirements
+    from tools.krema_browser_install import check_browser_requirements
 
     if chromium_installed:
         (local_browser_files / "chromium-123").mkdir()
@@ -86,7 +86,7 @@ def test_browser_type_masks_backend_echoes(monkeypatch, success):
 
 
 @pytest.mark.parametrize("parent_session, port", [(None, 41234), ("other", 41234), ("mine", None)])
-def test_crema_bot_desktop_attaches_only_to_another_browser(monkeypatch, tmp_path, parent_session, port):
+def test_krema_bot_desktop_attaches_only_to_another_browser(monkeypatch, tmp_path, parent_session, port):
     import psutil
     from tools import browser_launcher, browser_tool_session
     from tools.bot_desktop import browser, runtime
@@ -105,23 +105,23 @@ def test_crema_bot_desktop_attaches_only_to_another_browser(monkeypatch, tmp_pat
 
 
 @pytest.mark.parametrize("allow", [True, False])
-def test_crema_chromium_download_uses_lazy_install_policy(monkeypatch, allow):
-    from tools import browser_tool, crema_browser_install
+def test_krema_chromium_download_uses_lazy_install_policy(monkeypatch, allow):
+    from tools import browser_tool, krema_browser_install
 
     monkeypatch.setenv("HERMES_DISABLE_LAZY_INSTALLS", "0" if allow else "1")
     monkeypatch.setattr(browser_tool, "_chromium_autoinstall_attempted", False)
     monkeypatch.setattr(browser_tool, "_cached_chromium_installed", False)
-    monkeypatch.setattr(crema_browser_install, "_running_in_docker", lambda: False)
-    monkeypatch.setattr(crema_browser_install, "_find_agent_browser", lambda: browser_tool.NPX_AGENT_BROWSER_SENTINEL)
-    monkeypatch.setattr(crema_browser_install, "_resolve_npx_bin", lambda: "/test/npx")
-    monkeypatch.setattr(crema_browser_install, "_chromium_installed", lambda: True)
+    monkeypatch.setattr(krema_browser_install, "_running_in_docker", lambda: False)
+    monkeypatch.setattr(krema_browser_install, "_find_agent_browser", lambda: browser_tool.NPX_AGENT_BROWSER_SENTINEL)
+    monkeypatch.setattr(krema_browser_install, "_resolve_npx_bin", lambda: "/test/npx")
+    monkeypatch.setattr(krema_browser_install, "_chromium_installed", lambda: True)
     commands = []
 
     def run(argv, **kwargs):
         commands.append(argv)
         return subprocess.CompletedProcess(argv, 0)
 
-    monkeypatch.setattr(crema_browser_install.subprocess, "run", run)
-    assert crema_browser_install._maybe_autoinstall_chromium() is allow
+    monkeypatch.setattr(krema_browser_install.subprocess, "run", run)
+    assert krema_browser_install._maybe_autoinstall_chromium() is allow
     assert commands == ([["/test/npx", "--ignore-scripts", "-y", browser_tool.AGENT_BROWSER_NPX_SPEC, "install"]]
                         if allow else [])

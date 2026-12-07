@@ -15,7 +15,7 @@ import httpx
 import pytest
 
 import crema_startup
-from crema_desktop_features import install
+from krema_desktop_features import install
 from gateway.config import PlatformConfig
 from gateway.platforms.api_server import APIServerAdapter
 from gateway.platforms.api_server_runs import _http_routes
@@ -350,7 +350,7 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
     token = "isolated-settings-test-token"
     monkeypatch.setenv("HERMES_DASHBOARD_SESSION_TOKEN", token)
     monkeypatch.setattr(crema_startup, "initialize", lambda **kwargs: None)
-    monkeypatch.setattr(crema_engine, "use_only_crema_connections", lambda: None)
+    monkeypatch.setattr(crema_engine, "use_only_krema_connections", lambda: None)
     monkeypatch.setattr(crema_engine, "index_past_chats", lambda: None)
     monkeypatch.setattr(crema_services, "sync_services", lambda: None)
     monkeypatch.setattr(crema_services, "SETTINGS", {})

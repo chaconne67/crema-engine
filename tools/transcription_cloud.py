@@ -103,7 +103,7 @@ def _transcribe_groq(
 ) -> dict[str, Any]:
     """Transcribe via the Groq Whisper API; language: hook > ``stt.groq.language`` > ``stt.language`` > env > auto."""
     from tools.transcription_tools import _HAS_OPENAI, _resolve_provider_key, _resolve_stt_language
-    from tools.crema_transcription import desktop_cloud_key, server_tools_use_desktop
+    from tools.krema_transcription import desktop_cloud_key, server_tools_use_desktop
     api_key = (desktop_cloud_key("groq") if server_tools_use_desktop()
                else _resolve_provider_key("GROQ_API_KEY", "groq"))
     if not api_key:
@@ -426,7 +426,7 @@ def _resolve_openai_audio_client_config() -> tuple[str, str]:
     from tools.tool_backend_helpers import (
         NOUS_MANAGED_PROVIDER, managed_nous_tools_enabled, nous_tool_gateway_unavailable_message,
         read_selection, selection_error)
-    from tools.crema_transcription import desktop_cloud_key, server_tools_use_desktop
+    from tools.krema_transcription import desktop_cloud_key, server_tools_use_desktop
     if server_tools_use_desktop():
         if key := desktop_cloud_key("openai"):
             return key, OPENAI_BASE_URL

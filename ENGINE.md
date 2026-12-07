@@ -61,7 +61,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
 | Providers | the previous Crema provider set, with the new Hermes modules required by existing connections | provider profiles are discovered from the bundled paths and filtered by the application's connection settings |
 | Logins | only those made in Crema: other programs' logins (Claude Code, Codex CLI, GitHub CLI) are never borrowed | `auth.adopt_external_logins` default |
 | Shared files | chats that change the same file take turns: an order on the kanban board, a hand-over when the other chat is quiet and committed, else one judge call (the chat's model or `auxiliary.crema_turns`); a refused write waits for nothing, and the app starts the chat again | `agent/crema_file_turns.py`, `/api/crema/turns` |
-| Approval words | the approval box explains held commands in Korean. The event translates recognized descriptions and shows a general warning for unknown ones. The original approval identifier stays in `pattern_key`. | `agent/crema_approval_words.py`, `gateway/platforms/api_server.py::_approval_request_event` |
+| Approval words | the approval box explains held commands in Korean. The event translates recognized descriptions and shows a general warning for unknown ones. The original approval identifier stays in `pattern_key`. | `agent/krema_approval_words.py`, `gateway/platforms/api_server.py::_approval_request_event` |
 | Messages between chats | a chat lists the user's other chats and sends one a message (the `crema_chats` tool): a replying chat reads it after its current tool step, an idle one when it next works, or now when the sender asks to wake it (the app starts it) | `crema_chats` in `toolsets.py`; `agent/crema_file_turns.py` notes, `/api/crema/chats` |
 | Crema's manual | the built-in skill `krema-guide`: how Crema's screens, settings, engine, account and updates work, read by the agent when the user asks about Crema; each release ships its own, and an edited or deleted copy is put back at start | `skills/krema-guide/`, seeded by `crema_engine.py` |
 
@@ -90,7 +90,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
    brain-first instructions; tracked in the Crema plans' `Crema-GBrain-추적.md`):
    - new: `agent/knowledge_store.py` (SQLite `knowledge.db`), `tools/knowledge_tool.py` (the tools and
      the always-on instructions), `tests/agent/test_knowledge_*.py`, `tests/tools/test_knowledge_tool.py`,
-     `tests/test_crema_engine_knowledge.py`
+     `tests/test_krema_engine_knowledge.py`
    - `toolsets.py`: the `knowledge` toolset, in `hermes-api-server`; `tools/tool_search.py`: `knowledge` is a
      direct surface (never deferred behind tool_search)
    - `agent/system_prompt.py`: the notebook's instructions in the tool guidance when its tools are loaded
@@ -113,7 +113,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
      the notebook stays readable — get, think, search by words — but `knowledge_write` refuses, a quiet chat is
      not distilled and search leaves out the meaning list (`KnowledgeStore.search(meaning=False)`)
 10. Crema's working method and default persona:
-   - `agent/prompt_builder.py` `CREMA_METHOD_GUIDANCE`: how the agent works (honesty, changing things safely,
+   - `agent/prompt_builder.py` `KREMA_METHOD_GUIDANCE`: how the agent works (honesty, changing things safely,
      smallest implementation, one success path, problem solving, a message the user sends while it works —
      now, or after the current work when the user says so), in every prompt right after the identity,
      for every model, with or without tools; `agent/system_prompt.py` `_guidance_parts` puts it first. It
@@ -130,11 +130,11 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
      plugin, dispatcher and worker tools stay unused) holds each chat's current work, the order between chats
      (links) and what happened (events); the rule runs in the `pre_tool_call` hook of `write_file`/`patch`,
      records written files in `post_tool_call` (after a terminal command: the files of the chat's folder whose content it changed in Git), tells a chat
-     its notes in `pre_llm_call`; `tests/agent/test_crema_file_turns.py`
+     its notes in `pre_llm_call`; `tests/agent/test_krema_file_turns.py`
    - `crema_engine.py`: installs the hooks; `GET /api/crema/turns` (settle, then who waits, who the user must
      order, whose turn came), `POST /api/crema/turns/woken|order|release`
    - messages between chats (Crema plans `Crema-대화간-메시지-계획-2026-10-09.md`, Codex's way since
-     `Crema-대화간-메시지-Codex방식-계획-2026-10-21.md`): new `tools/crema_chats_tool.py` (`crema_chats` toolset in
+     `Crema-대화간-메시지-Codex방식-계획-2026-10-21.md`): new `tools/krema_chats_tool.py` (`crema_chats` toolset in
      `hermes-api-server`: list, send, read); a message waits in the notes of `agent/crema_file_turns.py` until the
      app hands it over (it starts an idle chat with it or puts it into a running reply); `POST /api/crema/chats`
      (the sidebar's chats, kept in `crema-chats.json`), `GET /api/crema/turns` also lists the messages to hand

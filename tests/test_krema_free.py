@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import crema_free as free
+import krema_free as free
 
 
 @pytest.fixture

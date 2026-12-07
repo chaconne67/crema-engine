@@ -161,9 +161,9 @@ def cleanup_browser(task_id: Optional[str] = None) -> None:
     """Close the sessions serving ``task_id``: its exact key, its hybrid ``::local`` sidecar, and the
     served-profile-tagged keys browser_exec builds for it (``<task>@<home>``). Per-turn cleanup calls this
     with the bare task id."""
-    from tools.browser_tool_lifecycle import cleanup_browser as cleanup_crema_browser
+    from tools.browser_tool_lifecycle import cleanup_browser as cleanup_krema_browser
 
-    cleanup_crema_browser(task_id)
+    cleanup_krema_browser(task_id)
     task = task_id or "default"
     bs = _bs()
     with bs._cleanup_lock:

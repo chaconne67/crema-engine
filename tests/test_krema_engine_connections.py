@@ -20,10 +20,10 @@ def environ_restored():
     os.environ.update(saved)
 
 
-def test_inherited_keys_and_hermes_settings_are_dropped_and_crema_keys_load(environ_restored, tmp_path):
+def test_inherited_keys_and_hermes_settings_are_dropped_and_krema_keys_load(environ_restored, tmp_path):
     from hermes_cli.env_loader import load_hermes_dotenv
 
-    (tmp_path / ".env").write_text("OPENAI_API_KEY=crema-key\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("OPENAI_API_KEY=krema-key\n", encoding="utf-8")
     inherited = {
         "OPENAI_API_KEY": "other-openai", "ANTHROPIC_API_KEY": "other-anthropic",
         "OPENROUTER_API_KEY": "other-openrouter", "GEMINI_API_KEY": "other-gemini", "XAI_API_KEY": "other-xai",
@@ -39,10 +39,10 @@ def test_inherited_keys_and_hermes_settings_are_dropped_and_crema_keys_load(envi
     }
     os.environ.update({**inherited, **kept})
 
-    crema_engine.use_only_crema_connections()
+    crema_engine.use_only_krema_connections()
     load_hermes_dotenv(hermes_home=tmp_path)
 
-    assert os.environ["OPENAI_API_KEY"] == "crema-key"
+    assert os.environ["OPENAI_API_KEY"] == "krema-key"
     assert os.environ["TERMINAL_ENV"] == "local"  # Crema's own terminal setting, bridged from its config
     assert not (set(inherited) - {"OPENAI_API_KEY", "TERMINAL_ENV"}) & set(os.environ)
     assert {name: os.environ.get(name) for name in kept} == kept
@@ -138,6 +138,6 @@ def test_claude_oauth_requests_never_run_claude(monkeypatch):
     monkeypatch.setattr("shutil.which", lambda name, *a, **k: pytest.fail(f"looked for {name}"))
     monkeypatch.setattr(adapter, "_get_anthropic_sdk", lambda: SDK)
 
-    client = adapter.build_anthropic_client("sk-ant-oat01-crema", "https://api.anthropic.com")
+    client = adapter.build_anthropic_client("sk-ant-oat01-krema", "https://api.anthropic.com")
 
     assert client["default_headers"]["user-agent"] == f"claude-code/{adapter._CLAUDE_CODE_VERSION} (external, cli)"

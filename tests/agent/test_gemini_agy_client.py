@@ -69,7 +69,7 @@ def transport(monkeypatch):
 def complete(messages, *, client=None, session="chat-1", **kwargs):
     client = client or agy.GeminiACPClient(command="/fixture/agy", args=["acp"])
     return client.chat.completions.create(model=kwargs.pop("model", "gemini-4-neon"),
-                                          messages=messages, crema_session_id=session, **kwargs)
+                                          messages=messages, krema_session_id=session, **kwargs)
 
 
 def test_thought_reaches_dispatch_callback_before_acp_call_finishes(tmp_path):
@@ -170,7 +170,7 @@ def test_replays_only_tool_result_with_new_client_and_preserves_usage(transport)
     initial = [{"role": "system", "content": f"Fixture context\n\n{instructions}"},
                {"role": "user", "content": "Read the fixture."}]
     tools = [{"type": "function", "function": {"name": "read_file"}}]
-    reply = complete(initial, tools=tools, crema_run_instructions=instructions).choices[0].message
+    reply = complete(initial, tools=tools, krema_run_instructions=instructions).choices[0].message
     assert reply.content == ""
     assert reply.tool_calls[0].id == "read-1"
     assert calls[0][1].endswith("System:\nFixture context\n\nUser:\nRead the fixture.")
@@ -181,7 +181,7 @@ def test_replays_only_tool_result_with_new_client_and_preserves_usage(transport)
         "id": "read-1", "type": "function", "function": {"name": "read_file", "arguments": '{"path":"fixture.txt"}'},
     }]}
     result = {"role": "tool", "tool_call_id": "read-1", "content": "ORCHARD"}
-    chunks = complete([*initial, replay, result], tools=tools, stream=True, crema_run_instructions=instructions)
+    chunks = complete([*initial, replay, result], tools=tools, stream=True, krema_run_instructions=instructions)
     assert calls[0][0] == calls[1][0]
     assert calls[1][1] == "Tool (call read-1):\nORCHARD"
     usage = chunks[-1].usage
@@ -192,7 +192,7 @@ def test_replays_only_tool_result_with_new_client_and_preserves_usage(transport)
 def test_run_instructions_do_not_restore_context_removed_before_send(transport):
     calls, _ = transport
     initial = [{"role": "system", "content": "Selected context"}, {"role": "user", "content": "First"}]
-    complete(initial, crema_run_instructions="Original run instructions")
+    complete(initial, krema_run_instructions="Original run instructions")
     assert calls[0][1].endswith("System:\nSelected context\n\nUser:\nFirst")
     assert calls[0][2] is None
 
@@ -206,7 +206,7 @@ def test_service_policy_is_sent_once_as_metadata_and_keeps_live_session(transpor
     def wire(policy, instructions, history):
         section = "\n\n# Service instructions\n\n" + policy
         system = {"role": "system", "content": prefix + section + "\n\n" + instructions}
-        complete([system, question, *history], crema_run_instructions=instructions, crema_service_policy={
+        complete([system, question, *history], krema_run_instructions=instructions, krema_service_policy={
             "start": len(prefix), "end": len(prefix + section), "section": section,
         })
 
@@ -230,7 +230,7 @@ def test_large_service_instructions_remain_whole_in_transcript(transport):
     calls, _ = transport
     service = "Service rules.\n" * 500
     complete([{"role": "system", "content": service}, {"role": "user", "content": "Latest"}],
-             crema_service_policy={"start": 0, "end": len(service), "section": service})
+             krema_service_policy={"start": 0, "end": len(service), "section": service})
     assert calls[0][2] == agy._HOST_POLICY
     assert service.rstrip() in calls[0][1]
     assert calls[0][1].endswith("User:\nLatest")
@@ -285,17 +285,17 @@ def test_changed_conversation_contract_opens_a_new_session(transport, change, mo
     elif change == "profile":
         monkeypatch.setattr(agy, "get_hermes_home", lambda: "/different/profile")
     elif change == "instruction_split":
-        kwargs["crema_run_instructions"] = "Run instructions"
+        kwargs["krema_run_instructions"] = "Run instructions"
     complete(replay, **kwargs)
     assert calls[0][0] != calls[1][0]
     assert "User:\n" in calls[1][1]
     assert "Hermes is hosting" in calls[1][1]
-    assert calls[1][2] == kwargs.get("crema_run_instructions")
+    assert calls[1][2] == kwargs.get("krema_run_instructions")
     assert (calls[0][0] in finished) == (change != "profile")
 
 
 @pytest.mark.parametrize("change", ["reply_markers", "edited_body", "different_chat", "other_transform"])
-def test_crema_reply_markers_preserve_only_the_matching_session(transport, change, monkeypatch):
+def test_krema_reply_markers_preserve_only_the_matching_session(transport, change, monkeypatch):
     from crema_engine import drop_next_input
 
     calls, _ = transport

@@ -1,7 +1,7 @@
 import json
 
 from agent import crema_file_turns as turns
-from tools.crema_chats_tool import crema_chats
+from tools.krema_chats_tool import crema_chats
 
 
 def test_contacts_use_project_identity_and_actual_file_claim_without_reading_messages(monkeypatch, tmp_path):
@@ -29,7 +29,7 @@ def test_contacts_use_project_identity_and_actual_file_claim_without_reading_mes
 
 
 def test_blocked_write_asks_the_file_holder_once_and_keeps_the_file_turn(monkeypatch, tmp_path):
-    from agent.crema_collaboration import _events
+    from agent.krema_collaboration import _events
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setattr(turns, "_api", object())
     owner, worker = "agent-client-owner", "agent-client-worker"
@@ -49,7 +49,7 @@ def test_blocked_write_asks_the_file_holder_once_and_keeps_the_file_turn(monkeyp
 
 
 def test_new_file_conflict_gets_an_answer_before_the_judge_can_allow_a_write(monkeypatch, tmp_path):
-    from agent import crema_collaboration as collaboration
+    from agent import krema_collaboration as collaboration
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setattr(turns, "_api", object())
     owner, worker = "agent-client-owner", "agent-client-worker"

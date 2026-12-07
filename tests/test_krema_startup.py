@@ -1,4 +1,4 @@
-"""Run with CREMA_APP_SOURCE pointing at the app checkout and its recorded engine snapshots."""
+"""Run with KREMA_APP_SOURCE pointing at the app checkout and its recorded engine snapshots."""
 
 import asyncio
 import hashlib
@@ -97,13 +97,13 @@ def test_change_principles_reuses_plan_and_commit_gate(monkeypatch, tmp_path):
 
 @pytest.fixture
 def app(monkeypatch):
-    source = os.environ.get("CREMA_APP_SOURCE")
+    source = os.environ.get("KREMA_APP_SOURCE")
     if not source:
-        pytest.skip("CREMA_APP_SOURCE is required for the four application theme snapshots")
+        pytest.skip("KREMA_APP_SOURCE is required for the four application theme snapshots")
     root = Path(source)
     monkeypatch.syspath_prepend(str(root / "services/_server"))
     # The pinned probe has an empty OS home, hence no operator's Playwright cache.
-    monkeypatch.setattr("tools.crema_browser_install._chromium_search_roots", lambda: [])
+    monkeypatch.setattr("tools.krema_browser_install._chromium_search_roots", lambda: [])
     monkeypatch.setattr("tools.browser_tool._cached_chromium_installed", None)
 
     def offline(*_args, **_kwargs):
@@ -321,7 +321,7 @@ def test_gateway_profile_preserves_tools_hooks_and_schedules(app, tmp_path, monk
 
 def test_product_name_is_the_assembled_services_the_familys_without_one_and_fails_unnamed(monkeypatch, tmp_path):
     import crema_startup
-    from hermes_cli.default_soul import _CREMA_SOUL_MD, is_legacy_template_soul
+    from hermes_cli.default_soul import _KREMA_SOUL_MD, is_legacy_template_soul
 
     monkeypatch.delenv("CREMA_ENGINE_INPUT", raising=False)
     assert crema_startup.product_name() == "Krema"
@@ -335,7 +335,7 @@ def test_product_name_is_the_assembled_services_the_familys_without_one_and_fail
     with pytest.raises(RuntimeError, match="identity.name"):
         crema_startup.product_name()
     # The persona every product seeded before it named itself is upgraded like the other seeded defaults.
-    assert is_legacy_template_soul(_CREMA_SOUL_MD)
+    assert is_legacy_template_soul(_KREMA_SOUL_MD)
 
 
 def test_hermes_base_version_is_the_recorded_release_and_health_falls_back_to_it(monkeypatch):

@@ -96,16 +96,16 @@ def drained_steer_rows(agent, text):
     from agent.prompt_builder import steer_user_row
     from session_rules.turns import PEER_MESSAGE_DISPLAY_KIND
     drained, parts = vars(agent).get("_steer_last_drain", (None, []))
-    if drained != text or not any(_crema_work_ticket(key) or isinstance(part, PeerSteerText) for key, part in parts):
+    if drained != text or not any(_krema_work_ticket(key) or isinstance(part, PeerSteerText) for key, part in parts):
         return [steer_user_row(text)]
     return [
         {"role": "user", "content": str(part), "display_kind": PEER_MESSAGE_DISPLAY_KIND}
-        if _crema_work_ticket(key) or isinstance(part, PeerSteerText) else steer_user_row(part)
+        if _krema_work_ticket(key) or isinstance(part, PeerSteerText) else steer_user_row(part)
         for key, part in parts
     ]
 
 
-def _crema_work_ticket(ticket):
+def _krema_work_ticket(ticket):
     return isinstance(ticket, str) and ticket.startswith("krema-work:")
 
 
@@ -337,10 +337,10 @@ class InterruptControlMixin:
             return False
         cleaned = PeerSteerText(text.strip()) if isinstance(text, PeerSteerText) else text.strip()
         with _ic_lock(self, "_pending_steer_lock"):
-            if _crema_work_ticket(ticket) and getattr(self, "_crema_work_closed", False) is True:
+            if _krema_work_ticket(ticket) and getattr(self, "_krema_work_closed", False) is True:
                 return False
             _set_steer_parts(self, _steer_parts(self) + [(ticket, cleaned)])
-        if not _crema_work_ticket(ticket) and not isinstance(cleaned, PeerSteerText):
+        if not _krema_work_ticket(ticket) and not isinstance(cleaned, PeerSteerText):
             self._turn_user_intervened = True
         return True
 
@@ -443,18 +443,18 @@ class InterruptControlMixin:
     def open_work_delivery(self):
         """An authority-owned agent may be reused by a new turn."""
         with _ic_lock(self, "_pending_steer_lock"):
-            self._crema_work_closed = False
+            self._krema_work_closed = False
 
     def take_unread_work(self) -> list[str]:
         """Settle Crema deliveries by ticket, including guidance dropped on a hard stop."""
         with _ic_lock(self, "_pending_steer_lock"):
-            self._crema_work_closed = True
+            self._krema_work_closed = True
             parts = _steer_parts(self)
-            unread = [ticket for ticket, _ in parts if _crema_work_ticket(ticket)]
-            _set_steer_parts(self, [part for part in parts if not _crema_work_ticket(part[0])])
+            unread = [ticket for ticket, _ in parts if _krema_work_ticket(ticket)]
+            _set_steer_parts(self, [part for part in parts if not _krema_work_ticket(part[0])])
             fates = _steer_fates(self)
             for ticket in list(fates):
-                if _crema_work_ticket(ticket) and not fates.pop(ticket):
+                if _krema_work_ticket(ticket) and not fates.pop(ticket):
                     unread.append(ticket)
             return unread
 

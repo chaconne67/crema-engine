@@ -18,7 +18,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from hermes_cli.config_defaults import DEFAULT_CONFIG
 from tools.registry import tool_error
-from toolsets import CLIENT_SURFACE_TOOLSETS, CREMA_RESTRICTED_BROWSER_TOOLS, TOOLSET_SESSION_PLATFORMS
+from toolsets import CLIENT_SURFACE_TOOLSETS, KREMA_RESTRICTED_BROWSER_TOOLS, TOOLSET_SESSION_PLATFORMS
 from tools.tool_search_catalog import (
     BRIDGE_TOOL_NAMES, CHARS_PER_TOKEN, TOOL_CALL_NAME, TOOL_DESCRIBE_NAME, TOOL_SEARCH_NAME,
     CatalogEntry, _fn, _listing_group_label, _registry_entry, _registry_toolset,
@@ -166,7 +166,7 @@ def is_deferrable_tool_name(name: str, defer_tools: Optional[frozenset] = None,
         return name not in eager_tools and _registry_toolset(name) is not None
     if defer_tools is not None and name in defer_tools:
         return True
-    if name in _core_tool_names() or name in CREMA_RESTRICTED_BROWSER_TOOLS:
+    if name in _core_tool_names() or name in KREMA_RESTRICTED_BROWSER_TOOLS:
         return False
     toolset = _registry_toolset(name)  # None (unregistered/malformed) never defers
     return toolset is not None and (

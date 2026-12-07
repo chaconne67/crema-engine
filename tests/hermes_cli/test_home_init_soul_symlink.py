@@ -46,7 +46,7 @@ def test_soul_symlink_to_customized_file_is_left_alone(tmp_path):
     assert soul.read_text(encoding="utf-8") == "custom identity\n"
 
 
-def test_hermes_default_soul_becomes_cremas_and_a_written_one_stays(tmp_path):
+def test_hermes_default_soul_becomes_kremas_and_a_written_one_stays(tmp_path):
     """Crema: a SOUL.md still holding Hermes' seeded default is replaced by Crema's on the next start;
     one the person wrote is never touched."""
     from hermes_cli.default_soul import _HERMES_SOUL_MD

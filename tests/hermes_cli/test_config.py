@@ -95,19 +95,19 @@ class TestEnsureHermesHome:
             assert soul_path.read_text(encoding="utf-8") == DEFAULT_SOUL_MD
 
     # Crema's first default persona (2026-09-26 .. 2026-09-29), hardcoded for the same reason.
-    _CREMA_V1_DEFAULT_SOUL = (
+    _KREMA_V1_DEFAULT_SOUL = (
         "당신은 Crema의 AI 에이전트입니다. 사용자가 쓰는 언어로 답합니다. 답의 길이는 요청의 무게에 맞춥니다. "
         "짧은 질문에는 짧게 답하고, 끝낸 작업은 바뀐 것·확인한 것·남은 것만 짧게 보고합니다. 군더더기 인사, "
         "요청 되풀이, 과정 중계는 하지 않습니다. 모르면 모른다고 말하고, 사용자 말이 틀렸으면 맞장구치지 않습니다."
     )
 
-    def test_upgrades_crema_v1_default_soul_md(self, tmp_path):
+    def test_upgrades_krema_v1_default_soul_md(self, tmp_path):
         from hermes_cli.default_soul import DEFAULT_SOUL_MD
 
-        assert self._CREMA_V1_DEFAULT_SOUL != DEFAULT_SOUL_MD
+        assert self._KREMA_V1_DEFAULT_SOUL != DEFAULT_SOUL_MD
         with patch.dict(os.environ, {"HERMES_HOME": str(tmp_path)}):
             soul_path = tmp_path / "SOUL.md"
-            soul_path.write_text(self._CREMA_V1_DEFAULT_SOUL, encoding="utf-8")
+            soul_path.write_text(self._KREMA_V1_DEFAULT_SOUL, encoding="utf-8")
             ensure_hermes_home()
             assert soul_path.read_text(encoding="utf-8") == DEFAULT_SOUL_MD
 
@@ -2037,7 +2037,7 @@ class TestCompatibleProvidersMalformedLegacyKey:
         assert not [r for r in caplog.records if "custom_providers is a" in r.getMessage()]
 
 
-def test_crema_defaults_preserve_quiet_review_and_api_display():
+def test_krema_defaults_preserve_quiet_review_and_api_display():
     from hermes_cli.config_defaults import DEFAULT_CONFIG
 
     assert DEFAULT_CONFIG["memory"]["nudge_interval"] == 0

@@ -105,7 +105,7 @@ class GeminiAGYProfile(ProviderProfile):
 
         if not self.external_process_allowed() or not (command := self._executable()):
             return None
-        with TemporaryDirectory(prefix="crema-agy-") as cwd:
+        with TemporaryDirectory(prefix="krema-agy-") as cwd:
             # agy takes about 5 s; the engine's hook deadline is 10 s.
             done = subprocess.run(
                 [command, "-p", "/usage", "--output-format", "json"], cwd=cwd, stdin=subprocess.DEVNULL,
@@ -121,10 +121,10 @@ class GeminiAGYProfile(ProviderProfile):
         return AccountUsageSnapshot(provider=self.name, source="agy_usage_command",
                                     fetched_at=datetime.now(timezone.utc), windows=tuple(windows))
 
-    def build_api_kwargs_extras(self, *, session_id=None, ephemeral_system_prompt=None, crema_service_policy=None, **_):
+    def build_api_kwargs_extras(self, *, session_id=None, ephemeral_system_prompt=None, krema_service_policy=None, **_):
         # Auxiliaries do not get the conversational route's Hermes session ID.
-        return {}, {"crema_session_id": session_id, "crema_run_instructions": ephemeral_system_prompt,
-                    "crema_service_policy": crema_service_policy}
+        return {}, {"krema_session_id": session_id, "krema_run_instructions": ephemeral_system_prompt,
+                    "krema_service_policy": krema_service_policy}
 
 
 register_provider(GeminiAGYProfile(

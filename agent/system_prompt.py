@@ -137,11 +137,11 @@ def _without_interactive_guidance(guidance: str) -> str:
     if start >= 0:
         end = guidance.index("Changing things (files, code", start)
         guidance = guidance[:start].rstrip() + "\n\n" + guidance[end:]
-    for interactive, scheduled in (*_pb.CREMA_SCHEDULED_FORMS.items(), *_SAVED_SCHEDULED_FORMS.items()):
+    for interactive, scheduled in (*_pb.KREMA_SCHEDULED_FORMS.items(), *_SAVED_SCHEDULED_FORMS.items()):
         guidance = guidance.replace(interactive, scheduled)
     # The chat app keeps how replies show; nobody sends a message during a scheduled run.
-    guidance = (guidance.replace(_pb.CREMA_CHAT_MESSAGES + "\n\n", "")
-                .replace("\n\n" + _pb.CREMA_CHAT_APP_HEADING + "\n" + _pb.CREMA_CHAT_MESSAGES, ""))
+    guidance = (guidance.replace(_pb.KREMA_CHAT_MESSAGES + "\n\n", "")
+                .replace("\n\n" + _pb.KREMA_CHAT_APP_HEADING + "\n" + _pb.KREMA_CHAT_MESSAGES, ""))
     # The rest is the form of saved prompts written before the top principles (2026-12-01).
     return (
         guidance.replace("look it up with your tools, or ask the user when only they know it.",
@@ -171,7 +171,7 @@ def _prompt_digest(prompt: str) -> str:
 
 
 def _prompt_range(agent: Any, prompt: str, section: str) -> Optional[tuple[int, int]]:
-    layout = getattr(agent, "_crema_prompt_layout", None)
+    layout = getattr(agent, "_krema_prompt_layout", None)
     if not isinstance(layout, dict) or layout.get("digest") != _prompt_digest(prompt):
         return None
     bounds = layout.get(section)
@@ -191,13 +191,13 @@ def restore_prompt_layout(agent: Any, model_config: Any, pinned_tools: Optional[
     layout = parse_model_config(model_config).get(PROMPT_LAYOUT_KEY)
     if isinstance(layout, dict) and "tools" not in layout and pinned_tools is not None:
         layout = {**layout, "tools": sorted(pinned_tools)}
-    agent._crema_prompt_layout = layout
+    agent._krema_prompt_layout = layout
 
 
 def prompt_layout_patch(agent: Any, prompt: str) -> dict:
     if _prompt_range(agent, prompt, "guidance") is None:
         return {}
-    return {PROMPT_LAYOUT_KEY: agent._crema_prompt_layout}
+    return {PROMPT_LAYOUT_KEY: agent._krema_prompt_layout}
 
 
 def save_prompt_snapshot(agent: Any, store: Any, prompt: str) -> None:
@@ -220,7 +220,7 @@ def _request_prompt(agent: Any, saved: str) -> str:
     if bounds is not None:
         start, end = bounds
         guidance = saved[start:end]
-        built_with = agent._crema_prompt_layout.get("tools")
+        built_with = agent._krema_prompt_layout.get("tools")
         if start < end and isinstance(built_with, list) and set(built_with) != set(agent.valid_tool_names or ()):
             guidance = _render_work_guidance(agent)
         if not scheduled:
@@ -336,15 +336,15 @@ def refresh_service_prompt(agent: Any) -> None:
     if saved[start:end] == replacement:
         return
     updated = saved[:start] + replacement + saved[end:]
-    old_layout = agent._crema_prompt_layout
-    agent._crema_prompt_layout = {
+    old_layout = agent._krema_prompt_layout
+    agent._krema_prompt_layout = {
         **old_layout, "digest": _prompt_digest(updated), "service": [start, start + len(replacement)],
     }
     try:
         if agent._session_db:
             save_prompt_snapshot(agent, agent_interface(agent), updated)
     except Exception:
-        agent._crema_prompt_layout = old_layout
+        agent._krema_prompt_layout = old_layout
         logger.warning("Service instructions could not be saved (session=%s); retrying next turn.",
                        agent.session_id, exc_info=True)
         return
@@ -908,7 +908,7 @@ def _user_text(agent: Any) -> str:
 
 def _persona_part(agent: Any, soul: str) -> str:
     """Krema Local's persona (SOUL.md) after the service instructions; a server account's own text goes last."""
-    return _pb.crema_persona(soul) if _user_text(agent) == "files" else ""
+    return _pb.krema_persona(soul) if _user_text(agent) == "files" else ""
 
 
 def _user_text_part(agent: Any, ctx_len: Optional[int]) -> str:
@@ -920,7 +920,7 @@ def _user_text_part(agent: Any, ctx_len: Optional[int]) -> str:
     return _pb.build_user_text_prompt(mode, _agent_home(agent), ctx_len)
 
 
-def _crema_tool_guidance(agent: Any) -> Optional[str]:
+def _krema_tool_guidance(agent: Any) -> Optional[str]:
     """The tool-aware lines every Krema-family prompt keeps, Jabis' assistant prompt too (다이어트 4단계). How to
     use memory, the knowledge notebook and skills is in those tools' descriptions and the skills line (다이어트
     계획 3단계), so Hermes' _tool_guidance_block is not used."""
@@ -939,21 +939,21 @@ def _chat_app_part(agent: Any) -> Optional[str]:
     if (agent.platform or "").lower().strip() != "api_server":
         return None
     from agent.oneshot_footprint import agent_is_oneshot
-    sections = [_pb.CREMA_CHAT_MESSAGES] if agent.valid_tool_names and not agent_is_oneshot(agent) else []
+    sections = [_pb.KREMA_CHAT_MESSAGES] if agent.valid_tool_names and not agent_is_oneshot(agent) else []
     if _user_text(agent) != "files":  # a server account loads no SOUL.md; Krema Local keeps these lines there
-        sections.append(_pb.CREMA_CHAT_REPLIES)
+        sections.append(_pb.KREMA_CHAT_REPLIES)
     display = platform_hint(agent)
     if display:
         sections.append(f"## Display\n{display}")
-    return f"{_pb.CREMA_CHAT_APP_HEADING}\n" + "\n\n".join(sections) if sections else None
+    return f"{_pb.KREMA_CHAT_APP_HEADING}\n" + "\n\n".join(sections) if sections else None
 
 
 def _guidance_parts(agent: Any) -> list[str]:
     """The product composition guide and the top principles (always), then tool-aware and model-gated
     guidance blocks, each gated by its config.yaml key."""
-    parts: list[str] = [_pb.crema_product_guide(agent.valid_tool_names),
-                        _pb.crema_method_guidance(agent.valid_tool_names)]
-    parts.append(_crema_tool_guidance(agent))  # None/empty entries are dropped by _join_tier
+    parts: list[str] = [_pb.krema_product_guide(agent.valid_tool_names),
+                        _pb.krema_method_guidance(agent.valid_tool_names)]
+    parts.append(_krema_tool_guidance(agent))  # None/empty entries are dropped by _join_tier
     chat_app = _chat_app_part(agent)
     parts.append(chat_app)
     if not agent.valid_tool_names:
@@ -1268,7 +1268,7 @@ def build_system_prompt(agent: Any, system_message: Optional[str] = None) -> str
     prompt = "\n\n".join(p for p in (parts["stable"], parts["context"], parts["volatile"]) if p)
     layout["digest"] = _prompt_digest(prompt)
     layout["route"] = [str(agent.model or ""), str(agent.provider or "")]
-    agent._crema_prompt_layout = layout
+    agent._krema_prompt_layout = layout
     return prompt
 
 

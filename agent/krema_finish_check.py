@@ -78,7 +78,7 @@ def finish_check_enabled(config: dict[str, Any] | None = None) -> bool:
 
 
 def _check(agent: Any) -> _Check | None:
-    check = getattr(agent, "_crema_finish_check", None)
+    check = getattr(agent, "_krema_finish_check", None)
     if isinstance(check, _Check) and check.turn_id == (getattr(agent, "_current_turn_id", "") or ""):
         return check
     return None
@@ -98,7 +98,7 @@ def note_tool_round(agent: Any) -> None:
     release_pending(agent)
     if (_check(agent) is None and getattr(agent, "api_mode", "") != "codex_app_server"
             and not getattr(agent, "is_subagent", False) and finish_check_enabled()):
-        agent._crema_finish_check = _Check(turn_id=getattr(agent, "_current_turn_id", "") or "")
+        agent._krema_finish_check = _Check(turn_id=getattr(agent, "_current_turn_id", "") or "")
 
 
 def hold_delta(agent: Any, text: str) -> bool:

@@ -1,7 +1,7 @@
 """Per-file manifest of the context/instruction files behind the ``/context`` "Rules" figure.
 
 Crema's context files are SOUL.md from the profile home and the KREMA.md files of
-``prompt_builder.crema_md_paths``: it never loads other agent programs' instruction files (AGENTS.md,
+``prompt_builder.krema_md_paths``: it never loads other agent programs' instruction files (AGENTS.md,
 CLAUDE.md, .cursorrules, .hermes.md, ...), so the manifest never lists them. Read-only: reports each file's
 size and whether it was loaded, truncated over the context-file cap, flagged by the injection scan (still
 loaded — the user's own file), blocked by it (a work folder's KREMA.md or old CREMA.md) or empty/unreadable. Nothing here
@@ -60,7 +60,7 @@ def list_context_file_sources(
     home = Path(home_override) if home_override is not None else _pb.get_hermes_home()
     rows = []
     own = {"files": [("SOUL.md", home / "SOUL.md", True)], "custom": [(CUSTOM_FILE, home / CUSTOM_FILE, True)]}
-    for label, path, user_authored in [*own.get(user_text, []), *_pb.crema_md_paths(cwd, home_override, user_text)]:
+    for label, path, user_authored in [*own.get(user_text, []), *_pb.krema_md_paths(cwd, home_override, user_text)]:
         if not _pb._exists_or_denied(path):
             continue
         content = _pb._read_context_file(path)

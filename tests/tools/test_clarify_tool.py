@@ -386,7 +386,7 @@ class TestRegistryBatchPassThrough:
         assert result["responses"][0]["user_response"] == "yes"
 
 
-class TestCremaChoiceDetails:
+class TestKremaChoiceDetails:
     def test_batch_context_and_choice_descriptions_reach_the_surface(self):
         """The user decides from the box alone: each question's context and each choice's description
         go to the surface beside the labels; the answer and choices_offered stay the bare labels."""

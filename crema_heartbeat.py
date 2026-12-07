@@ -7,7 +7,7 @@ from uuid import uuid4
 PATH = "/api/crema/heartbeat"
 USAGE = "켜기 /heartbeat every 30m 할 일 · 멈추기 /heartbeat pause · 다시 시작 /heartbeat resume · 끄기 /heartbeat off"
 STOPPED = "하트비트가 멈췄습니다."
-current_turn = ContextVar("crema_heartbeat_turn", default=None)
+current_turn = ContextVar("krema_heartbeat_turn", default=None)
 
 
 def reference(job):

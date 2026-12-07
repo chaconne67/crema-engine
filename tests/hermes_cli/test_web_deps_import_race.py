@@ -9,17 +9,17 @@ from hermes_cli.web_deps import late
 
 
 def test_late_waits_for_a_module_another_thread_is_importing(tmp_path, monkeypatch):
-    (tmp_path / "crema_slow_router_mod.py").write_text(
+    (tmp_path / "krema_slow_router_mod.py").write_text(
         "import time\ntime.sleep(0.5)\ndef helper():\n    return 'ready'\n", encoding="utf-8")
     monkeypatch.syspath_prepend(str(tmp_path))
-    monkeypatch.delitem(sys.modules, "crema_slow_router_mod", raising=False)
+    monkeypatch.delitem(sys.modules, "krema_slow_router_mod", raising=False)
 
-    importer = threading.Thread(target=__import__, args=("crema_slow_router_mod",))
+    importer = threading.Thread(target=__import__, args=("krema_slow_router_mod",))
     importer.start()
     deadline = time.time() + 5
-    while "crema_slow_router_mod" not in sys.modules and time.time() < deadline:
+    while "krema_slow_router_mod" not in sys.modules and time.time() < deadline:
         time.sleep(0.01)
     try:
-        assert late("helper", "crema_slow_router_mod")() == "ready"
+        assert late("helper", "krema_slow_router_mod")() == "ready"
     finally:
         importer.join()

@@ -133,7 +133,7 @@ def start(name: str, url: str, title: str = "") -> dict:
                "cancelled": False, "home": _home(), "authorization_url": "", "profile_connection": profile_connection}
         _jobs[job["id"]] = job
     from agent.memory_provider import spawn_context_thread
-    spawn_context_thread(target=_connect, args=(job, url, title), name=f"crema-service-{name}").start()
+    spawn_context_thread(target=_connect, args=(job, url, title), name=f"krema-service-{name}").start()
     return snapshot(job)
 
 

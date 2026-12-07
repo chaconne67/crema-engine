@@ -26,8 +26,6 @@ Crema-setup-x64	3 모델이 보는 이름 (Krema Local, 5단계)	Krema-setup-x64
 CremaUpdate	3 모델이 보는 이름 (Krema Local, 5단계)	KremaUpdate		-
 X-Crema-Collaboration-Consent	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	X-Krema-Collaboration-Consent		-
 X-Crema-Fixed-Model	2 반영 2(7단계): 받는 쪽이 두 이름을 읽음, 다음 판(반영 3)에서 옛 이름을 지움	X-Krema-Fixed-Model	2026-12-31	-
-X-Crema-Scheduled-Turn	2 앱·서버·엔진이 주고받는 이름	X-Krema-Scheduled-Turn		-
-X-Crema-Theme	2 반영 2(7단계): 엔진 예약 실행은 새 이름으로 보냄. 옛 이름은 앱 플러그인이 다음 판까지 읽음	X-Krema-Theme		-
 crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		199
 crema-	4 저장 자료 이름	유지(옛 이름 호환)		-
 crema-account	4 저장 자료 이름 (Krema Local, 5단계)	krema-account		-
@@ -38,7 +36,6 @@ crema-backup-	3 사용자가 문서 폴더에서 보는 백업 파일 이름(백
 crema-c-bubble	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	krema-c-bubble		-
 crema-chats	4 저장 자료 이름	krema-chats		-
 crema-child-approvals	기록: 엔진 변경 목록의 지난 설명에만 남음(지운 파일 이름)	krema-child-approvals		-
-crema-cron-ticker	2 앱·서버·엔진이 주고받는 이름	krema-cron-ticker		-
 crema-desktop-work	4 저장 자료 이름	krema-desktop-work		-
 crema-engine	6 저장소·폴더 이름	krema-engine		-
 crema-free-connections	4 저장 자료 이름	krema-free-connections		-
@@ -49,7 +46,6 @@ crema-models	4 저장 자료 이름	krema-models		-
 crema-parent	4 저장 자료 이름	krema-parent		-
 crema-request	4 저장 자료 이름	krema-request		-
 crema-results	4 저장 자료 이름	krema-results		-
-crema-schedule	2 앱·서버·엔진이 주고받는 이름	krema-schedule		-
 crema-scheduled-	4 저장 자료 이름	krema-scheduled-		-
 crema-scheduled-test-	시험 값: 저장되는 예약 실행 이름의 앞부분(crema-scheduled-)과 맞아야 함, 4와 함께	krema-scheduled-test-		-
 crema-tool	4 저장 자료 이름	krema-tool		-
@@ -82,7 +78,6 @@ crema_reasoning_forwarded	1 내부(미확인): 응답 객체의 표시. 저장�
 crema_released	4 저장 자료 이름	krema_released		-
 crema_schedule	4 저장 자료 이름	krema_schedule		-
 crema_scheduled	4 저장 자료 이름	krema_scheduled		-
-crema_service_connect	2 앱·서버·엔진이 주고받는 이름	krema_service_connect		-
 crema_services	4 저장 자료 이름	krema_services		-
 crema_theme	4 저장 자료 이름	krema_theme		-
 crema_thinking	4 저장 자료 이름	krema_thinking		-
@@ -92,6 +87,5 @@ crema_unmet	4 저장 자료 이름	krema_unmet		-
 crema_user_export_dir	4 저장 자료 이름	krema_user_export_dir		-
 crema_waiting	4 저장 자료 이름	krema_waiting		-
 crema_woken	4 저장 자료 이름	krema_woken		-
-crema_worker	2 앱·서버·엔진이 주고받는 이름	krema_worker		-
 crema_wrote	4 저장 자료 이름	krema_wrote		-
 ncrema-guide	시험 값: 옛 스킬 이름 호환 시험 입력	nkrema-guide		-

@@ -1795,7 +1795,8 @@ async def _handle_krema_input_status(self, request: web.Request, *, _api_server)
         projection = run_projection(self, record["run_id"])
     except Exception:
         logger.warning("Krema input status projection failed", exc_info=True)
-    if projection and projection.get("session_id") == session_id:
+    # Krema: an answered question stays answered; its admission only queues its record (gateway/krema_inline.py).
+    if projection and projection.get("session_id") == session_id and "krema_inline" not in status:
         status = {**status, **projection}
     result = {"run_id": record["run_id"], "status": status.get("status", "unknown"),
               "session_id": session_id, "updated_at": record.get("updated_at")}

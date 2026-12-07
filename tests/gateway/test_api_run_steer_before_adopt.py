@@ -180,7 +180,9 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
         assert await post(status_key, status) == (200, reply) and len(calls) == 2
         recovered_inline = await client.get(f"/v1/krema-inputs/{status_key}", params={"session_id": session},
                                             headers=_AUTH_HEADERS)
-        assert (await recovered_inline.json())["krema_inline"] == reply["message"]
+        # Still answered while its record waits behind the running turn (gateway/chats/restore.py reads this).
+        assert {key: (await recovered_inline.json())[key] for key in ("status", "krema_inline")} == {
+            "status": "completed", "krema_inline": reply["message"]}
         assert (await post(status_key, commit))[0] == 409
         legacy = {"krema_intake": {"subject": "커밋"}}
         assert (await post("ask-other", legacy, _OTHER_AUTH_HEADERS))[0] == 404

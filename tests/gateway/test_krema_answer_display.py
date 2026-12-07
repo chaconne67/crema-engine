@@ -16,6 +16,21 @@ def test_answer_display_takes_end_lines_model_and_context():
     assert answer_display({"final_response": "답"}, {}, {}) == {}
 
 
+def test_a_held_turn_gets_the_end_lines_its_hook_took_out():
+    from gateway.session_api_turn import api_execution
+    from krema_engine import drop_next_input
+    token = api_execution.set({"run_id": "run_held", "krema_input_id": "q1"})
+    try:
+        assert drop_next_input("옮겼습니다.\nCHAT_TITLE: 이사\nNEXT_INPUT: 커밋해 줘", session_id="") == "옮겼습니다."
+    finally:
+        api_execution.reset(token)
+    drop_next_input("밖의 답\nNEXT_INPUT: 무시", session_id="")  # not inside a run: nothing kept
+    held = {"final_response": "옮겼습니다.", "pre_transform_response": None}
+    assert answer_display(held, {}, {}, "run_other") == {}
+    assert answer_display(held, {}, {}, "run_held") == {"krema_end_lines": "CHAT_TITLE: 이사\nNEXT_INPUT: 커밋해 줘"}
+    assert answer_display(held, {}, {}, "run_held") == {}
+
+
 def test_turn_end_names_how_the_turn_ended():
     assert turn_end("completed") == {"status": "completed"}
     assert turn_end("cancelled", error="stopped") == {"status": "stopped"}

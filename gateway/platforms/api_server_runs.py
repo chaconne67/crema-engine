@@ -1653,7 +1653,7 @@ async def _execute_run(self, run: _RunLaunch, *, _api_server) -> None:
         await record_turn_display(self, run, turn, turn_end(
             "interrupted" if run_id in self._shutdown_interrupted_run_ids else status,
             error=_redact_api_error_text(result["error"]) if status != "completed" and result.get("error") else "",
-            reason=str(result.get("failure_reason") or "")), answer_display(result, usage, served_runtime))
+            reason=str(result.get("failure_reason") or "")), answer_display(result, usage, served_runtime, run_id))
         if run.scheduled and run.scheduled.get("pc_unavailable"):
             fields["schedule_unavailable"] = run.scheduled["pc_unavailable"]
         if status == "cancelled":

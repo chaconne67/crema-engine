@@ -29,13 +29,15 @@ logger = logging.getLogger(__name__)
 _INSIDE_TURN = ("hidden", "steer", "peer_message")
 
 
-def answer_display(result, usage, runtime):
-    """The display info a finished run gives its answer row (without translations)."""
-    from krema_engine import split_end_lines
+def answer_display(result, usage, runtime, run_id=""):
+    """The display info a finished run gives its answer row (without translations). The end lines come from the
+    result's original reply, or, when the finish check held the turn, from where the hook that took them out kept them."""
+    from krema_engine import split_end_lines, take_end_lines
 
     display = {}
     original = result.get("pre_transform_response")
-    if isinstance(original, str) and (end_lines := split_end_lines(original)[1]):
+    kept = take_end_lines(run_id) if run_id else ""
+    if end_lines := (split_end_lines(original)[1] if isinstance(original, str) else "") or kept:
         display["krema_end_lines"] = end_lines
     if isinstance(runtime, dict) and runtime.get("model"):
         display["krema_runtime"] = {key: runtime.get(key) or "" for key in ("provider", "model")}

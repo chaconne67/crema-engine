@@ -16,6 +16,7 @@ import os
 import re
 import socket
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -514,9 +515,33 @@ def split_end_lines(response_text: str) -> tuple[str, str]:
     return text, (response_text or "")[len(text):].strip()
 
 
+# End lines taken out of a run's reply, by run id, until the run's end writes them on its answer row
+# (gateway/krema_answer_display.py). The run's result has no original while the finish check holds the turn.
+_END_LINES: dict[str, str] = {}
+_END_LINES_LOCK = threading.Lock()
+
+
+def take_end_lines(run_id: str) -> str:
+    with _END_LINES_LOCK:
+        return _END_LINES.pop(run_id, "")
+
+
+def _keep_end_lines(tail: str) -> None:
+    from gateway.session_api_turn import current_api_run_context
+    run_id = current_api_run_context().get("run_id")
+    if not run_id or not tail:
+        return
+    with _END_LINES_LOCK:
+        _END_LINES.pop(run_id, None)
+        _END_LINES[run_id] = tail
+        while len(_END_LINES) > 256:  # a run that never reached its end
+            del _END_LINES[next(iter(_END_LINES))]
+
+
 def drop_next_input(response_text: str = "", session_id: str = "", **_) -> str | None:
     """The `transform_llm_output` hook: the reply without its end lines (CHAT_TITLE, NEXT_INPUT), or None to keep it."""
     text, tail = split_end_lines(response_text)
+    _keep_end_lines(tail)
     # The stored reply loses the line, so the log says what it was: a chat without the grey suggestion then shows
     # whether the model left the line out or wrote "-" (주인님 2026-11-05).
     end = re.search(r"NEXT_INPUT:([^\n]*)", tail)

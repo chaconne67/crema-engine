@@ -60,7 +60,7 @@ def check_api_turn(authority, ref, payload):
         # (old web compatibility, not read): admissions from before the child approval card may carry it.
         if (set(data) - {'history', 'settings', 'turn_author', 'media', 'run_owner_scope', 'browser_control',
                          'relay_metadata', 'resume_unanswered', 'heartbeat', 'crema_scheduled', 'krema_direct_text',
-                         'api_run_id', 'krema_input_id', 'krema_display'}
+                         'api_run_id', 'krema_input_id', 'krema_display', 'krema_inline_answer'}
                 or not isinstance(data.get('krema_direct_text', ''), str)
                 or data.get('resume_unanswered', True) is not True
                 or data.get('crema_scheduled', True) is not True
@@ -69,6 +69,7 @@ def check_api_turn(authority, ref, payload):
                 or ('api_run_id' in data and not isinstance(data['api_run_id'], str))
                 or ('krema_input_id' in data and not isinstance(data['krema_input_id'], str))
                 or ('krema_display' in data and not isinstance(data['krema_display'], dict))
+                or ('krema_inline_answer' in data and not isinstance(data['krema_inline_answer'], str))
                 or (data['history'] is not None and not isinstance(data['history'], list))
                 or ('run_owner_scope' in data and not _valid_owner_scope(data['run_owner_scope']))):
             raise AuthorityRefusal('invalid_params')
@@ -230,6 +231,9 @@ def admit_api_steps(adapter, **kwargs):
         payload['api_turn_v1']['krema_input_id'] = str(kwargs['krema_input_id'])
     if kwargs.get('krema_display'):
         payload['api_turn_v1']['krema_display'] = kwargs['krema_display']
+    if kwargs.get('krema_inline_answer') is not None:
+        # Krema: a question the chat already answered, queued only for its record (gateway/krema_inline.py).
+        payload['api_turn_v1']['krema_inline_answer'] = str(kwargs['krema_inline_answer'])
     if kwargs.get('crema_scheduled') is True:
         payload['api_turn_v1']['crema_scheduled'] = True
     if kwargs.get('relay_metadata'):

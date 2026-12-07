@@ -1,4 +1,4 @@
-"""Idempotent detached-result appends: delegation deliveries and completion notes."""
+"""Idempotent detached-result appends: delegation deliveries, completion notes and answered questions."""
 
 
 from __future__ import annotations
@@ -55,5 +55,32 @@ def _append_detached_result(holder: StoreHolder, session_id: str, content: str, 
         msg_id = conn.execute(_INSERT_MESSAGE_SQL, row).lastrowid
         _bump_session_counters(conn, session_id, 1, 0, unit=True)
         return msg_id
+
+    return holder._execute_write(_do, patience_s=holder._TRANSCRIPT_WRITE_PATIENCE_S)
+
+
+def append_answered_question(holder: StoreHolder, session_id: str, submission_id: str, question: Any, answer: str,
+                             metadata: dict[str, Any]) -> int:
+    """Record a question answered beside the chat's turns (Krema's inline answer) once, keyed by its submission id
+    (the user row's ``submission_id``): its user row and the answer's assistant row commit together, with the
+    guards of a detached result. Returns the question row's id."""
+    from persistence.sqlite.conversation._store.messages_sql import _INSERT_MESSAGE_SQL
+    now = time.time()
+    rows = []
+    for role, msg in (("user", {"content": question, "display_metadata": {**metadata, "submission_id": submission_id}}),
+                      ("assistant", {"content": answer})):
+        stamp_message_uid(msg)
+        rows.append(_message_row_params(holder, session_id, role, msg, None, now, keep_reasoning=True))
+
+    def _do(conn):
+        existing = conn.execute(_LINEAGE_MATCH_SQL + "m.role = 'user' AND json_extract(m.display_metadata, "
+                                "'$.submission_id') = ? LIMIT 1", (session_id, submission_id)).fetchone()
+        if existing is not None:
+            return existing[0]
+        _check_transcript_write_guards(holder, conn, session_id, None, reject_active_turn_lease=True)
+        question_id = conn.execute(_INSERT_MESSAGE_SQL, rows[0]).lastrowid
+        conn.execute(_INSERT_MESSAGE_SQL, rows[1])
+        _bump_session_counters(conn, session_id, 2, 0, unit=False)
+        return question_id
 
     return holder._execute_write(_do, patience_s=holder._TRANSCRIPT_WRITE_PATIENCE_S)

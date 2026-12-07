@@ -198,6 +198,19 @@ async def test_chat_input_receipt_and_status_during_scheduled_run(tmp_path, monk
         recovered_done_body = await recovered_done.json()
         assert recovered_done_body["output"] == "결과를 확인했습니다."
         assert recovered_done_body["turn_id"] == "turn-result"
+        # Each answered question is in the chat's record once, after the turns sent before it (gateway/krema_inline.py).
+        for _ in range(100):
+            rows = db.messages.read_transcript(session)
+            if len(rows) >= 4:
+                break
+            await asyncio.sleep(0.05)
+        assert [(row.role, row.content) for row in rows] == [
+            ("user", expected_text), ("assistant", "앞선 확인이 끝나기를 기다려요."),
+            ("user", "커밋"), ("assistant", "결과를 확인했습니다.")]
+        assert {key: rows[0].display_metadata[key] for key in ("krema_input_id", "krema_end")} == {
+            "krema_input_id": status_key, "krema_end": {"status": "completed"}}
+        assert rows[0].display_metadata["submission_id"].startswith("run_")
+        assert executed == ["이미지 확인", "커밋"]
     finally:
         finish.set()
         await client.close()

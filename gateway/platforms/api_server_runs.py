@@ -1068,6 +1068,13 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     session_history_delivery = not previous_response_id and not conversation_history
     if not conversation_history and selected_session_id and not previous_response_id:
         conversation_history = await self._conversation_history_for_session(str(selected_session_id))
+    agent_kwargs = dict(
+        ephemeral_system_prompt=instructions, session_id=session_id, gateway_session_key=gateway_session_key,
+        route=route, room_dispatch=room_dispatch, room_execution_policy=room_execution_policy,
+        no_tools=no_tools,
+        **({"confirmed_runtime_lock": True} if schedule is not None else {}),
+        **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")})
+    krema_input_id = idempotency_key.removeprefix("krema-input:") if idempotency_key.startswith("krema-input:") else None
     receipt = None
     if intake is not None:
         from gateway.platforms.api_server_authority_runs import chat_work, chat_intake_answer, intake_text
@@ -1101,6 +1108,15 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
                     owner_pid=self._run_owner_pid, owner_started=self._run_owner_started)
                 if outcome != "created":
                     return _replay_or_conflict(self, request, outcome, record, gateway_session_key, _openai_error)
+                # Krema: the question and its answer go into the chat's record in FIFO order (gateway/krema_inline.py).
+                from gateway.krema_inline import admit_inline_answer
+                await admit_inline_answer(
+                    self, request_profile, decision["message"], user_message=intake_text(user_message), conversation_history=None,
+                    history_from_session=True, active_run_id=run_id, krema_input_id=krema_input_id,
+                    krema_display=krema_display, run_owner_scope=run_owner, cwd=cwd or "",
+                    session_history_delivery="1" if session_history_delivery else "",
+                    bind_declared_conversation=_declared_selected,
+                    walked_from=walked_from if session_id == stored_session_id else None, **agent_kwargs)
                 return web.json_response({"message": decision["message"]})
             if any(r["pending"] for r in work):
                 receipt = {"queued": True, "message": decision["message"]}
@@ -1141,17 +1157,11 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     launch = _RunLaunch(
         self, run_id, q, session_id, gateway_session_key, _declared_selected, user_message,
         conversation_history, session_history_delivery,
-        agent_kwargs=dict(
-            ephemeral_system_prompt=instructions, session_id=session_id, gateway_session_key=gateway_session_key,
-            route=route, room_dispatch=room_dispatch, room_execution_policy=room_execution_policy,
-            no_tools=no_tools,
-            **({"confirmed_runtime_lock": True} if schedule is not None else {}),
-            **{k: agent_overrides.get(k) for k in ("requested_model", "requested_provider", "model_options")}),
+        agent_kwargs=agent_kwargs,
         request_profile=request_profile,
         turn_author=turn_author, cwd=cwd or "", scheduled=schedule, heartbeat=heartbeat,
         task_label=intake.get("label", "") if intake else "",
-        krema_input_id=(idempotency_key.removeprefix("krema-input:")
-                        if idempotency_key.startswith("krema-input:") else None),
+        krema_input_id=krema_input_id,
         krema_display=krema_display,
         requested_session=requested_session, walked_from=walked_from if session_id == stored_session_id else None)
     # A canonical Bot Chat that a Desktop holds live is that Desktop's to run: executing here would

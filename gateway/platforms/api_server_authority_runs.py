@@ -113,7 +113,9 @@ def chat_work(adapter, session_id, owner, *, recent=False):
     authority = _authority(adapter)
     store = authority_store(authority)
     rows = store.admissions.list(session_id=authority.logical_owner(session_id), pending_only=not recent)
-    owned = [r for r in rows if r.payload.get('api_turn_v1', {}).get('run_owner_scope') == owner]
+    # An answered question queued only for its record (gateway/krema_inline.py) is not work.
+    owned = [r for r in rows if r.payload.get('api_turn_v1', {}).get('run_owner_scope') == owner
+             and 'krema_inline_answer' not in r.payload['api_turn_v1']]
     if recent:
         owned = [r for r in owned if r.status == 'terminal'][-5:] + [r for r in owned if r.status != 'terminal']
     facts = []

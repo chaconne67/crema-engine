@@ -233,6 +233,19 @@ class MessageWritesMixin(MessageBase):
         return self._append_detached(scope, session_id, content, display_kind, {**metadata, "completion_admission": admission_id},
                                      lambda message: (message.display_metadata or {}).get("completion_admission") == admission_id)
 
+    def append_answered_question(self, session_id: SessionId, submission_id: str, question: JsonValue, answer: str,
+                                 metadata: Mapping[str, JsonValue]) -> MessageId:
+        scope = self._backend.scope
+        for _sid, row in rows_of(self._backend, scope, compression_ancestors(self._backend, scope, str(session_id))):
+            if row.message.role == "user" and (row.message.display_metadata or {}).get("submission_id") == submission_id:
+                return MessageId(row.id)
+        now = time.time()
+        rows = [NewMessage(role="user", content=question, timestamp=now, display_metadata={**metadata, "submission_id": submission_id}),
+                NewMessage(role="assistant", content=answer, timestamp=now)]
+        with self._write_transaction(scope):
+            self._write_guards(scope, session_id, reject_live=("turn",))
+            return MessageId(insert_rows(self._ns(scope), self._created(scope, session_id), rows, keep_reasoning=True)[0].id)
+
     def replace_transcript(self, session_id: SessionId, messages: Sequence[NewMessage], mode: ReplaceMode, *,
                            reject_active_turn_lease: bool = False) -> ReplaceResult:
         scope = self._backend.scope

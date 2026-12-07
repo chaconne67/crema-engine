@@ -976,6 +976,10 @@ class MessageRepository(Protocol):
         """Record an unviewed completion's note once as a ``user`` row, keyed by ``admission_id`` (stored as ``metadata.completion_admission``) over the compression lineage, with the guards of ``append_delegation_delivery``."""
         ...
 
+    def append_answered_question(self, session_id: SessionId, submission_id: str, question: JsonValue, answer: str, metadata: Mapping[str, JsonValue]) -> MessageId:
+        """Record a question answered beside the chat's turns (Krema's inline answer) once: a ``user`` row (``metadata`` plus ``submission_id``) and an ``assistant`` row with ``answer`` in one write, keyed by a user row carrying ``submission_id`` over the compression lineage (that row's id is returned instead), with the guards of ``append_delegation_delivery``. Returns the question row's id."""
+        ...
+
     def replace_transcript(self, session_id: SessionId, messages: Sequence[NewMessage], mode: ReplaceMode, *, reject_active_turn_lease: bool = False) -> ReplaceResult:
         """Replace the live transcript with ``messages`` per ``mode`` in one transaction, counters reset to the replacement. With ``reject_active_turn_lease`` a live compression lock (``CompressionInProgress``) or live turn lease (``TurnLeaseLost``) refuses and a stale one is removed; a session ended by compression raises ``CompressionClosed``."""
         ...

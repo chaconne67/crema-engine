@@ -302,6 +302,10 @@ async def execute_admission(authority, ref, row):
     noted = await note_if_unviewed(authority, ref, row)  # #134889 LC-7: no viewer, no turn
     if noted is not None:
         return noted
+    from gateway.krema_inline import record_inline_answer
+    answered = await record_inline_answer(authority, ref, row)  # Krema: an answered question, recorded
+    if answered is not None:
+        return answered
     from gateway.session_policy import policy_for_source
     policy = policy_for_source(authority.runner, authority.sessions[ref.session_id].source)
     if policy is not None and policy.source == 'cron':

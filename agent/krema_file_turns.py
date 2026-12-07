@@ -1378,10 +1378,11 @@ def state(*, active_only=False) -> dict:
         conn.close()
 
 
-def files_since(session_id: str, since: int) -> list[dict]:
+def files_since(session_id: str, since: int, *, each: bool = False) -> list[dict]:
     """The files the chat wrote from ``since`` (epoch seconds) that are still there, each once in the order first
     written: ``made`` true when the write created it, false when it changed one, None when not known (a terminal
-    command in Git). For the line under a reply in the app."""
+    command in Git). For the line under a reply in the app. ``each``: every write instead, with its time (``at``),
+    for a chat drawn again from the record: the app puts each under the reply it happened in."""
     chat = _chat(session_id)
     if not chat:
         return []
@@ -1391,6 +1392,10 @@ def files_since(session_id: str, since: int) -> list[dict]:
                         key=lambda e: e.id)
     finally:
         conn.close()
+    if each:
+        return [{"path": path, "made": (event.payload or {}).get("made"), "at": event.created_at}
+                for event in writes if (path := (event.payload or {}).get("path"))
+                and (path.startswith("pc://") or os.path.exists(path))]
     files: dict[str, dict] = {}
     for event in writes:
         payload = event.payload or {}

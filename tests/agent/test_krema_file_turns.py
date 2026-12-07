@@ -802,6 +802,20 @@ def test_files_since_lists_what_the_chat_made_or_changed_once_each(api, judge, r
     assert turns.files_since("not-a-krema-chat", 0) == []
 
 
+def test_files_since_each_gives_every_write_with_its_time_for_a_chat_drawn_again(api, judge, repo):
+    import time
+    memo, report = repo.path / "메모.txt", repo.path / "report.py"
+    before = time.time()
+    wrote(A, memo, "첫 줄\n", "w1")
+    wrote(A, memo, "둘째 줄\n", "w2")
+    wrote(A, report, "v2\n", "w3")
+    writes = turns.files_since(A, 0, each=True)
+    assert [(item["path"], item["made"]) for item in writes] == [(str(memo), True), (str(memo), False), (str(report), False)]
+    assert all(before - 1 <= item["at"] <= time.time() + 1 for item in writes)
+    memo.unlink()
+    assert [item["path"] for item in turns.files_since(A, 0, each=True)] == [str(report)]
+
+
 def test_files_since_lists_a_terminal_commands_files_without_saying_made(api, judge, repo, folders):
     folders(A, repo.path)
     args = {"command": "echo x > notes.md"}

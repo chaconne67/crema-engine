@@ -300,8 +300,8 @@ async def main() -> None:
 
     # The files a chat wrote during a reply (agent/krema_file_turns.py files_since): the line under it in the app.
     @settings.get("/api/crema/files")
-    async def files_written(session_id: str = "", since: int = 0):
-        return {"files": await asyncio.to_thread(krema_file_turns.files_since, session_id, since)}
+    async def files_written(session_id: str = "", since: int = 0, each: bool = False):
+        return {"files": await asyncio.to_thread(krema_file_turns.files_since, session_id, since, each=each)}
 
     # Settings → 메일 연결 (tools/krema_mail_tool.py): the accounts, one connected after a real sign-in, one removed.
     from tools import krema_mail_tool

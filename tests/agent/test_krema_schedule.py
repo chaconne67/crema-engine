@@ -133,7 +133,7 @@ def test_service_job_and_import_pause_keep_existing_lanes(crema, monkeypatch):
         ProfileAPIError=ValueError, refresh_account_profile=lambda home: None))
     monkeypatch.setattr(krema_schedule_tool, "PLATFORM", "api_server")
     monkeypatch.setattr("hermes_cli.config.load_config_readonly",
-                        lambda: {"crema_personal_schedule_mode": "conversation"})
+                        lambda: {"krema_personal_schedule_mode": "conversation"})
     service = jobs.create_job("managed schedule", "every 1h")
     imported = jobs.create_job("from Crema", "every 1h")
     jobs.pause_job(imported["id"], "PC판 Crema 가져오기")
@@ -228,7 +228,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
     if external_worker:
         monkeypatch.setenv("SERVICE_DIR", str(tmp_path))
         monkeypatch.setattr("hermes_cli.config.load_config_readonly",
-                            lambda: {"crema_personal_schedule_mode": "conversation"})
+                            lambda: {"krema_personal_schedule_mode": "conversation"})
         monkeypatch.setattr("hermes_cli.plugins.discover_plugins", lambda: None)
         monkeypatch.setattr("krema_startup.initialize", lambda: None)
         monkeypatch.setattr("cron.executions.adopt_claimed_execution", lambda _: {"status": "running"})

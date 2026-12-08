@@ -898,6 +898,19 @@ class TestProtectedInstructionFiles:
         assert not (fake_home / "SOUL.md").exists()
         assert approvals["calls"] == []
 
+    def test_the_servers_config_key_turns_the_refusal_and_the_gate_on(self, monkeypatch):
+        """Krema 2026-12-09 (7단계 묶음 4): the server writes krema_deny_guarded_file_writes into config.yaml
+        (services/_server/engine_home.py), and that key turns both on even where the user turned the gate off."""
+        import hermes_cli.config as config
+        import tools.file_tools_write_guards as ft
+        written = {"krema_deny_guarded_file_writes": True, "security": {"protected_instruction_files": False}}
+        monkeypatch.setattr(config, "load_config_readonly", lambda: written)
+        monkeypatch.setattr(config, "load_config", lambda: written)
+        assert ft._server_denies_guarded_writes() is True
+        assert ft._protected_instruction_config()[0] is True
+        written.pop("krema_deny_guarded_file_writes")
+        assert ft._server_denies_guarded_writes() is False
+
     # ---- patch tool -----------------------------------------------------
 
     def test_patch_replace_mode_is_gated(self, tmp_path, approvals):

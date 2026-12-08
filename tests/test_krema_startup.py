@@ -66,7 +66,7 @@ def test_change_principles_reuses_plan_and_commit_gate(monkeypatch, tmp_path):
     import sys
     import krema_engine
 
-    config = {"crema_theme": "krema-developer", "terminal": {"cwd": str(tmp_path)}}
+    config = {"krema_theme": "krema-developer", "terminal": {"cwd": str(tmp_path)}}
     active = {"allowed": True}
     monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: config)
     monkeypatch.setattr("krema_startup.engine_input", lambda _: {

@@ -187,7 +187,7 @@ _SERVER_GUARDED_WRITE_DENIED = "이 계정에서는 서버의 보호된 지침·
 def _server_denies_guarded_writes() -> bool:
     from hermes_cli.config import load_config_readonly
 
-    return load_config_readonly().get("crema_deny_guarded_file_writes") is True
+    return load_config_readonly().get("krema_deny_guarded_file_writes") is True
 
 
 def _protected_instruction_config() -> tuple[bool, list[str]]:
@@ -197,7 +197,7 @@ def _protected_instruction_config() -> tuple[bool, list[str]]:
     try:
         from hermes_cli.config import load_config, cfg_get
         cfg = load_config()
-        enabled = (cfg.get("crema_deny_guarded_file_writes") is True
+        enabled = (cfg.get("krema_deny_guarded_file_writes") is True
                    or cfg_get(cfg, "security", "protected_instruction_files", default=True))
         extra = cfg_get(cfg, "security", "protected_instruction_extra_patterns", default=[])
     except Exception:

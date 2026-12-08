@@ -28,7 +28,7 @@ class GeminiAGYProfile(ProviderProfile):
         try:
             snapshot = get_hermes_home() / ".service-config.yaml"
             return (yaml.safe_load(snapshot.read_text(encoding="utf-8")) or {}).get(
-                "crema_gemini_subscription") is True
+                "krema_gemini_subscription") is True
         except (OSError, AttributeError, yaml.YAMLError):
             return False
 

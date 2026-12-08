@@ -44,7 +44,7 @@ def engine_input(config):
     deployment = _deployment(path)
     theme = deployment["themeIds"][0]
     if deployment["placement"] != "embedded":
-        theme = config.get("crema_theme", theme)
+        theme = config.get("krema_theme", theme)
     return deployment["engineInputs"][theme]
 
 
@@ -195,7 +195,7 @@ def select_hooks(manager, config):
         return
 
     home = Path(manager.home_path)
-    selected = _profile_hooks(startup["hooks"], config.get("crema_profile_hooks", {}))
+    selected = _profile_hooks(startup["hooks"], config.get("krema_profile_hooks", {}))
     own_plugins = tuple(f"plugins/{name}/" for name in startup["plugins"]["enabled"])
     builtins = {hook_id(callback, home): callback for callback in _callbacks(startup["brain"] == "pc")}
     target_names = {f"outbound:{entry['name']}" for entry in startup["hookOptions"].get("outbound", [])}
@@ -257,7 +257,7 @@ def initialize(*, api=None):
         logging.getLogger(__name__).warning("moving CREMA.md to KREMA.md failed", exc_info=True)
     config = load_config()
     startup = engine_input(config)
-    if config.get("crema_profile_hooks"):
+    if config.get("krema_profile_hooks"):
         from tools import krema_failures
         krema_failures.watch()
     if api is not None:

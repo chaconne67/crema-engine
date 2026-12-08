@@ -51,12 +51,10 @@ crema-undo	4 저장 자료 이름 (Krema Local, 5단계)	krema-undo		-
 crema-work	4 저장 자료 이름	krema-work		-
 crema_change_principles	4 저장 자료 이름	krema_change_principles		-
 crema_chats	4 저장 자료 이름	krema_chats		-
-crema_deny_guarded_file_writes	4 저장 자료 이름	krema_deny_guarded_file_writes		-
 crema_ego	4 저장 자료 이름	krema_ego		-
 crema_file	4 저장 자료 이름	krema_file		-
 crema_finish_owed	4 저장 자료 이름	krema_finish_owed		-
 crema_finish_told	4 저장 자료 이름	krema_finish_told		-
-crema_gemini_subscription	4 저장 자료 이름	krema_gemini_subscription		-
 crema_guide	시험 값: 옛 슬래시 명령 호환 시험 입력(앱은 저장소 밖 파일을 가리키는 주석)	유지(옛 이름 호환)		-
 crema_heartbeat	2 반영 2(7단계): 받는 쪽이 두 이름을 읽음. Krema Local 0.3.1이 옛 이름을 보내므로 5단계까지 둠. 엔진 모듈 이름 crema_heartbeat.py도 여기 셈	krema_heartbeat		-
 crema_judged	4 저장 자료 이름	krema_judged		-
@@ -66,20 +64,16 @@ crema_note	4 저장 자료 이름	krema_note		-
 crema_notes_read	4 저장 자료 이름	krema_notes_read		-
 crema_nudged	4 저장 자료 이름	krema_nudged		-
 crema_ordered	4 저장 자료 이름	krema_ordered		-
-crema_personal_schedule_mode	4 저장 자료 이름	krema_personal_schedule_mode		-
-crema_profile_hooks	4 저장 자료 이름	krema_profile_hooks		-
 crema_prompt_layout_v1	4 저장 자료 이름	krema_prompt_layout_v1		-
 crema_reasoning_forwarded	1 내부(미확인): 응답 객체의 표시. 저장되는지 확인한 뒤 바꿈	krema_reasoning_forwarded		-
 crema_released	4 저장 자료 이름	krema_released		-
 crema_schedule	4 저장 자료 이름	krema_schedule		-
 crema_scheduled	4 저장 자료 이름	krema_scheduled		-
 crema_services	4 저장 자료 이름	krema_services		-
-crema_theme	4 저장 자료 이름	krema_theme		-
 crema_thinking	4 저장 자료 이름	krema_thinking		-
 crema_together	4 저장 자료 이름	krema_together		-
 crema_turns	4 저장 자료 이름	krema_turns		-
 crema_unmet	4 저장 자료 이름	krema_unmet		-
-crema_user_export_dir	4 저장 자료 이름	krema_user_export_dir		-
 crema_waiting	4 저장 자료 이름	krema_waiting		-
 crema_woken	4 저장 자료 이름	krema_woken		-
 crema_wrote	4 저장 자료 이름	krema_wrote		-

@@ -83,7 +83,7 @@ def _server_backup(args):
         uploads = Path(identity["uploads"])
         folder = uploads / ".user-exports"
         if (not uploads.is_absolute() or uploads.resolve() != uploads or folder.is_symlink()
-                or str(folder) != load_config_readonly().get("crema_user_export_dir")):
+                or str(folder) != load_config_readonly().get("krema_user_export_dir")):
             raise ValueError("invalid profile export folder")
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         identifier = str(uuid.uuid4())

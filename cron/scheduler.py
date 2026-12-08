@@ -2556,7 +2556,7 @@ def run_job(
     if personal:
         from hermes_cli.config import load_config_readonly
         from tools.krema_schedule_tool import MISSING_SOURCE, server_scheduled
-        if origin != "api_server" or load_config_readonly().get("crema_personal_schedule_mode") != "conversation":
+        if origin != "api_server" or load_config_readonly().get("krema_personal_schedule_mode") != "conversation":
             from cron.jobs import pause_job
             pause_job(job["id"], MISSING_SOURCE)
             return False, "", "", MISSING_SOURCE

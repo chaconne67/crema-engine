@@ -348,7 +348,7 @@ def test_subscription_catalog_is_profile_gated_and_loaded_only_after_probe(tmp_p
             profile.connect_subscription()
         with pytest.raises(AuthError, match="Krema 개발자"):
             resolve_external_process_provider_credentials("gemini-agy")
-        (tmp_path / ".service-config.yaml").write_text("crema_gemini_subscription: true\n")
+        (tmp_path / ".service-config.yaml").write_text("krema_gemini_subscription: true\n")
         assert not get_auth_status("gemini-agy").get("configured")
         assert profile.connect_subscription() == ["gemini-4-neon"]
         assert get_auth_status("gemini-agy")["configured"]
@@ -391,7 +391,7 @@ def test_subscription_usage_reads_agy_usage_command(tmp_path, monkeypatch):
     try:
         assert fetch_account_usage("gemini-agy") is None  # not a Krema developer, not connected: agy is not run
         assert ran == []
-        (tmp_path / ".service-config.yaml").write_text("crema_gemini_subscription: true\n")
+        (tmp_path / ".service-config.yaml").write_text("krema_gemini_subscription: true\n")
         (tmp_path / "gemini-agy-models.json").write_text('["gemini-4-neon"]')
         windows = fetch_account_usage("gemini-agy").windows
     finally:
@@ -421,7 +421,7 @@ def test_subscription_probe_failure_gives_login_action_and_keeps_catalog_empty(t
 
     profile = get_provider_profile("gemini-agy")
     monkeypatch.setenv("HERMES_GEMINI_AGY_COMMAND", sys.executable)
-    (tmp_path / ".service-config.yaml").write_text("crema_gemini_subscription: true\n")
+    (tmp_path / ".service-config.yaml").write_text("krema_gemini_subscription: true\n")
 
     def unauthorized(*args, **kwargs):
         raise RuntimeError("ACP: Authentication required")

@@ -11,7 +11,7 @@ CREMA_MAIL_PASSWORD_	4 저장 자료 이름	KREMA_MAIL_PASSWORD_		-
 CREMA_MAIL_PASSWORD_ME_GMAIL_COM	시험 값: 저장 비밀값 이름(4)과 함께 바꿈	KREMA_MAIL_PASSWORD_ME_GMAIL_COM		-
 CREMA_MAIL_PASSWORD_ME_NAVER_COM	시험 값: 저장 비밀값 이름(4)과 함께 바꿈	KREMA_MAIL_PASSWORD_ME_NAVER_COM		-
 CREMA_NAVER_API_KEY	2 앱·서버·엔진이 주고받는 이름	KREMA_NAVER_API_KEY		-
-CREMA_ROLLOUT_DIR	2 앱·서버·엔진이 주고받는 이름	KREMA_ROLLOUT_DIR		-
+CREMA_ROLLOUT_DIR	2 앱·서버·엔진이 주고받는 이름: 반영 A'(7단계) 넓히기 판부터 서버가 두 이름을 함께 주고 엔진은 새 이름도 읽음, 좁히기 판에서 지움	KREMA_ROLLOUT_DIR		-
 CREMA_TEST_EMBED_MODEL	5 운영·빌드 이름	KREMA_TEST_EMBED_MODEL		-
 Crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		737
 Crema-	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이름이 바뀔 때 함께)	Krema-		-

@@ -25,7 +25,6 @@ Crema-owned	1 주석·기록: 저장소 밖 파일 이름을 가리킴(그 이�
 Crema-setup-x64	3 모델이 보는 이름 (Krema Local, 5단계)	Krema-setup-x64		-
 CremaUpdate	3 모델이 보는 이름 (Krema Local, 5단계)	KremaUpdate		-
 X-Crema-Collaboration-Consent	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	X-Krema-Collaboration-Consent		-
-X-Crema-Fixed-Model	2 반영 2(7단계): 받는 쪽이 두 이름을 읽음, 다음 판(반영 3)에서 옛 이름을 지움	X-Krema-Fixed-Model	2026-12-31	-
 crema	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		199
 crema-	4 저장 자료 이름	유지(옛 이름 호환)		-
 crema-account	4 저장 자료 이름 (Krema Local, 5단계)	krema-account		-
@@ -72,7 +71,6 @@ crema_nudged	4 저장 자료 이름	krema_nudged		-
 crema_ordered	4 저장 자료 이름	krema_ordered		-
 crema_personal_schedule_mode	4 저장 자료 이름	krema_personal_schedule_mode		-
 crema_profile_hooks	4 저장 자료 이름	krema_profile_hooks		-
-crema_project	2 반영 2(7단계): 받는 쪽이 두 이름을 읽음(앞 판 화면, 앞서 접수한 예약 실행 본문), 반영 3에서 지움	krema_project	2026-12-31	-
 crema_prompt_layout_v1	4 저장 자료 이름	krema_prompt_layout_v1		-
 crema_reasoning_forwarded	1 내부(미확인): 응답 객체의 표시. 저장되는지 확인한 뒤 바꿈	krema_reasoning_forwarded		-
 crema_released	4 저장 자료 이름	krema_released		-

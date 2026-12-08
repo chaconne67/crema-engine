@@ -985,9 +985,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     # there is refused: the run never falls back to another folder.
     cwd = body.get("cwd")
     request_profile = _api_server._api_request_profile.get()
-    # A screen opened before this release and a scheduled run submitted before it send the old names (7단계 묶음 2);
-    # Krema Local 0.3.1 sends the old heartbeat name until its installer changes (5단계).
-    if request_profile and cwd is None and isinstance(project := body.get("krema_project", body.get("crema_project")), dict):
+    if request_profile and cwd is None and isinstance(project := body.get("krema_project"), dict):
         path = project.get("path")
         if isinstance(path, str) and not path.startswith("pc://"):
             cwd = path
@@ -1040,6 +1038,7 @@ async def _submit_run(self, request, body, gateway_session_key, _api_server):
     session_id = selected_session_id or run_id
     from tools.krema_schedule_tool import is_scheduled_request
     schedule = {} if is_scheduled_request(request, request_profile) else None
+    # Krema Local 0.3.1 sends the old heartbeat name until its installer changes (7단계 묶음 2, the installer in 5단계).
     heartbeat = body.get("krema_heartbeat", body.get("crema_heartbeat"))
     if heartbeat is not None:
         from crema_heartbeat import STOPPED, active

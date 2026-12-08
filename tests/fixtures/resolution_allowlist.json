@@ -665,7 +665,7 @@
     "reason": "Crema's browser can use a runnable host npm when the engine did not install npm on that machine."
   },
   {
-    "path": "tools/crema_ego.py",
+    "path": "tools/krema_ego.py",
     "symbol": "cli",
     "kind": "bare_which",
     "reason": "The optional Ego browser handoff uses the user's separately installed ego-browser CLI."

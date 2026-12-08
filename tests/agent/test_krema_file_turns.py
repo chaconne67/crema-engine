@@ -394,7 +394,7 @@ def test_install_puts_the_turn_rule_in_the_engines_pre_tool_call(api, judge, rep
             hooks[name] = callbacks
 
 
-# ── messages between chats (crema_chats) ─────────────────────────────────────
+# ── messages between chats (krema_chats) ─────────────────────────────────────
 
 C = "agent-client-c"
 
@@ -733,18 +733,18 @@ def test_a_chat_waiting_for_a_file_gets_its_messages_at_once(api, judge, repo, s
 def test_the_chat_holding_a_file_hands_it_over_uncommitted(api, judge, repo, sidebar):
     # 2026-11-27: a lead chat kept its work uncommitted on purpose and told the waiting chat in words that the file
     # was its now; the order stood until a commit, so the waiting chat ended without finishing.
-    from tools.krema_chats_tool import crema_chats
+    from tools.krema_chats_tool import krema_chats
     report = repo.path / "report.py"
     write(A, report, "v2\n")
     api.replying(A)
     judge.replies.append({"decision": "a_first", "reason": "A 먼저."})
     assert write(B, report, "v3\n")
-    assert "not waiting for a file this chat changed" in json.loads(crema_chats({"action": "hand_over", "to": "b"}, session_id=C))["error"]
+    assert "not waiting for a file this chat changed" in json.loads(krema_chats({"action": "hand_over", "to": "b"}, session_id=C))["error"]
     assert [w["session_id"] for w in turns.state()["waiting"]] == [B]
     api.replying(A, False)
     turns.settle()  # A stays uncommitted: it is told which chat waits, by the number hand_over takes
     assert "'메일' (number b) waits for" in turns.notes_for_turn(session_id=A)["context"]
-    handed = json.loads(crema_chats({"action": "hand_over", "to": "b"}, session_id=A))
+    handed = json.loads(krema_chats({"action": "hand_over", "to": "b"}, session_id=A))
     assert handed["to"] == "메일" and handed["handed_over"].endswith("report.py")
     assert [w["session_id"] for w in turns.state()["wake"]] == [B]
     assert write(B, report, "v3\n") is None

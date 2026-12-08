@@ -149,10 +149,10 @@ async def main() -> None:
     if not await api.connect():
         sys.exit("the run API did not start")
     from agent import krema_file_turns
-    from tools import crema_services
+    from tools import krema_services
 
     startup.initialize(api=api)
-    asyncio.get_running_loop().run_in_executor(None, crema_services.sync_services)
+    asyncio.get_running_loop().run_in_executor(None, krema_services.sync_services)
     # Scheduled tasks (tools/krema_schedule_tool.py): the engine's in-process cron ticker, as the Hermes gateway and
     # desktop backend run it; it runs while Crema is open.
     import threading
@@ -187,7 +187,7 @@ async def main() -> None:
         settings.include_router(router)
     # Of these routers only what Crema shows: what the agent remembers (memory cards and learned
     # skills, to read, edit and delete), the past-chat search, and the image and video model lists.
-    # And a service's sign-in, which tools/crema_services.py starts, follows and cancels here, and the address the
+    # And a service's sign-in, which tools/krema_services.py starts, follows and cancels here, and the address the
     # service's sign-in page comes back to. And a subscription's own usage windows, beside the model chip.
     wanted = {"/api/learning/graph", "/api/learning/node", "/api/sessions/search", "/api/tools/toolsets/{name}/models",
               "/api/mcp/servers/{name}/auth", "/api/mcp/oauth/flows/{flow_id}", SIGN_IN_RETURN,
@@ -357,65 +357,65 @@ async def main() -> None:
         return HTMLResponse(mcp._sign_in_page(*page, ok=how == "done"), status_code=200 if how == "done" else 400)
 
     # 「Crema 열기」 on a sign-in's page: Crema, reading this output, brings its window forward (src-tauri lib.rs).
-    # 웹 브라우저 조작 (tools/crema_ego.py): ego lite, the browser the agent works in, installed or not and on or off;
+    # 웹 브라우저 조작 (tools/krema_ego.py): ego lite, the browser the agent works in, installed or not and on or off;
     # installed and set up with no screens (a minute or two). Already installed, its command joins the PATH the
     # agent's terminal starts with.
-    from tools import crema_ego
+    from tools import krema_ego
 
-    crema_ego.cli()
+    krema_ego.cli()
 
     @settings.get("/api/crema/ego")
     async def ego_state():
-        return await asyncio.to_thread(crema_ego.state)
+        return await asyncio.to_thread(krema_ego.state)
 
     @settings.post("/api/crema/ego/install")
     async def ego_install():
         try:
-            return await asyncio.to_thread(crema_ego.install)
+            return await asyncio.to_thread(krema_ego.install)
         except (OSError, ValueError) as exc:
             raise HTTPException(status_code=502, detail=str(exc))
 
     @settings.post("/api/crema/ego/enable")
     async def ego_enable(body: dict):
-        return await asyncio.to_thread(crema_ego.enable, bool(body.get("enabled")))
+        return await asyncio.to_thread(krema_ego.enable, bool(body.get("enabled")))
 
     @settings.get("/api/crema/front")
     async def front():
         print(json.dumps({"front": True}), flush=True)
         return {"ok": True}
 
-    # Settings → 부가 기능 연동's services (tools/crema_services.py): the list, 연결 (followed until signed in, or cancelled),
+    # Settings → 부가 기능 연동's services (tools/krema_services.py): the list, 연결 (followed until signed in, or cancelled),
     # 연결 끊기, and 기타 서비스 turned on or off.
     @settings.get("/api/crema/services")
     async def services_list():
-        return {"services": await asyncio.to_thread(crema_services.listing)}
+        return {"services": await asyncio.to_thread(krema_services.listing)}
 
     @settings.post("/api/crema/services/connect")
     async def services_connect(body: dict):
         try:
-            return crema_services.start(str(body.get("name") or ""), str(body.get("url") or ""), str(body.get("title") or ""))
+            return krema_services.start(str(body.get("name") or ""), str(body.get("url") or ""), str(body.get("title") or ""))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
     @settings.get("/api/crema/services/jobs/{job_id}")
     async def services_job(job_id: str):
-        state = crema_services.job_state(job_id)
+        state = krema_services.job_state(job_id)
         if state is None:
             raise HTTPException(status_code=404, detail="no such connection")
         return state
 
     @settings.delete("/api/crema/services/jobs/{job_id}")
     async def services_cancel(job_id: str):
-        crema_services.cancel(job_id)
+        krema_services.cancel(job_id)
         return {"ok": True}
 
     @settings.delete("/api/crema/services/{name}")
     async def services_remove(name: str):
-        return {"removed": await asyncio.to_thread(crema_services.remove, name)}
+        return {"removed": await asyncio.to_thread(krema_services.remove, name)}
 
     @settings.put("/api/crema/services/{name}/enabled")
     async def services_enabled(name: str, body: dict):
-        if not await asyncio.to_thread(crema_services.set_enabled, name, bool(body.get("enabled"))):
+        if not await asyncio.to_thread(krema_services.set_enabled, name, bool(body.get("enabled"))):
             raise HTTPException(status_code=404, detail="no such service")
         return {"ok": True}
 
@@ -483,7 +483,7 @@ async def main() -> None:
         return response
 
     port = free_port()
-    crema_services.SETTINGS.update(port=port, token=token)
+    krema_services.SETTINGS.update(port=port, token=token)
     server = uvicorn.Server(uvicorn.Config(settings, host="127.0.0.1", port=port, log_level="warning"))
     serving = asyncio.create_task(server.serve())
     while not server.started:

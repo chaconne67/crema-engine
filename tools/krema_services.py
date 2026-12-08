@@ -2,7 +2,7 @@
 any other the user gives the address of in a chat (기타 서비스). One way in for both (start): the server is added,
 its sign-in, when it asks for one, opens in the user's browser and is followed until done, and the engine attaches
 it (sync_services); a sign-in that fails or is cancelled takes it off again. Settings follows the job through the
-settings API (krema_engine.py); the agent's crema_services tool asks the user once, then waits for it.
+settings API (krema_engine.py); the agent's krema_services tool asks the user once, then waits for it.
 """
 from __future__ import annotations
 
@@ -245,7 +245,7 @@ def _start_next(message: str) -> str:
     return START_NEXT.get(message, "")
 
 
-def crema_services(args: Dict[str, Any], **_: Any) -> str:
+def krema_services(args: Dict[str, Any], **_: Any) -> str:
     from tools.approval_prompt import ask_once
 
     action = args.get("action")
@@ -313,8 +313,8 @@ def _schema_overrides() -> Dict[str, Any]:
 
 
 registry.register(
-    name="crema_services", toolset="crema_services", emoji="🔌",
-    schema={"name": "crema_services",
+    name="krema_services", toolset="krema_services", emoji="🔌",
+    schema={"name": "krema_services",
             "description": LOCAL_DESCRIPTION,
             "parameters": {"type": "object", "properties": {
                 "action": {"type": "string", "enum": ["list", "connect", "remove", "status"]},
@@ -324,6 +324,6 @@ registry.register(
                 "title": {"type": "string", "description": "connect: the name shown to the user, in their language."},
                 "url": {"type": "string", "description": "connect: the https address the user gave."},
             }, "required": ["action"]}},
-    handler=crema_services,
+    handler=krema_services,
     dynamic_schema_overrides=_schema_overrides,
 )

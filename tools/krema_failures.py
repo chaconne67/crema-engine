@@ -2,7 +2,7 @@
 (crema docs Crema-설치도구-싣기와-오류보고-계획-2026-10-24.md, 4-1). Not only what broke: an answer that ended in an
 error or was stopped (turn), a tool that did not do its work (tool), an approval nobody answered (approval), the AI
 that could not be reached (model), a settings call or connection that did not finish (settings, connect.*), a request
-the agent judged it could not do because Crema fell short (unmet, the crema_unmet tool), and an error the engine
+the agent judged it could not do because Crema fell short (unmet, the krema_unmet tool), and an error the engine
 logs while an exception is being handled (the logger's name).
 
 Only where and what kind: the logger's name or the settings route, the exception's class, and the frames in the
@@ -192,7 +192,7 @@ AREAS = {
 }
 
 
-def crema_unmet(args: Dict[str, Any], **_: Any) -> str:
+def krema_unmet(args: Dict[str, Any], **_: Any) -> str:
     why, area = args.get("why"), args.get("area")
     if why not in WHY or area not in AREAS:
         return tool_error(f"why must be one of {', '.join(WHY)}, and area one of {', '.join(AREAS)}")
@@ -201,8 +201,8 @@ def crema_unmet(args: Dict[str, Any], **_: Any) -> str:
 
 
 registry.register(
-    name="crema_unmet", toolset="crema_unmet", emoji="📝",
-    schema={"name": "crema_unmet",
+    name="krema_unmet", toolset="krema_unmet", emoji="📝",
+    schema={"name": "krema_unmet",
             "description": f"Record that a user request, or part of it, goes undone because {product_name()} fell short, "
                            f"so its makers can fix it. Call it once per request, right before telling the user you "
                            f"cannot do it, when the cause is {product_name()}'s: no tool or feature, a tool that failed, "
@@ -216,5 +216,5 @@ registry.register(
                          "description": "What the request was about: "
                                         + ", ".join(f"{key} ({text})" if text else key for key, text in AREAS.items())},
             }, "required": ["why", "area"]}},
-    handler=crema_unmet,
+    handler=krema_unmet,
 )

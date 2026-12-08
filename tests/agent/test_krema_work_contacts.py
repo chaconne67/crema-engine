@@ -1,7 +1,7 @@
 import json
 
 from agent import krema_file_turns as turns
-from tools.krema_chats_tool import crema_chats
+from tools.krema_chats_tool import krema_chats
 
 
 def test_contacts_use_project_identity_and_actual_file_claim_without_reading_messages(monkeypatch, tmp_path):
@@ -20,7 +20,7 @@ def test_contacts_use_project_identity_and_actual_file_claim_without_reading_mes
     turns.set_chats(rows)
     path = str(tmp_path / "spec.md")
     assert turns._claim(path, "agent-client-owner")
-    result = json.loads(crema_chats({"action": "contacts", "topic": "모바일 검토", "path": path},
+    result = json.loads(krema_chats({"action": "contacts", "topic": "모바일 검토", "path": path},
                                    session_id="agent-client-origin"))
     assert [(row["number"], row["holds_file"]) for row in result["contacts"]] == [("owner", True), ("mobile", False), ("restrict", False)]
     assert not next(row for row in result["contacts"] if row["number"] == "restrict")["can_contact"]

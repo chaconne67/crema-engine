@@ -183,6 +183,13 @@ _LEGACY_TOOLSET_MAP = {
     "cronjob_tools": ["cronjob_manage"],
     "file_tools": ["read_file", "write_file", "patch", "search_files"],
     "tts_tools": ["text_to_speech"],
+    # Krema: the toolsets' names before 2026-12-09 (7단계 묶음 3). A profile setting the user kept, or the screen's
+    # disabled_toolsets union (services/_server/features.py), can still hold them.
+    "crema_chats": ["krema_chats"],
+    "crema_schedule": ["krema_schedule"],
+    "crema_unmet": ["krema_unmet"],
+    "crema_services": ["krema_services"],
+    "crema_ego": ["krema_ego"],
 }
 
 
@@ -874,7 +881,7 @@ def _execute_tool(function_name: str, function_args: dict[str, Any], original_ar
     with the approval observability context bound for the duration."""
     dispatch_kwargs: dict[str, Any] = {
         "task_id": ids.task_id, "session_id": ids.session_id, "conversation_id": ids.conversation_id}
-    if function_name == "crema_chats":
+    if function_name == "krema_chats":
         dispatch_kwargs["tool_call_id"] = ids.tool_call_id
     if function_name == "execute_code":
         dispatch_kwargs["turn_id"] = ids.turn_id

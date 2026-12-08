@@ -1,5 +1,4 @@
 old	what	new	remove_by	limit
-CHANGES-crema	3 모델이 읽는 스킬 글이 이 파일 이름을 적음(조정실 공통 스킬과 함께)	CHANGES-krema		-
 CREMA	맨 낱말: 묶음을 바꾸면서 함께 줄임	Krema Local, Krema, Jabis		55
 CREMA_COLLAB_CONSENT_TOKEN	2 앱·서버·엔진이 주고받는 이름 (Krema Local, 5단계)	KREMA_COLLAB_CONSENT_TOKEN		-
 CREMA_EMBED_MODEL	2 반영 2(7단계): 서버는 새 이름을 넣고 엔진은 두 이름을 읽음(knowledge_embed._model_folder). Krema Local 0.3.1이 옛 이름을 넣으므로 5단계까지 둠	KREMA_EMBED_MODEL		-
@@ -50,10 +49,8 @@ crema-scheduled-test-	시험 값: 저장되는 예약 실행 이름의 앞부분
 crema-tool	4 저장 자료 이름	krema-tool		-
 crema-undo	4 저장 자료 이름 (Krema Local, 5단계)	krema-undo		-
 crema-work	4 저장 자료 이름	krema-work		-
-crema_backup	4 저장 자료 이름	krema_backup		-
 crema_change_principles	4 저장 자료 이름	krema_change_principles		-
 crema_chats	4 저장 자료 이름	krema_chats		-
-crema_connection_check	3 모델이 보는 이름	krema_connection_check		-
 crema_deny_guarded_file_writes	4 저장 자료 이름	krema_deny_guarded_file_writes		-
 crema_ego	4 저장 자료 이름	krema_ego		-
 crema_file	4 저장 자료 이름	krema_file		-

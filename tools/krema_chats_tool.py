@@ -9,7 +9,7 @@ from typing import Any, Dict
 from tools.registry import registry, tool_error
 
 
-def crema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = "", **_: Any) -> str:
+def krema_chats(args: Dict[str, Any], session_id: str = "", tool_call_id: str = "", **_: Any) -> str:
     from agent import krema_file_turns
 
     action = args.get("action")
@@ -163,8 +163,8 @@ def _schema_overrides() -> Dict[str, Any]:
 
 
 registry.register(
-    name="crema_chats", toolset="crema_chats", emoji="💬",
-    schema={"name": "crema_chats", "description": DESCRIPTION, "parameters": PARAMETERS},
-    handler=crema_chats,
+    name="krema_chats", toolset="krema_chats", emoji="💬",
+    schema={"name": "krema_chats", "description": DESCRIPTION, "parameters": PARAMETERS},
+    handler=krema_chats,
     dynamic_schema_overrides=_schema_overrides,
 )

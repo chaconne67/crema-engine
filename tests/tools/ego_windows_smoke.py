@@ -20,12 +20,12 @@ out.mkdir(parents=True, exist_ok=True)
 # Isolate controller records and configuration, not the user's Ego login profile.
 os.environ["HERMES_HOME"] = str(out / "engine-home")
 if args.candidate:
-    for name in ("krema_ego_windows", "crema_ego"):
+    for name in ("krema_ego_windows", "krema_ego"):
         spec = importlib.util.spec_from_file_location("tools." + name, Path(args.candidate) / (name + ".py"))
         module = importlib.util.module_from_spec(spec)
         sys.modules["tools." + name] = module
         spec.loader.exec_module(module)
-from tools import crema_ego as ego
+from tools import krema_ego as ego
 
 from contextlib import contextmanager
 import ctypes as c
@@ -98,7 +98,7 @@ result = json.loads(result_path.read_text(encoding="utf-8")) if result_path.exis
 def save():
     result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 def call(action, **kwargs):
-    reply = json.loads(ego.crema_ego({"action": action, **kwargs}, session_id=session))
+    reply = json.loads(ego.krema_ego({"action": action, **kwargs}, session_id=session))
     if reply.get("error"):
         raise RuntimeError(reply)
     return reply

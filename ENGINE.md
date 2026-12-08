@@ -62,7 +62,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
 | Logins | only those made in Crema: other programs' logins (Claude Code, Codex CLI, GitHub CLI) are never borrowed | `auth.adopt_external_logins` default |
 | Shared files | chats that change the same file take turns: an order on the kanban board, a hand-over when the other chat is quiet and committed, else one judge call (the chat's model or `auxiliary.crema_turns`); a refused write waits for nothing, and the app starts the chat again | `agent/krema_file_turns.py`, `/api/crema/turns` |
 | Approval words | the approval box explains held commands in Korean. The event translates recognized descriptions and shows a general warning for unknown ones. The original approval identifier stays in `pattern_key`. | `agent/krema_approval_words.py`, `gateway/platforms/api_server.py::_approval_request_event` |
-| Messages between chats | a chat lists the user's other chats and sends one a message (the `crema_chats` tool): a replying chat reads it after its current tool step, an idle one when it next works, or now when the sender asks to wake it (the app starts it) | `crema_chats` in `toolsets.py`; `agent/krema_file_turns.py` notes, `/api/crema/chats` |
+| Messages between chats | a chat lists the user's other chats and sends one a message (the `krema_chats` tool): a replying chat reads it after its current tool step, an idle one when it next works, or now when the sender asks to wake it (the app starts it) | `krema_chats` in `toolsets.py`; `agent/krema_file_turns.py` notes, `/api/crema/chats` |
 | Crema's manual | the built-in skill `krema-guide`: how Crema's screens, settings, engine, account and updates work, read by the agent when the user asks about Crema; each release ships its own, and an edited or deleted copy is put back at start | `skills/krema-guide/`, seeded by `krema_engine.py` |
 
 ## Changes from upstream
@@ -134,7 +134,7 @@ profile. The assembled input supplies chat and scheduled toolsets, plugins and h
    - `krema_engine.py`: installs the hooks; `GET /api/crema/turns` (settle, then who waits, who the user must
      order, whose turn came), `POST /api/crema/turns/woken|order|release`
    - messages between chats (Crema plans `Crema-대화간-메시지-계획-2026-10-09.md`, Codex's way since
-     `Crema-대화간-메시지-Codex방식-계획-2026-10-21.md`): new `tools/krema_chats_tool.py` (`crema_chats` toolset in
+     `Crema-대화간-메시지-Codex방식-계획-2026-10-21.md`): new `tools/krema_chats_tool.py` (`krema_chats` toolset in
      `hermes-api-server`: list, send, read); a message waits in the notes of `agent/krema_file_turns.py` until the
      app hands it over (it starts an idle chat with it or puts it into a running reply); `POST /api/crema/chats`
      (the sidebar's chats, kept in `crema-chats.json`), `GET /api/crema/turns` also lists the messages to hand

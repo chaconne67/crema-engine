@@ -45,7 +45,7 @@ def documents_folder() -> Path:
     return documents if documents.is_dir() else Path.home()
 
 
-def crema_backup(args: Dict[str, Any], **_: Any) -> str:
+def krema_backup(args: Dict[str, Any], **_: Any) -> str:
     from hermes_cli.backup import run_backup
 
     if os.environ.get("SERVICE_DIR"):
@@ -147,8 +147,8 @@ def _schema_overrides() -> Dict[str, Any]:
 
 
 registry.register(
-    name="crema_backup", toolset="backup", emoji="💾",
-    schema={"name": "crema_backup",
+    name="krema_backup", toolset="backup", emoji="💾",
+    schema={"name": "krema_backup",
             "description": f"Back up everything {product_name()} keeps on this computer — chats, memory, the knowledge notebook, "
                            "skills and settings — into one .zip, without API keys and sign-in tokens. Use it when the "
                            "user asks for a backup. Tell them the file's path; complete=false means some files could "
@@ -156,5 +156,5 @@ registry.register(
             "parameters": {"type": "object", "properties": {
                 "folder": {"type": "string",
                            "description": "Only when the user names a folder; otherwise Documents\\Crema 백업."}}}},
-    handler=crema_backup,
+    handler=krema_backup,
     dynamic_schema_overrides=_schema_overrides)

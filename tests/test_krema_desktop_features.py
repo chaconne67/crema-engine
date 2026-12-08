@@ -317,7 +317,7 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
     import threading
 
     import krema_engine
-    from tools import crema_services
+    from tools import krema_services
 
     # Keep the real settings construction and middleware. The worker and listener are
     # covered independently, and the test does not need to contact a provider.
@@ -352,8 +352,8 @@ async def test_engine_startup_installs_local_features_behind_the_settings_token(
     monkeypatch.setattr(krema_startup, "initialize", lambda **kwargs: None)
     monkeypatch.setattr(krema_engine, "use_only_krema_connections", lambda: None)
     monkeypatch.setattr(krema_engine, "index_past_chats", lambda: None)
-    monkeypatch.setattr(crema_services, "sync_services", lambda: None)
-    monkeypatch.setattr(crema_services, "SETTINGS", {})
+    monkeypatch.setattr(krema_services, "sync_services", lambda: None)
+    monkeypatch.setattr(krema_services, "SETTINGS", {})
     monkeypatch.setattr(APIServerAdapter, "connect", run_api_connected)
     monkeypatch.setattr(threading.Thread, "start", skip_cron)
     monkeypatch.setattr("uvicorn.Server", InProcessSettings)

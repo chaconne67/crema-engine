@@ -8,7 +8,7 @@ import pytest
 from agent import krema_file_turns as turns
 from cron import jobs
 from cron.scheduler import run_job
-from tools.krema_schedule_tool import crema_schedule
+from tools.krema_schedule_tool import krema_schedule
 
 A, B = "agent-client-a", "agent-client-b"
 NOW = datetime(2026, 11, 5, 9, 0, 0, tzinfo=timezone.utc)
@@ -42,7 +42,7 @@ def crema(tmp_path, monkeypatch):
 
 
 def call(session, **args):
-    return json.loads(crema_schedule(args, session_id=session))
+    return json.loads(krema_schedule(args, session_id=session))
 
 
 def handed(session):
@@ -68,8 +68,8 @@ def test_a_chat_makes_lists_pauses_and_removes_its_task(crema):
 def test_the_server_description_drops_the_local_run_rule_and_points_news_to_news_watch(monkeypatch):
     """Krema and Jabis run tasks on the server; watching news goes to news_watch where it exists (stage5 2026-12-02)."""
     from tools.registry import registry
-    overrides = registry.get_entry("crema_schedule").dynamic_schema_overrides
-    local = registry.get_schema("crema_schedule")["description"]
+    overrides = registry.get_entry("krema_schedule").dynamic_schema_overrides
+    local = registry.get_schema("krema_schedule")["description"]
     assert "runs only while" in local and "news_watch" not in local
     monkeypatch.delenv("SERVICE_DIR", raising=False)
     assert overrides() == {}
@@ -223,7 +223,7 @@ def test_scheduled_result_retries_the_same_occurrence_without_restarting_the_tur
         refresh_account_profile=lambda _: None))
     monkeypatch.setitem(sys.modules, "engine_keys", SimpleNamespace(engine_key=lambda _: "key"))
     monkeypatch.setattr("krema_startup.engine_input", lambda _: {
-        "themeId": "test", "tools": {"chat": ["crema_schedule"]}})
+        "themeId": "test", "tools": {"chat": ["krema_schedule"]}})
     monkeypatch.setattr("httpx.Client", Client)
     if external_worker:
         monkeypatch.setenv("SERVICE_DIR", str(tmp_path))
@@ -297,7 +297,7 @@ def test_scheduled_pc_offline_posts_without_starting_a_run(tmp_path, monkeypatch
         HOST="0.0.0.0", PORT=8754, ProfileAPIError=ProfileAPIError, profile_api=profile_api))
     monkeypatch.setitem(sys.modules, "engine_keys", SimpleNamespace(engine_key=lambda _: "key"))
     monkeypatch.setattr("krema_startup.engine_input", lambda _: {
-        "themeId": "test", "tools": {"chat": ["crema_schedule"]}})
+        "themeId": "test", "tools": {"chat": ["krema_schedule"]}})
     monkeypatch.setattr("httpx.Client", Client)
     token = set_hermes_home_override(tmp_path)
     try:

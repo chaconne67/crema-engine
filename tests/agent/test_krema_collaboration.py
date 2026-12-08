@@ -38,7 +38,7 @@ def _key(work):
 
 
 def _stored(recipient, sent):
-    """The full work record behind the crema_chats tool's short result (stage5 2026-12-02)."""
+    """The full work record behind the krema_chats tool's short result (stage5 2026-12-02)."""
     from agent.krema_collaboration import _events
     conn = turns._board()
     try:
@@ -64,12 +64,12 @@ def test_three_levels_of_delegation_report_final_status_to_original_sender(colla
 
 
 def test_archived_child_can_receive_new_work_only_from_its_parent(collaboration_board):
-    from tools.krema_chats_tool import crema_chats
+    from tools.krema_chats_tool import krema_chats
     rows = turns._directory()
     turns.set_chats([{**row, "archived": row["session"] == B} for row in rows])
     args = {"action": "send", "to": "b", "message": "이전 업무에 이어서 확인해 주세요."}
-    assert "error" in json.loads(crema_chats(args, session_id=C))
-    work = _stored(B, json.loads(crema_chats(args, session_id=A)))
+    assert "error" in json.loads(krema_chats(args, session_id=C))
+    work = _stored(B, json.loads(krema_chats(args, session_id=A)))
     assert work["recipient"] == B
     assert turns.collaborate({**_key(work), "action": "claim"})["claimed"]
 
@@ -697,11 +697,11 @@ def test_interrupt_stop_permission_does_not_authorize_an_unrelated_new_request(c
 
 
 def test_plain_delivery_reply_and_replay(collaboration_board):
-    from tools.krema_chats_tool import crema_chats
+    from tools.krema_chats_tool import krema_chats
 
     send = {"action": "send", "to": "b", "message": "일정은 금요일입니다."}
     def deliver(args, session, call_id):
-        return json.loads(crema_chats(args, session_id=session, tool_call_id=call_id))
+        return json.loads(krema_chats(args, session_id=session, tool_call_id=call_id))
 
     first = _stored(B, deliver(send, A, "call-1"))
     assert first["kind"] == "message"

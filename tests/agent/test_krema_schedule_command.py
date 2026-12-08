@@ -71,7 +71,7 @@ def crema(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.delenv("SERVICE_DIR", raising=False)
     build_input = tmp_path / "engine-input.json"
-    tools = {"chat": ["crema_schedule"]}
+    tools = {"chat": ["krema_schedule"]}
     build_input.write_text(json.dumps({"themeIds": ["test"], "placement": "embedded", "identity": {"name": "Krema Local"},
                                        "engineInputs": {"test": {"tools": tools, "schedules": {}}}}))
     monkeypatch.setenv("KREMA_ENGINE_INPUT", str(build_input))

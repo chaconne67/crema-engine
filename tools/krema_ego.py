@@ -370,7 +370,7 @@ def browser(action: str, session_id: str, *, page: str = "", confirmed: bool = F
         return {"status": "finished", "space_id": work["id"]}
 
 
-def crema_ego(args: Dict[str, Any], **kwargs) -> str:
+def krema_ego(args: Dict[str, Any], **kwargs) -> str:
     from tools.registry import tool_error
 
     try:
@@ -384,8 +384,8 @@ def crema_ego(args: Dict[str, Any], **kwargs) -> str:
 from tools.registry import registry
 
 registry.register(
-    name="crema_ego", toolset="crema_ego", emoji="🌐",
-    schema={"name": "crema_ego",
+    name="krema_ego", toolset="krema_ego", emoji="🌐",
+    schema={"name": "krema_ego",
             "description": f"{product_name()}'s Ego browser lifecycle. start creates or returns this conversation's hidden "
                            "Space; use its numeric space_id with the installed ego-browser SDK for page work. "
                            "handoff shows the named existing page in that Space and gives control to the user "
@@ -406,5 +406,5 @@ registry.register(
                 "page": {"type": "string", "description": "handoff: existing SDK page label in the returned Space"},
                 "confirmed": {"type": "boolean", "description": "resume: true only after the user confirms completion or explicitly authorizes taking control back; leave it out after an unexpected stop"},
             }, "required": ["action"]}},
-    handler=crema_ego,
+    handler=krema_ego,
 )

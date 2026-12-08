@@ -106,7 +106,7 @@ def http_failure(status):
 # Synthetic instructions only: never send a real chat, file or user's system prompt.
 PROBE_SYSTEM = ("Follow the user's language. Use the provided tool for facts. Do not invent results. "
                 "After a tool result, answer briefly in Korean.\n") * 600
-PROBE_TOOL = {"type": "function", "function": {"name": "crema_connection_check",
+PROBE_TOOL = {"type": "function", "function": {"name": "krema_connection_check",
     "description": "Return the connection check result.",
     "parameters": {"type": "object", "properties": {"city": {"type": "string"}},
                    "required": ["city"], "additionalProperties": False}}}
@@ -130,7 +130,7 @@ async def probe(provider, model, key):
                 if any(float(pricing.get(k, -1)) != 0 for k in ("prompt", "completion")):
                     return failure("billing")
             messages = [{"role": "system", "content": PROBE_SYSTEM},
-                        {"role": "user", "content": "서울로 crema_connection_check 도구를 호출하세요."}]
+                        {"role": "user", "content": "서울로 krema_connection_check 도구를 호출하세요."}]
             body = {"model": model, "messages": messages, "tools": [PROBE_TOOL],
                     "max_tokens": 1024, "stream": False}
             if provider == "openrouter":
@@ -143,7 +143,7 @@ async def probe(provider, model, key):
                 return failure(http_failure(data["error"].get("code")))
             message = data["choices"][0]["message"]
             calls = message.get("tool_calls") or []
-            if len(calls) != 1 or calls[0].get("function", {}).get("name") != "crema_connection_check":
+            if len(calls) != 1 or calls[0].get("function", {}).get("name") != "krema_connection_check":
                 return failure("tools")
             call = calls[0]
             args = json.loads(call["function"]["arguments"])

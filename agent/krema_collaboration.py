@@ -1018,7 +1018,7 @@ def _resolve_target(session_id: str, to: str):
         found = [row for row in turns._closed(turns._mine(rows, me)) if row["id"].startswith(str(to).strip())]
     if len(found) != 1:
         return me, None, (f"No chat numbered '{to}'" + (" (more than one starts so)" if found else "")
-                          + ". Call crema_chats with action list for the numbers.")
+                          + ". Call krema_chats with action list for the numbers.")
     target = found[0]
     if target["session"] == me:
         return me, None, "That is this chat."

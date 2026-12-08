@@ -1,4 +1,4 @@
-"""Crema ego lite (tools/crema_ego.py): finding its ego-browser command; installing it with no screens and setting it
+"""Crema ego lite (tools/krema_ego.py): finding its ego-browser command; installing it with no screens and setting it
 up as Crema chooses."""
 import json
 import os
@@ -8,13 +8,13 @@ from unittest.mock import patch
 
 import pytest
 
-from tools import crema_ego
+from tools import krema_ego
 from krema_startup import product_name
 
 
 @pytest.fixture(autouse=True)
 def _pending(monkeypatch, tmp_path):
-    monkeypatch.setattr(crema_ego, "_pending", lambda: tmp_path / "ego-lite-import-pending")
+    monkeypatch.setattr(krema_ego, "_pending", lambda: tmp_path / "ego-lite-import-pending")
 
 
 @pytest.fixture(autouse=True)
@@ -29,12 +29,12 @@ def config(monkeypatch):
 
 
 def test_off_hides_the_skill_and_on_shows_it_again(monkeypatch, config):
-    monkeypatch.setattr(crema_ego, "cli", lambda: "ego-browser")
-    assert crema_ego.enable(False) == {"installed": True, "enabled": False, "progress": None}
+    monkeypatch.setattr(krema_ego, "cli", lambda: "ego-browser")
+    assert krema_ego.enable(False) == {"installed": True, "enabled": False, "progress": None}
     assert config["skills"]["disabled"] == ["kept-off", "ego-browser"]
-    assert crema_ego.enable(False)["enabled"] is False  # off twice: still listed once
+    assert krema_ego.enable(False)["enabled"] is False  # off twice: still listed once
     assert config["skills"]["disabled"] == ["kept-off", "ego-browser"]
-    assert crema_ego.enable(True) == {"installed": True, "enabled": True, "progress": None}
+    assert krema_ego.enable(True) == {"installed": True, "enabled": True, "progress": None}
     # A skill the user turned off stays off.
     assert config["skills"]["disabled"] == ["kept-off"]
 
@@ -49,16 +49,16 @@ def _command(folder: Path) -> Path:
 
 def test_not_installed(monkeypatch, tmp_path):
     monkeypatch.setenv("PATH", str(tmp_path))
-    monkeypatch.setattr(crema_ego, "_user_path", lambda: "")
-    assert crema_ego.state() == {"installed": False, "enabled": True, "progress": None}
+    monkeypatch.setattr(krema_ego, "_user_path", lambda: "")
+    assert krema_ego.state() == {"installed": False, "enabled": True, "progress": None}
 
 
 def test_found_in_the_users_new_path_joins_the_engines(monkeypatch, tmp_path):
     # Installed after Crema started: only the user's PATH in Windows has it, and the agent's terminal needs it too.
     command = _command(tmp_path / "ego")
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-    monkeypatch.setattr(crema_ego, "_user_path", lambda: str(command.parent))
-    assert crema_ego.state() == {"installed": True, "enabled": True, "progress": None}
+    monkeypatch.setattr(krema_ego, "_user_path", lambda: str(command.parent))
+    assert krema_ego.state() == {"installed": True, "enabled": True, "progress": None}
     assert os.environ["PATH"].split(os.pathsep)[0] == str(command.parent)
 
 
@@ -80,20 +80,20 @@ class _Install:
         self.closed = 0  # times ego lite's windows were closed
         self.powershell_envs = []
         self.seen = []  # where the install said it was, at each download report and each command it ran
-        monkeypatch.setattr(crema_ego, "_home", lambda: self.home)
-        monkeypatch.setattr(crema_ego, "cli", lambda: "ego-browser" if self.installed else None)
+        monkeypatch.setattr(krema_ego, "_home", lambda: self.home)
+        monkeypatch.setattr(krema_ego, "cli", lambda: "ego-browser" if self.installed else None)
 
         def fetch(url, path, report):
             for blocks in (0, 3, 8):  # a 64 KB file in 8 KB blocks: 0%, 37%, 100%
                 report(blocks, 8192, 65536)
-                self.seen.append(crema_ego.state()["progress"])
+                self.seen.append(krema_ego.state()["progress"])
             Path(path).write_bytes(b"MZ")
 
-        monkeypatch.setattr(crema_ego.urllib.request, "urlretrieve", fetch)
+        monkeypatch.setattr(krema_ego.urllib.request, "urlretrieve", fetch)
         self.replies = {"list": listed, "import": imported or {"success": True, "new_profile_dirs": []}}
 
         def run(argv, **kw):
-            self.seen.append(crema_ego.state()["progress"])
+            self.seen.append(krema_ego.state()["progress"])
             if isinstance(argv, str):  # the installer
                 self.ran.append(argv.split('" ', 1)[1])
                 folder = self.home / "Application" / "0.6.0.16"
@@ -101,7 +101,7 @@ class _Install:
                 (folder / "ego-browser.exe").write_text("")
                 return subprocess.CompletedProcess(argv, 0)
             if argv[0] == "powershell":
-                self.closed += argv[-1] == crema_ego.CLOSE
+                self.closed += argv[-1] == krema_ego.CLOSE
                 self.powershell_envs.append(kw["env"])
                 return subprocess.CompletedProcess(argv, 0, stdout=signer, stderr="")
             self.ran.append(argv[1:])
@@ -110,7 +110,7 @@ class _Install:
             kw["stdout"].write((reply if isinstance(reply, str) else json.dumps(reply)).encode())
             return subprocess.CompletedProcess(argv, 0)
 
-        monkeypatch.setattr(crema_ego.subprocess, "run", run)
+        monkeypatch.setattr(krema_ego.subprocess, "run", run)
 
 
 @pytest.fixture
@@ -122,9 +122,9 @@ def test_install_sets_ego_lite_up_as_krema_chooses(monkeypatch, tmp_path, config
     install = _Install(monkeypatch, tmp_path)
     config["skills"]["disabled"].append("ego-browser")  # turned off before: 설치하고 켜기 turns it on
     with patch.dict(os.environ, ego_process_env, clear=True):
-        assert crema_ego.install() == {"installed": True, "enabled": True, "progress": None}
-    assert install.ran[0] == f'--install="{crema_ego.TAG}" --silent'
-    assert "needsadmin=False" in crema_ego.TAG
+        assert krema_ego.install() == {"installed": True, "enabled": True, "progress": None}
+    assert install.ran[0] == f'--install="{krema_ego.TAG}" --silent'
+    assert "needsadmin=False" in krema_ego.TAG
     # Its welcome screens skipped; the default browser's default profile brought along in place of the empty one;
     # ego lite not made the default browser.
     assert json.loads((install.home / "User Data" / "ego_config.json").read_text()) == {"not_first_run": True}
@@ -160,12 +160,12 @@ def test_window_control_inherits_environment_with_its_request(monkeypatch, tmp_p
 def test_bringing_the_sign_ins_along_failed_install_again_finishes_it(monkeypatch, tmp_path):
     install = _Install(monkeypatch, tmp_path, imported={"success": False, "result_code": 3})
     with pytest.raises(OSError, match="could not bring chrome"):
-        crema_ego.install()
+        krema_ego.install()
     # ego lite is there, but not as Crema sets it up: 설치 stays.
-    assert crema_ego.state() == {"installed": False, "enabled": True, "progress": None}
+    assert krema_ego.state() == {"installed": False, "enabled": True, "progress": None}
     install.ran.clear()
     install.replies["import"] = {"success": True, "new_profile_dirs": []}
-    assert crema_ego.install() == {"installed": True, "enabled": True, "progress": None}
+    assert krema_ego.install() == {"installed": True, "enabled": True, "progress": None}
     assert install.ran == [["import", "list"], ["import", "--browser", "chrome", "--profile", "Default",
                                                 "--clear-existing-profiles", "--no-default"]]
 
@@ -176,7 +176,7 @@ def test_install_leaves_an_earlier_setup_as_it_is(monkeypatch, tmp_path):
     config = install.home / "User Data" / "ego_config.json"
     config.parent.mkdir(parents=True)
     config.write_text('{"not_first_run": true, "kept": 1}')
-    assert crema_ego.install() == {"installed": True, "enabled": True, "progress": None}
+    assert krema_ego.install() == {"installed": True, "enabled": True, "progress": None}
     assert install.ran[1:] == [["import", "list"]]
     assert config.read_text() == '{"not_first_run": true, "kept": 1}'
     assert install.closed == 0
@@ -184,7 +184,7 @@ def test_install_leaves_an_earlier_setup_as_it_is(monkeypatch, tmp_path):
 
 def test_install_with_no_browser_to_bring_along(monkeypatch, tmp_path):
     install = _Install(monkeypatch, tmp_path, listed={"browser_sources": [], "success": True})
-    assert crema_ego.install() == {"installed": True, "enabled": True, "progress": None}
+    assert krema_ego.install() == {"installed": True, "enabled": True, "progress": None}
     assert install.ran[1:] == [["import", "list"]]
 
 
@@ -194,7 +194,7 @@ def test_a_notice_beside_ego_browsers_reply_is_not_the_reply(monkeypatch, tmp_pa
     notice = ("[ego-browser:notice] Ego Lite update is available (current 0.6.2.8). Finish the current browser task, "
               "then ask the user before running `ego-browser upgrade`; re-read the ego-browser Skill afterward.\n")
     install = _Install(monkeypatch, tmp_path, listed=notice + json.dumps(LIST))
-    assert crema_ego.install() == {"installed": True, "enabled": True, "progress": None}
+    assert krema_ego.install() == {"installed": True, "enabled": True, "progress": None}
     assert install.ran[-1][:3] == ["import", "--browser", "chrome"]
 
 
@@ -205,14 +205,14 @@ def test_a_notice_beside_ego_browsers_reply_is_not_the_reply(monkeypatch, tmp_pa
 def test_install_says_when_ego_lite_does_not_go_along(monkeypatch, tmp_path, listed, imported):
     _Install(monkeypatch, tmp_path, listed=listed, imported=imported)
     with pytest.raises(OSError, match="onboarding|could not bring chrome"):
-        crema_ego.install()
+        krema_ego.install()
 
 
 @pytest.mark.parametrize("signer", ["", "CN=Someone Else, O=Someone Else\n"])
 def test_install_refuses_an_installer_not_signed_by_citro_labs(monkeypatch, tmp_path, signer):
     install = _Install(monkeypatch, tmp_path, signer=signer)
     with pytest.raises(ValueError, match="not signed by Citro Labs"):
-        crema_ego.install()
+        krema_ego.install()
     assert install.ran == []
 
 
@@ -220,18 +220,18 @@ def test_install_says_where_it_is_until_it_ends(monkeypatch, tmp_path, config):
     """The 웹 브라우저 조작 card shows each step: the download's percent, the signature check, the installer, the
     sign-ins brought along; nothing once it has ended."""
     install = _Install(monkeypatch, tmp_path)
-    crema_ego.install()
+    krema_ego.install()
     steps = [dict(seen) for seen in install.seen if seen]
     assert [(seen["step"], seen["percent"]) for seen in steps[:3]] == [("download", 0), ("download", 37), ("download", 100)]
     assert [seen["step"] for seen in steps[3:]] == ["check", "install", "install", "import", "import", "import"]
-    assert crema_ego.state()["progress"] is None
+    assert krema_ego.state()["progress"] is None
 
 
 def test_a_failed_install_leaves_no_step_behind(monkeypatch, tmp_path):
     _Install(monkeypatch, tmp_path, signer="")
     with pytest.raises(ValueError):
-        crema_ego.install()
-    assert crema_ego.state()["progress"] is None
+        krema_ego.install()
+    assert krema_ego.state()["progress"] is None
 
 
 class _Browser:
@@ -244,11 +244,11 @@ class _Browser:
         self.running = True  # Ego up; a test closes it to see ego-browser start it
         self.reason = "manual_takeover"
         self.window = {"hwnd": 33, "pid": 44, "created": "100", "title": "owned", "visible": True, "marker": "Crema.Ego.test"}
-        monkeypatch.setattr(crema_ego, "_work_path", lambda session: tmp_path / (session + ".json") if session else
+        monkeypatch.setattr(krema_ego, "_work_path", lambda session: tmp_path / (session + ".json") if session else
                             (_ for _ in ()).throw(ValueError("conversation required")))
-        monkeypatch.setattr(crema_ego, "cli", lambda: "ego-browser")
-        monkeypatch.setattr(crema_ego, "_sdk", self.sdk)
-        monkeypatch.setattr(crema_ego, "_windows", self.windows)
+        monkeypatch.setattr(krema_ego, "cli", lambda: "ego-browser")
+        monkeypatch.setattr(krema_ego, "_sdk", self.sdk)
+        monkeypatch.setattr(krema_ego, "_windows", self.windows)
 
     @property
     def touched(self):
@@ -305,9 +305,9 @@ def test_browser_start_with_ego_up_leaves_every_window_as_it_is(monkeypatch, tmp
     fake = _Browser(monkeypatch, tmp_path)
     fake.running = True
     fake.visible = [{"hwnd": 7, "visible": True}]  # another window stays exactly as it was
-    first = crema_ego.browser("start", "chat-a")
+    first = krema_ego.browser("start", "chat-a")
     assert first["space_id"] == 1 and first["status"] == "working"
-    assert crema_ego.browser("start", "chat-a") == first
+    assert krema_ego.browser("start", "chat-a") == first
     assert fake.started == 0
     assert fake.touched == []
     assert not any(".handOff()" in call for call in fake.calls)
@@ -323,8 +323,8 @@ def test_browser_work_starts_ego_as_ego_does_and_answers_its_usage_question(monk
             fake.visible = [{"hwnd": 5, "visible": True, "title": "새 탭 - ego"},
                             {"hwnd": 9, "visible": True, "title": "Help improve ego(lite)?"}]
         return original(script, **kw)
-    monkeypatch.setattr(crema_ego, "_sdk", sdk)
-    assert crema_ego.browser("start", "chat-a")["status"] == "working"
+    monkeypatch.setattr(krema_ego, "_sdk", sdk)
+    assert krema_ego.browser("start", "chat-a")["status"] == "working"
     assert fake.started == 1
     assert fake.touched == ["decline"]
     assert fake.visible == [{"hwnd": 5, "visible": True, "title": "새 탭 - ego"}]
@@ -332,42 +332,42 @@ def test_browser_work_starts_ego_as_ego_does_and_answers_its_usage_question(monk
 
 def test_work_taken_up_after_ego_closed_lets_ego_browser_start_it(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    first = crema_ego.browser("start", "chat-a")
+    first = krema_ego.browser("start", "chat-a")
     fake.running = False  # Ego closed (with Crema, or by the user); the conversation then takes its work up again
-    assert crema_ego.browser("start", "chat-a") == first
+    assert krema_ego.browser("start", "chat-a") == first
     assert fake.started == 1
 
 
 def test_browser_handoff_resume_same_space_and_normal_window(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    first = crema_ego.browser("start", "chat-a")
-    shown = crema_ego.browser("handoff", "chat-a", page="p1")
+    first = krema_ego.browser("start", "chat-a")
+    shown = krema_ego.browser("handoff", "chat-a", page="p1")
     assert shown == {**first, "status": "waiting_for_user"}
     assert fake.spaces[1]["ownership"] == "agentDelegatedToUser"
-    assert crema_ego.browser("resume", "chat-a", confirmed=True) == first
+    assert krema_ego.browser("resume", "chat-a", confirmed=True) == first
     assert fake.spaces[1]["ownership"] == "agent"
     assert fake.touched[-2:] == ["present", "hide"]
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     assert [a for a, _ in fake.window_calls][-1] == "show"
     assert sum(a == "present" for a, _ in fake.window_calls) == 1
-    crema_ego.browser("resume", "chat-a", confirmed=True)
-    assert crema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
-    assert not crema_ego._work_path("chat-a").exists()
+    krema_ego.browser("resume", "chat-a", confirmed=True)
+    assert krema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
+    assert not krema_ego._work_path("chat-a").exists()
 
 
 def test_a_takeover_by_a_person_resumes_only_with_user_confirmation(monkeypatch, tmp_path):
     # Ego can delegate a hidden Space without Crema ever having presented its window.
-    real_work_path = crema_ego._work_path
+    real_work_path = krema_ego._work_path
     fake = _Browser(monkeypatch, tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(crema_ego, "_work_path", real_work_path)
-    handler = crema_ego.registry.get_entry("crema_ego").handler
+    monkeypatch.setattr(krema_ego, "_work_path", real_work_path)
+    handler = krema_ego.registry.get_entry("krema_ego").handler
     first = json.loads(handler({"action": "start"}, session_id="chat-a"))
     fake.spaces[1]["ownership"] = "agentDelegatedToUser"
-    path = crema_ego._work_path("chat-a")
+    path = krema_ego._work_path("chat-a")
     assert path.is_relative_to(tmp_path)
     saved = path.read_bytes()
-    assert crema_ego._load_work("chat-a")["window"] is None
+    assert krema_ego._load_work("chat-a")["window"] is None
 
     refused = json.loads(handler({"action": "resume"}, session_id="chat-a"))
     assert "confirm" in refused["error"]
@@ -378,7 +378,7 @@ def test_a_takeover_by_a_person_resumes_only_with_user_confirmation(monkeypatch,
     resumed = json.loads(handler({"action": "resume", "confirmed": True}, session_id="chat-a"))
     assert resumed == {**first, "reason": "manual_takeover"}
     assert fake.spaces[1]["ownership"] == "agent"
-    assert crema_ego._load_work("chat-a")["phase"] == "working"
+    assert krema_ego._load_work("chat-a")["phase"] == "working"
     assert fake.touched == []  # no window was claimed, so no window is hidden or shown
     assert json.loads(handler({"action": "start"}, session_id="chat-a")) == first
 
@@ -387,17 +387,17 @@ def test_a_page_prompt_handoff_is_taken_back_without_the_user_and_says_why(monke
     # 2026-10-30: a bank page reaching its security program on this PC made Ego give the hidden Space to the user;
     # nobody had touched it, and the chat stopped until 주인님 said to go on.
     fake = _Browser(monkeypatch, tmp_path)
-    handler = crema_ego.registry.get_entry("crema_ego").handler
+    handler = krema_ego.registry.get_entry("krema_ego").handler
     first = json.loads(handler({"action": "start"}, session_id="chat-a"))
     fake.spaces[1]["ownership"] = "agentDelegatedToUser"
     fake.reason = "local_network_access"
     resumed = json.loads(handler({"action": "resume"}, session_id="chat-a"))
     assert resumed == {**first, "reason": "local_network_access"}
     assert fake.spaces[1]["ownership"] == "agent"
-    assert crema_ego._load_work("chat-a")["phase"] == "working"
+    assert krema_ego._load_work("chat-a")["phase"] == "working"
     assert fake.touched == []
     # A Space Crema handed to the user still waits for the user's word, whatever Ego says.
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     assert "confirm" in json.loads(handler({"action": "resume"}, session_id="chat-a"))["error"]
     assert fake.spaces[1]["ownership"] == "agentDelegatedToUser"
 
@@ -406,7 +406,7 @@ def test_a_page_prompt_handoff_is_taken_back_without_the_user_and_says_why(monke
                                      "takeover_refused", "takeover_unconfirmed"])
 def test_automatic_handoff_keeps_ownership_and_failure_guards(monkeypatch, tmp_path, failure):
     fake = _Browser(monkeypatch, tmp_path)
-    handler = crema_ego.registry.get_entry("crema_ego").handler
+    handler = krema_ego.registry.get_entry("krema_ego").handler
     handler({"action": "start"}, session_id="chat-a")
     fake.spaces[1]["ownership"] = "agentDelegatedToUser"
     if failure == "renamed":
@@ -423,8 +423,8 @@ def test_automatic_handoff_keeps_ownership_and_failure_guards(monkeypatch, tmp_p
             if failure == "takeover_unconfirmed":
                 return {"id": 1}  # a successful call is not proof of agent ownership
         return original(script, **kw)
-    monkeypatch.setattr(crema_ego, "_sdk", sdk)
-    saved = crema_ego._work_path("chat-a").read_bytes()
+    monkeypatch.setattr(krema_ego, "_sdk", sdk)
+    saved = krema_ego._work_path("chat-a").read_bytes()
     spaces = json.loads(json.dumps(fake.spaces))
     refused = json.loads(handler({"action": "resume", "confirmed": True}, session_id="chat-a"))
     assert "error" in refused
@@ -434,45 +434,45 @@ def test_automatic_handoff_keeps_ownership_and_failure_guards(monkeypatch, tmp_p
         assert "did not return control" in refused["error"]
     else:
         assert not any("takeOverTaskSpace" in call for call in fake.calls)
-    assert crema_ego._work_path("chat-a").read_bytes() == saved
+    assert krema_ego._work_path("chat-a").read_bytes() == saved
     assert json.loads(json.dumps(fake.spaces)) == spaces
     assert fake.touched == []
 
 
 def test_keys_typed_into_the_space_name_during_handoff_keep_the_space(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    first = crema_ego.browser("start", "chat-a")
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    first = krema_ego.browser("start", "chat-a")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     fake.spaces[1]["name"] += "hrh"  # typed while Ego's picker had the caret in the name (2026-10-28)
-    assert crema_ego.browser("resume", "chat-a", confirmed=True) == first
+    assert krema_ego.browser("resume", "chat-a", confirmed=True) == first
     assert fake.spaces[1]["ownership"] == "agent"
-    assert crema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
+    assert krema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
 
 
 def test_browser_waits_for_human_and_does_not_finish_their_window(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    krema_ego.browser("start", "chat-a")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     calls = len(fake.touched)
     with pytest.raises(ValueError, match="confirm"):
-        crema_ego.browser("resume", "chat-a")
+        krema_ego.browser("resume", "chat-a")
     with pytest.raises(ValueError, match="still has"):
-        crema_ego.browser("finish", "chat-a")
+        krema_ego.browser("finish", "chat-a")
     with pytest.raises(ValueError, match="with the user"):
-        crema_ego.browser("start", "chat-a")
+        krema_ego.browser("start", "chat-a")
     assert len(fake.touched) == calls
     assert fake.spaces[1]["ownership"] == "agentDelegatedToUser"
 
 
 def test_browser_does_not_claim_another_chat_or_replaced_space(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
+    krema_ego.browser("start", "chat-a")
     with pytest.raises(ValueError, match="No browser work"):
-        crema_ego.browser("handoff", "chat-b", page="p1")
+        krema_ego.browser("handoff", "chat-b", page="p1")
     fake.spaces[1]["name"] = "someone else's Space"
     before = len(fake.touched)
     with pytest.raises(ValueError, match="no longer exists"):
-        crema_ego.browser("handoff", "chat-a", page="p1")
+        krema_ego.browser("handoff", "chat-a", page="p1")
     assert len(fake.touched) == before
 
 
@@ -480,88 +480,88 @@ def test_a_space_closed_outside_krema_does_not_lock_the_chat_out(monkeypatch, tm
     # A chat's own script closed its Space with the SDK's finish() (2026-10-29): Crema's note of it stayed, and every
     # later start and finish failed with 'no longer exists' until the note was removed by hand.
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
+    krema_ego.browser("start", "chat-a")
     del fake.spaces[1]
-    again = crema_ego.browser("start", "chat-a")
+    again = krema_ego.browser("start", "chat-a")
     assert again["status"] == "working" and again["space_name"] == fake.spaces[1]["name"]
     del fake.spaces[1]
-    assert crema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
-    assert not crema_ego._work_path("chat-a").exists()
+    assert krema_ego.browser("finish", "chat-a") == {"status": "finished", "space_id": 1}
+    assert not krema_ego._work_path("chat-a").exists()
 
 
 def test_failed_gui_selection_does_not_hand_control_to_user(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
+    krema_ego.browser("start", "chat-a")
     original = fake.windows
     def windows(action, **kw):
         if action == "present":
             raise OSError("Space picker unavailable")
         return original(action, **kw)
-    monkeypatch.setattr(crema_ego, "_windows", windows)
+    monkeypatch.setattr(krema_ego, "_windows", windows)
     with pytest.raises(OSError, match="picker"):
-        crema_ego.browser("handoff", "chat-a", page="p1")
+        krema_ego.browser("handoff", "chat-a", page="p1")
     assert fake.spaces[1]["ownership"] == "agent"
-    assert crema_ego._load_work("chat-a")["window"] is None
+    assert krema_ego._load_work("chat-a")["window"] is None
 
 
 def test_failed_takeover_restores_the_users_normal_window(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    krema_ego.browser("start", "chat-a")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     original = fake.sdk
     def sdk(script, **_):
         if "takeOverTaskSpace" in script:
             raise OSError("Ego refused takeover")
         return original(script)
-    monkeypatch.setattr(crema_ego, "_sdk", sdk)
+    monkeypatch.setattr(krema_ego, "_sdk", sdk)
     with pytest.raises(OSError, match="refused"):
-        crema_ego.browser("resume", "chat-a", confirmed=True)
+        krema_ego.browser("resume", "chat-a", confirmed=True)
     assert [action for action, _ in fake.window_calls][-2:] == ["hide", "show"]
-    assert crema_ego._load_work("chat-a")["phase"] == "waiting_for_user"
+    assert krema_ego._load_work("chat-a")["phase"] == "waiting_for_user"
 
 
 def test_start_cannot_ignore_disabled_browser(monkeypatch, tmp_path, config):
     fake = _Browser(monkeypatch, tmp_path)
     config["skills"]["disabled"].append("ego-browser")
     with pytest.raises(ValueError, match="Enable"):
-        crema_ego.browser("start", "chat-a")
+        krema_ego.browser("start", "chat-a")
     assert fake.calls == [] and fake.started == 0
 
 
 def test_handoff_requires_existing_page_and_verified_gui(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
+    krema_ego.browser("start", "chat-a")
     with pytest.raises(ValueError, match="page label"):
-        crema_ego.browser("handoff", "chat-a")
+        krema_ego.browser("handoff", "chat-a")
     original = fake.windows
-    monkeypatch.setattr(crema_ego, "_windows", lambda action, **kw: {"window": fake.window} if action == "present"
+    monkeypatch.setattr(krema_ego, "_windows", lambda action, **kw: {"window": fake.window} if action == "present"
                         else original(action, **kw))
     with pytest.raises(OSError, match="normal GUI"):
-        crema_ego.browser("handoff", "chat-a", page="p1")
+        krema_ego.browser("handoff", "chat-a", page="p1")
     assert fake.spaces[1]["ownership"] == "agent"
 
 
 def test_browser_tool_rejects_a_missing_session(monkeypatch, tmp_path):
     _Browser(monkeypatch, tmp_path)
-    result = json.loads(crema_ego.crema_ego({"action": "start"}))
+    result = json.loads(krema_ego.krema_ego({"action": "start"}))
     assert "conversation required" in str(result)
 
 
 def test_krema_platform_exposes_the_single_browser_lifecycle():
     from toolsets import TOOLSETS
-    assert "crema_ego" in TOOLSETS["hermes-api-server"]["tools"]
+    assert "krema_ego" in TOOLSETS["hermes-api-server"]["tools"]
 
 
 def test_replaced_window_cannot_take_control_back_from_human(monkeypatch, tmp_path):
     fake = _Browser(monkeypatch, tmp_path)
-    crema_ego.browser("start", "chat-a")
-    crema_ego.browser("handoff", "chat-a", page="p1")
+    krema_ego.browser("start", "chat-a")
+    krema_ego.browser("handoff", "chat-a", page="p1")
     original = fake.windows
     def windows(action, **kw):
         if action == "hide":
             raise OSError("Ego window ownership changed")
         return original(action, **kw)
-    monkeypatch.setattr(crema_ego, "_windows", windows)
+    monkeypatch.setattr(krema_ego, "_windows", windows)
     with pytest.raises(OSError, match="ownership changed"):
-        crema_ego.browser("resume", "chat-a", confirmed=True)
+        krema_ego.browser("resume", "chat-a", confirmed=True)
     assert fake.spaces[1]["ownership"] == "agentDelegatedToUser"

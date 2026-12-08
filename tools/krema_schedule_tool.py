@@ -94,7 +94,7 @@ def server_scheduled(job, *, cancel_event=None, extra_prompt=None):
     config = load_config_readonly()
     startup = engine_input(config)
     if not startup or not (startup["schedules"].get("heartbeat") if heartbeat is not None
-                           else "crema_schedule" in startup["tools"]["chat"]):
+                           else "krema_schedule" in startup["tools"]["chat"]):
         return result("failed", "이 계정은 개인 예약을 실행할 수 없습니다.")
     when = scheduled_instant(job.get("_scheduled_instant") or job.get("next_run_at"))
     if when is None:
@@ -271,7 +271,7 @@ def _view(job: dict) -> dict:
             **({"last_error": job["last_error"]} if job.get("last_error") else {})}
 
 
-def crema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
+def krema_schedule(args: Dict[str, Any], session_id: str = "", **_: Any) -> str:
     from agent import krema_file_turns
     from cron import jobs
 
@@ -344,8 +344,8 @@ def _schema_overrides() -> Dict[str, Any]:
 
 
 registry.register(
-    name="crema_schedule", toolset="crema_schedule", emoji="⏰",
-    schema={"name": "crema_schedule",
+    name="krema_schedule", toolset="krema_schedule", emoji="⏰",
+    schema={"name": "krema_schedule",
             "description": LEAD + LOCAL_RUNS + REST,
             "parameters": {"type": "object", "properties": {
                 "action": {"type": "string", "enum": ["create", "list", "update", "pause", "resume", "remove"]},
@@ -355,6 +355,6 @@ registry.register(
                 "name": {"type": "string", "description": "create, update: a short name the user will recognize."},
                 "id": {"type": "string", "description": "update, pause, resume, remove: the id from list."},
             }, "required": ["action"]}},
-    handler=crema_schedule,
+    handler=krema_schedule,
     dynamic_schema_overrides=_schema_overrides,
 )

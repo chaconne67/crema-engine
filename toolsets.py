@@ -132,16 +132,16 @@ TOOLSETS = {
     "knowledge": _ts("Knowledge notebook of what was learned with this user", ["knowledge_search", "knowledge_get",
                                                                                "knowledge_write", "knowledge_think"]),
     # Crema: "백업해 줘" (tools/krema_backup_tool.py), since Settings has no 기억 section.
-    "backup": _ts("Back up chats, memory and settings into one file without keys", ["crema_backup"]),
+    "backup": _ts("Back up chats, memory and settings into one file without keys", ["krema_backup"]),
     # Crema: messages between the user's chats (tools/krema_chats_tool.py).
-    "crema_chats": _ts("List the user's other chats and send one a message", ["crema_chats"]),
+    "krema_chats": _ts("List the user's other chats and send one a message", ["krema_chats"]),
     # Crema: scheduled tasks handed to the chat that made them (tools/krema_schedule_tool.py).
-    "crema_schedule": _ts("Schedule work for this chat at a time or on a repeat", ["crema_schedule"]),
+    "krema_schedule": _ts("Schedule work for this chat at a time or on a repeat", ["krema_schedule"]),
     # Crema: a request the agent could not do because of Crema, for 오류 정보 보내기 (tools/krema_failures.py).
-    "crema_unmet": _ts("Record a request Crema fell short of, kinds only", ["crema_unmet"]),
-    # Crema: connect an MCP server the user gives the address of (tools/crema_services.py).
-    "crema_services": _ts("Connect, list and remove the services the agent works in", ["crema_services"]),
-    "crema_ego": _ts("Hidden Ego browser work and human login handoff", ["crema_ego"]),
+    "krema_unmet": _ts("Record a request Crema fell short of, kinds only", ["krema_unmet"]),
+    # Crema: connect an MCP server the user gives the address of (tools/krema_services.py).
+    "krema_services": _ts("Connect, list and remove the services the agent works in", ["krema_services"]),
+    "krema_ego": _ts("Hidden Ego browser work and human login handoff", ["krema_ego"]),
     # Crema: the user's mail accounts, connected in Settings → 메일 연결 (tools/krema_mail_tool.py).
     "mail": _ts("The user's mail: find, read, sort and send", ["mail"]),
     # Crema: the user's Google Calendar and Drive, each connected on its own (tools/krema_google.py).
@@ -219,8 +219,8 @@ TOOLSETS = {
         ["read_file", "write_file", "patch", "search_files", "terminal", "process_manage",
          "todo_list", "clarify", "web_search", "web_extract", "vision_analyze",
          "memory", "session_search", "skills_list", "skill_view", "skill_manage",
-         "knowledge_search", "knowledge_get", "knowledge_write", "knowledge_think", "crema_backup", "crema_chats", "crema_schedule",
-         "mail", "calendar", "drive", "crema_services", "crema_ego", "crema_unmet"],
+         "knowledge_search", "knowledge_get", "knowledge_write", "knowledge_think", "krema_backup", "krema_chats", "krema_schedule",
+         "mail", "calendar", "drive", "krema_services", "krema_ego", "krema_unmet"],
     ),
     "hermes-cli": _bundle("Full interactive CLI toolset - all default tools plus cronjob management",
                           KREMA_RESTRICTED_BROWSER_TOOLS),

@@ -36,7 +36,7 @@ def upstream(monkeypatch):
             message = {"role": "assistant", "content": "연결 확인 완료"}
         elif mode["tools"]:
             message = {"role": "assistant", "content": None, "tool_calls": [{"id": "t1", "type": "function",
-                "function": {"name": "crema_connection_check", "arguments": '{"city":"서울"}'}}]}
+                "function": {"name": "krema_connection_check", "arguments": '{"city":"서울"}'}}]}
         else:
             message = {"role": "assistant", "content": "I did not call a tool"}
         return httpx.Response(200, json={"choices": [{"message": message}]})

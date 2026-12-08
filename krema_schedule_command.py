@@ -1,6 +1,6 @@
 """Crema: the /once and /repeat commands (주인님 2026-11-26: 한 번 실행, 정한 시각에 반복, 간격 반복(하트비트) 셋).
 
-A command makes the same scheduled task the chat's own crema_schedule tool makes (tools/krema_schedule_tool.py), so it
+A command makes the same scheduled task the chat's own krema_schedule tool makes (tools/krema_schedule_tool.py), so it
 runs in that chat as any scheduled task does. The time comes in a fixed form read here, so no model is called; a time
 said in other words is still asked of the chat."""
 
@@ -36,7 +36,7 @@ def _split(text, count):
 
 
 def once(text, now):
-    """``(when, task)`` for the crema_schedule tool. A clock time alone is its next one."""
+    """``(when, task)`` for the krema_schedule tool. A clock time alone is its next one."""
     words, task = _split(text, 1)
     if words:
         duration = re.fullmatch(r"(\d+)\s*(m|분|h|시간|d|일)", words[0])
@@ -107,10 +107,10 @@ def command(*, session, kind, arg):
     from krema_startup import engine_input
     from cron import jobs
     from hermes_cli.config import load_config_readonly
-    from tools.krema_schedule_tool import crema_schedule
+    from tools.krema_schedule_tool import krema_schedule
 
     startup = engine_input(load_config_readonly())
-    if not startup or "crema_schedule" not in startup["tools"]["chat"]:
+    if not startup or "krema_schedule" not in startup["tools"]["chat"]:
         return {"error": "이 대화에서 예약을 사용할 수 없습니다."}
     if kind not in USAGE or not isinstance(arg, str) or len(arg) > 8000:
         return {"error": "예약 명령을 확인해 주세요."}
@@ -118,7 +118,7 @@ def command(*, session, kind, arg):
         return {"error": "예약을 만들 대화를 확인해 주세요."}
     text = arg.strip()
     if not text:
-        listed = json.loads(crema_schedule({"action": "list"}, session_id=session))
+        listed = json.loads(krema_schedule({"action": "list"}, session_id=session))
         if "error" in listed:
             return {"error": "이 대화의 예약을 읽지 못했습니다.", "usage": USAGE[kind]}
         mine = [task for task in listed["tasks"] if task["this_chat"] and not task["done"]
@@ -131,7 +131,7 @@ def command(*, session, kind, arg):
     refused = _server_chat_refused(session)
     if refused:
         return {"error": refused}
-    made = json.loads(crema_schedule({"action": "create", "when": when, "task": task}, session_id=session))
+    made = json.loads(krema_schedule({"action": "create", "when": when, "task": task}, session_id=session))
     if "error" in made:
         return {"error": "예약을 만들지 못했습니다: " + made["error"]}
     return {"created": made["created"]}

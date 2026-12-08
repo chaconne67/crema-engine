@@ -290,13 +290,13 @@ def test_gateway_profile_preserves_tools_hooks_and_schedules(app, tmp_path, monk
         if "backup" in chat["disabledToolsets"]:
             chat["disabledToolsets"].remove("backup")
             for field, item in (
-                ("enabledToolsets", "backup"), ("selected", "crema_backup"),
-                ("schemasBeforeToolSearchWithoutCredentials", "crema_backup"),
+                ("enabledToolsets", "backup"), ("selected", "krema_backup"),
+                ("schemasBeforeToolSearchWithoutCredentials", "krema_backup"),
             ):
                 chat[field] = sorted([*chat[field], item])
             field = "schemasAfterToolSearchWithoutCredentials"
             if "tool_search" not in chat[field]:
-                chat[field] = sorted([*chat[field], "crema_backup"])
+                chat[field] = sorted([*chat[field], "krema_backup"])
         check_tools(config, "api_server", chat)
         check_tools(config, "cron", expected["cron"])
         from agent import outbound_webhooks

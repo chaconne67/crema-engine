@@ -33,9 +33,10 @@ Krema Local은 Windows PC에서 실행한다. 아래는 Windows용 Krema Local�
 
 ## 참고 파일을 읽는 법
 
-- 본문의 줄은 Krema·Jabis·Krema Local에 함께 맞다.
-- Krema·Jabis에만 맞는 줄에는 그 줄에 Krema·Jabis, Krema, Jabis, 계정 등급(개발자·직원·FC), PC 앱 가운데 하나를 밝혔다. 하위 항목은 그 위 항목에, 표의 줄은 표 바로 위 문장에 밝힌 것도 따른다. 여기서 Krema는 Krema Local이 아닌 Krema다.
-- 절 전체가 일부 제품이나 등급의 이야기이면 제목 바로 아래에 "이 절은 Krema·Jabis 이야기다."처럼 적었다. 그 절 아래의 작은 절도 같다. 이 문장이 없으면 절의 제목이나 첫 줄은 다른 줄의 제품을 정하지 않는다.
+- 아무 표시가 없는 본문의 줄은 Krema·Jabis·Krema Local에 함께 맞다.
+- 줄에 제품(Krema·Jabis, Krema, Jabis, Krema Local), 계정 등급(개발자·직원·FC), PC 앱 가운데 하나를 밝혔으면 그 줄은 밝힌 제품·등급에만 맞다. 하위 항목은 그 위 항목에, 표의 줄은 표 바로 위 문장에 밝힌 것도 따른다.
+- Krema라고만 밝힌 줄은 Krema에만 맞고 Jabis와 Krema Local에는 맞지 않는다.
+- 절 전체가 일부 제품이나 등급의 이야기이면 제목 바로 아래에 "이 절은 Krema·Jabis 이야기다."처럼 적었다. 예외로 제목이 **Krema Local에서는**인 절은 그 제목이 범위를 정한다. 어느 경우든 그 절 아래의 작은 절도 같다. 그 밖에는 절의 제목이나 첫 줄이 다른 줄의 제품을 정하지 않는다.
 - Krema Local에만 있거나 Krema Local에서 다르게 동작하는 것은 같은 파일의 **Krema Local에서는** 절에 있다. Krema Local에 대해 답할 때는 그 절을 먼저 따른다.
 - **Krema Local에서는** 절의 방법은 Krema·Jabis 사용자에게 안내하지 않는다. 그 절에만 있는 기능을 Krema·Jabis 사용자가 물으면 "Krema(또는 Jabis)에는 없다"고 답한다.
 - 지금 사용자가 쓰는 제품은 에이전트가 맨 앞에서 받는 제품 안내로 안다: [작업 방식과 지침](references/engine.md#작업-방식과-지침). 답이 제품이나 계정 등급에 따라 달라지는데 그것을 알 수 없으면 사용자에게 묻는다.

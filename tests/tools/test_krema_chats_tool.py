@@ -105,3 +105,18 @@ def test_without_session_collaboration_the_tool_offers_no_contacts_or_work(monke
     assert plain["description"].startswith("Message, start or read the user's other chats (search: session_search).")
     # The shared schema is untouched.
     assert "work" in registry.get_schema("krema_chats")["parameters"]["properties"]["action"]["enum"]
+
+
+def test_an_old_toolset_name_kept_in_a_profile_still_turns_its_tool_on_and_off():
+    # The Krema toolsets had other names before 2026-12-09 (7단계 묶음 3, model_tools._LEGACY_TOOLSET_MAP); a kept
+    # profile setting can still say them.
+    from model_tools import _LEGACY_TOOLSET_MAP, _apply_toolset_selection
+
+    krema = {"krema_chats", "krema_schedule", "krema_unmet", "krema_services", "krema_ego"}
+    old = {name: tools[0] for name, tools in _LEGACY_TOOLSET_MAP.items() if tools[0] in krema}
+    assert set(old.values()) == krema and not krema & set(old)
+    tools = set()
+    _apply_toolset_selection(tools, list(old), True, disable=False)
+    assert tools == krema
+    _apply_toolset_selection(tools, [name for name, tool in old.items() if tool == "krema_ego"], True, disable=True)
+    assert "krema_ego" not in tools and "krema_chats" in tools

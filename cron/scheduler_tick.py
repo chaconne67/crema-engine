@@ -36,9 +36,7 @@ def tick(verbose=True, adapters=None, loop=None, sync=True, *, can_dispatch=None
     from hermes_cli.backend_retirement import retirement
 
     gate = contextlib.nullcontext((True, None))
-    # The server's variable had another name before 2026-12-10 (7단계 반영 A'); it sets both until the release that
-    # drops the old one.
-    if os.environ.get("KREMA_ROLLOUT_DIR") or os.environ.get("CREMA_ROLLOUT_DIR"):
+    if os.environ.get("KREMA_ROLLOUT_DIR"):
         from rollout_gate import work
         gate = work()
     # Hold admission through the entire scan/advance/submit handoff. A predicate alone races

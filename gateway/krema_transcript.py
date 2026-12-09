@@ -8,7 +8,9 @@ Hermes desktop reads. The rows keep the ids the screen matches questions and ans
 sent with the question, an answer's end lines and how its turn ended).
 
 A ``hidden`` row (an answer the finish check held back, the note only the model sees, a wake) keeps its
-place and identity with no content, so pages stay aligned and the screen draws nothing for it.
+place and identity with no content, so pages stay aligned and the screen draws no words for it. A hidden
+assistant row also keeps its thinking: the page that ran the turn showed it while the answer was held, and a
+reopened chat shows the same work (its '…초 동안 작업함' line).
 """
 
 _KEYS = (
@@ -17,6 +19,7 @@ _KEYS = (
     "platform_message_id", "message_uid", "display_content", "display_commentary", "display_reasoning",
     "tool_call_labels")
 _HIDDEN_KEYS = ("id", "session_id", "role", "timestamp", "display_kind", "platform_message_id", "message_uid")
+_THINKING_KEYS = ("reasoning", "reasoning_content", "display_reasoning")
 
 
 def krema_message_rows(rows, *, home, inline_images):
@@ -26,6 +29,7 @@ def krema_message_rows(rows, *, home, inline_images):
 
     projected = _project_for_display([_project_client_message(row) for row in rows], home=home,
                                      inline_images=inline_images)
-    return [{key: row[key] for key in _HIDDEN_KEYS if key in row} | {"content": ""}
+    return [{key: row[key] for key in _HIDDEN_KEYS + (_THINKING_KEYS if row.get("role") == "assistant" else ())
+             if key in row} | {"content": ""}
             if row.get("display_kind") == "hidden" else {key: row[key] for key in _KEYS if key in row}
             for row in projected]

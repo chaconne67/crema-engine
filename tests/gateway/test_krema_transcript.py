@@ -36,14 +36,14 @@ async def _rows(adapter, sid, query=""):
 
 
 @pytest.mark.asyncio
-async def test_rows_carry_ids_and_display_info_and_hidden_rows_are_empty(adapter):
+async def test_rows_carry_ids_and_display_info_and_hidden_rows_are_empty_but_keep_thinking(adapter):
     adapter, db = adapter
     sid = seed_session(db, "krema-view", "api_server")
     seed_messages(db, sid,
                   {"role": "user", "content": [{"type": "text", "text": "보고서 정리해 줘\n\n[안내] 끝줄"},
                                                {"type": "image_url", "image_url": {"url": IMAGE}}],
                    "display_metadata": QUESTION, "platform_message_id": "run_1"},
-                  {"role": "assistant", "content": "held answer", "display_kind": "hidden", "reasoning": "secret"},
+                  {"role": "assistant", "content": "held answer", "display_kind": "hidden", "reasoning": "thinking"},
                   {"role": "user", "content": "[System note] check", "display_kind": "hidden"},
                   {"role": "assistant", "content": "final answer", "display_metadata": {"next_input": "다음"}})
     rows = await _rows(adapter, sid, "?include_compacted=true&inline_images=false")
@@ -51,10 +51,11 @@ async def test_rows_carry_ids_and_display_info_and_hidden_rows_are_empty(adapter
     assert question["display_metadata"] == QUESTION and question["platform_message_id"] == "run_1"
     assert all(row["message_uid"] for row in rows)
     assert "base64" not in str(question["content"])  # inline_images=false: the image part is a placeholder
+    # The held answer keeps its place, identity and thinking (the reopened chat's work line), never its words.
     assert set(held) == {"id", "session_id", "role", "timestamp", "display_kind", "platform_message_id",
-                         "message_uid", "content"}
-    assert held["content"] == "" and held["display_kind"] == "hidden"
-    assert note["content"] == "" and note["display_kind"] == "hidden"
+                         "message_uid", "content", "reasoning", "reasoning_content"}
+    assert held["content"] == "" and held["display_kind"] == "hidden" and held["reasoning"] == "thinking"
+    assert note["content"] == "" and note["display_kind"] == "hidden" and "reasoning" not in note
     assert answer["content"] == "final answer" and answer["display_metadata"] == {"next_input": "다음"}
     assert "api_content" not in answer and "codex_message_items" not in answer
     # The default view keeps the stored image (the dashboard route's default).

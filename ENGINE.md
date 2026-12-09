@@ -5,7 +5,7 @@ The Crema engine is a fork of [NousResearch/hermes-agent](https://github.com/Nou
 Files keep their upstream paths and names so upstream changes can be compared and taken file by file.
 
 - Upstream base: the commit pointed to by the `hermes-upstream` branch.
-- Crema app: https://github.com/chaconne67/crema
+- Crema app: https://github.com/chaconne67/krema
 
 ## Rules for the Crema branch
 

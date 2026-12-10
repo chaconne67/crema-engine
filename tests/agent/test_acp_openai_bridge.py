@@ -139,6 +139,22 @@ def test_malformed_and_empty_input_never_raises():
     assert cleaned == "hi"
 
 
+def test_a_block_with_broken_json_still_names_its_call_so_the_error_reaches_the_model():
+    # 2026-12-10 Krema ceo: a long document_write payload closed with one bracket too many. The block was
+    # stripped and dropped, so the turn ended on "I'll add the sheets now" with nothing run, four times.
+    body = '{"id": "c1", "type": "function", "function": {"name": "tool_call", "arguments": {"calls": [{"name": "document_write", "arguments": {"rows": [1]}}]}}}]}'
+    calls, cleaned = extract_tool_calls_from_text(f"시트를 추가하겠습니다.\n<tool_call>{body}</tool_call>")
+    assert [c.function.name for c in calls] == ["tool_call"]
+    assert calls[0].function.arguments == body
+    try:
+        json.loads(calls[0].function.arguments)
+    except json.JSONDecodeError:
+        pass
+    else:
+        raise AssertionError("arguments must stay unparsable so Hermes reports the error")
+    assert cleaned == "시트를 추가하겠습니다."
+
+
 # ── streaming shape ──────────────────────────────────────────────────────────
 
 

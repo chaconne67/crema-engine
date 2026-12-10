@@ -18,6 +18,8 @@ from typing import Any, Iterable
 from openai.types.chat.chat_completion_message_tool_call import ChatCompletionMessageToolCall, Function
 
 TOOL_CALL_BLOCK_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+# The function name of a <tool_call> body whose JSON does not parse (a long payload with a bracket too many).
+_BROKEN_CALL_NAME_RE = re.compile(r"\"function\"\s*:\s*\{\s*\"name\"\s*:\s*\"([^\"\\]+)\"")
 TOOL_CALL_JSON_RE = re.compile(
     r"\{\s*\"id\"\s*:\s*\"[^\"]+\"\s*,\s*\"type\"\s*:\s*\"function\"\s*,\s*\"function\"\s*:\s*\{.*?\}\s*\}", re.DOTALL
 )
@@ -130,12 +132,19 @@ def render_tool_bridge_sections(
     return sections
 
 
-def _parse_tool_call(raw_json: str, ordinal: int) -> ChatCompletionMessageToolCall | None:
-    """One ``<tool_call>`` JSON body → tool call, or None when malformed. Missing id → ``acp_call_<ordinal>``."""
+def _parse_tool_call(raw_json: str, ordinal: int, *, block: bool = False) -> ChatCompletionMessageToolCall | None:
+    """One ``<tool_call>`` JSON body → tool call, or None when malformed. Missing id → ``acp_call_<ordinal>``.
+
+    A ``<tool_call>`` block (``block``) whose JSON does not parse but names its function still becomes that call,
+    with the unparsed body as its arguments: Hermes' invalid-JSON handling then asks the model again and finally
+    returns the parse error to it, instead of the call vanishing and the turn ending on "I'll do it now"."""
     try:
         obj = json.loads(raw_json)
     except Exception:
-        return None
+        name = _BROKEN_CALL_NAME_RE.search(raw_json) if block else None
+        if name is None:
+            return None
+        return build_openai_tool_call(call_id=f"acp_call_{ordinal}", name=name.group(1).strip(), arguments=raw_json)
     named = _named_function(obj)
     if named is None:
         return None
@@ -158,7 +167,7 @@ def extract_tool_calls_from_text(text: str) -> tuple[list[ChatCompletionMessageT
     consumed_spans: list[tuple[int, int]] = []
     for pattern, group in ((TOOL_CALL_BLOCK_RE, 1), (TOOL_CALL_JSON_RE, 0)):
         for m in pattern.finditer(text):
-            call = _parse_tool_call(m.group(group), len(extracted) + 1)
+            call = _parse_tool_call(m.group(group), len(extracted) + 1, block=pattern is TOOL_CALL_BLOCK_RE)
             if call is not None:
                 extracted.append(call)
             consumed_spans.append((m.start(), m.end()))

@@ -520,3 +520,31 @@ def test_text_projection_preserves_prose_without_streaming_tool_syntax(form):
         if form != "ordinary_json":
             assert '<tool_call>' not in "".join(output)
             assert '"function"' not in "".join(output)
+
+
+def test_account_usage_keeps_bucket_without_reset_time(monkeypatch):
+    """agy /usage omits reset_time on an unused bucket (2026-12-10 real output); the other windows still show."""
+    import json
+    import subprocess
+
+    profile = get_provider_profile("gemini-agy")
+    monkeypatch.setattr(type(profile), "external_process_allowed", lambda self: True)
+    monkeypatch.setattr(type(profile), "_executable", lambda self: "agy")
+    groups = [
+        {"name": "Gemini Models", "buckets": [
+            {"id": "gemini-weekly", "name": "Weekly Limit Remaining", "window": "weekly",
+             "remaining_fraction": 0.25, "reset_time": "2026-12-13T03:10:49Z"},
+            {"id": "gemini-5h", "name": "Five Hour Limit Remaining", "window": "5h",
+             "remaining_fraction": 0.5, "reset_time": "2026-12-10T05:45:55Z"}]},
+        {"name": "Claude and GPT models", "buckets": [
+            {"id": "3p-5h", "name": "Five Hour Limit Remaining", "window": "5h", "remaining_fraction": 1}]},
+    ]
+    stdout = json.dumps({"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": groups}}})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=stdout))
+
+    windows = profile.fetch_account_usage().windows
+    assert [(w.label, w.used_percent, w.reset_at and w.reset_at.isoformat()) for w in windows] == [
+        ("주간 한도 · Gemini Models", 75.0, "2026-12-13T03:10:49+00:00"),
+        ("5시간 한도 · Gemini Models", 50.0, "2026-12-10T05:45:55+00:00"),
+        ("5시간 한도 · Claude and GPT models", 0.0, None),
+    ]

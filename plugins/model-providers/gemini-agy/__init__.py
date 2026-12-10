@@ -115,7 +115,7 @@ class GeminiAGYProfile(ProviderProfile):
             AccountUsageWindow(
                 label=f"{_USAGE_WINDOWS.get(bucket.get('window'), bucket['name'])} · {group['name']}",
                 used_percent=(1 - bucket["remaining_fraction"]) * 100,
-                reset_at=datetime.fromisoformat(bucket["reset_time"].replace("Z", "+00:00")))
+                reset_at=datetime.fromisoformat(reset.replace("Z", "+00:00")) if (reset := bucket.get("reset_time")) else None)
             for group in json.loads(done.stdout)["command"]["data"]["groups"] for bucket in group["buckets"]
         ]
         return AccountUsageSnapshot(provider=self.name, source="agy_usage_command",

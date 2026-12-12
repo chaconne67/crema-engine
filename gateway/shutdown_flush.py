@@ -477,13 +477,13 @@ def recover_gateway_pending(runner) -> int:
         token = set_hermes_home_override(str(home))
         try:
             count, held_back = recover_pending_spool(session_resolver=resolve)
+            store.mark_spooled_drop_sessions(held_back)
         except Exception:  # one profile's unreadable spool must not strand the others'
             logger.warning("Pending-message recovery failed for profile %s", name, exc_info=True)
             continue
         finally:
             reset_hermes_home_override(token)
         recovered += count
-        store.mark_spooled_drop_sessions(held_back)
     return recovered
 
 

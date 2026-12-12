@@ -259,24 +259,32 @@ class SessionPersistenceMixin:
         except (AttributeError, RuntimeError):
             return None  # degrades to the JSONL fallback, as a failed open does
 
+    def _transcript_profile(self) -> Optional[str]:
+        """The active named profile on a multiplexed gateway. The runtime, not the client, sets the home."""
+        if not getattr(getattr(self, "config", None), "multiplex_profiles", False):
+            return None
+        from hermes_constants import get_hermes_home
+        home = Path(get_hermes_home())
+        root = getattr(self, "_routing_home", None)
+        return home.name if root is not None and home.parent == root / "profiles" else None
+
     def _owner_key_for_session_id(self, session_id: Optional[str]) -> Optional[str]:
-        """The routing key that owns *session_id*, or None. The published index is authoritative;
-        ``_session_owner_hints`` covers the window where ownership is proven but routing not yet
-        published. Deliberately lock-free: several callers already hold ``_lock``."""
+        """Never choose the first match across profiles. The API permits profile-local session ids."""
         if not session_id:
             return None
-        try:
-            for entry in list(self._entries.values()):
-                if entry.session_id == session_id:
-                    return entry.session_key
-        except Exception:
-            pass  # bare stores / foreign entry objects in suites
-        return (getattr(self, "_session_owner_hints", None) or {}).get(session_id)
+        profile = self._transcript_profile()
+        keys = [key for key, entry in list(getattr(self, "_entries", {}).items()) if entry.session_id == session_id]
+        if not keys:
+            keys = [(getattr(self, "_session_owner_hints", None) or {}).get(session_id)]
+        if profile is not None:
+            keys = [key for key in keys if key and self._named_profile_for_key(key) == profile]
+        if len(keys) > 1 and len({self._named_profile_for_key(key) for key in keys}) > 1:
+            raise RuntimeError("transcript requires an owning profile")
+        return keys[0] if keys else None
 
     def _persistence_for_session_id(self, session_id: Optional[str]):
-        """The storage interface handle on the store holding *session_id*'s row (owner from the index or a
-        pre-published hint; unknown ids fall back to the ambient store)."""
-        if not session_id:
+        """An inbound turn already owns its profile. Background work resolves a unique route."""
+        if not session_id or self._transcript_profile() is not None:
             return self._scoped_persistence()
         return self._persistence_for_key(self._owner_key_for_session_id(session_id))
 

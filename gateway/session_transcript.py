@@ -153,6 +153,14 @@ class SessionTranscriptMixin:
             self._save()  # bookkeeping, not user activity: leave ``updated_at`` alone
             return entry
 
+    def _transcript_buffer(self, name, factory=dict):
+        """Scope retries, on-disk recovery markers and compression redirects like the transcript itself."""
+        profile = self._transcript_profile()
+        if profile is None:
+            return self._lazy(name, factory)
+        buffers = self._lazy("_profile_transcript_buffers", dict)
+        return buffers.setdefault((profile, name), factory())
+
     def _get_transcript_drain_lock(self):
         """Return the lock that serializes pending-queue drain boundaries."""
         return self._lazy("_transcript_drain_lock", threading.RLock)
@@ -169,7 +177,7 @@ class SessionTranscriptMixin:
 
     def _follow_reroutes(self, session_id: str) -> str:
         """Follow the compression reroute chain (cycle-guarded)."""
-        reroutes = self._lazy("_transcript_reroutes", dict)
+        reroutes = self._transcript_buffer("_transcript_reroutes")
         seen = set()
         while session_id in reroutes and session_id not in seen:
             seen.add(session_id)
@@ -178,7 +186,7 @@ class SessionTranscriptMixin:
 
     def _enqueue_transcript_message(self, session_id: str, message: dict[str, Any]) -> list:
         """Queue *message* (retry lock held); evicts + spools the oldest past the cap."""
-        pending = self._dirty_transcripts.setdefault(session_id, [])
+        pending = self._transcript_buffer("_dirty_transcripts").setdefault(session_id, [])
         pending.append(dict(message))
         # Cap pending messages per session to avoid unbounded memory growth when the DB is persistently
         # broken. Spool the evicted oldest message to the on-disk pending spool (same machinery
@@ -187,7 +195,7 @@ class SessionTranscriptMixin:
         if len(pending) > self._MAX_PENDING_PER_SESSION:
             spool_path = _spool_dropped(session_id, pending.pop(0))
             if spool_path is not None:
-                self._lazy("_spooled_drop_sessions", set).add(session_id)
+                self._transcript_buffer("_spooled_drop_sessions", set).add(session_id)
                 logger.warning(
                     "Session DB transcript pending queue full for %s (cap=%d); spooled oldest "
                     "message to %s for replay after DB recovery", session_id,
@@ -209,9 +217,9 @@ class SessionTranscriptMixin:
             "and diverting pending transcripts to the on-disk fallback: %s", session_id,
             type(exc).__name__, exc)
         with self._transcript_retry_lock:
-            remaining = list(self._dirty_transcripts.get(queue_session_id, []))
-            self._dirty_transcripts.pop(queue_session_id, None)
-            self._transcript_append_failures.pop(session_id, None)
+            remaining = list(self._transcript_buffer("_dirty_transcripts").get(queue_session_id, []))
+            self._transcript_buffer("_dirty_transcripts").pop(queue_session_id, None)
+            self._transcript_buffer("_transcript_append_failures").pop(session_id, None)
         for dropped in remaining:
             if _spool_dropped(session_id, dropped) is None:
                 logger.warning(
@@ -248,25 +256,26 @@ class SessionTranscriptMixin:
         (caller), so new child writes cannot bypass older parent backlog."""
         if pending and pending[0] is msg:
             pending.pop(0)
-        existing_child_pending = self._dirty_transcripts.get(child_id, [])
+        existing_child_pending = self._transcript_buffer("_dirty_transcripts").get(child_id, [])
         if pending:
             pending.extend(existing_child_pending)
-            self._dirty_transcripts[child_id] = pending
+            self._transcript_buffer("_dirty_transcripts")[child_id] = pending
         elif existing_child_pending:
             pending = existing_child_pending
-        self._dirty_transcripts.pop(queue_session_id, None)
-        previous_failures = self._transcript_append_failures.pop(queue_session_id, 0)
+        self._transcript_buffer("_dirty_transcripts").pop(queue_session_id, None)
+        previous_failures = self._transcript_buffer("_transcript_append_failures").pop(queue_session_id, 0)
         if previous_failures:
-            self._transcript_append_failures[child_id] = max(
-                previous_failures, self._transcript_append_failures.get(child_id, 0))
-        self._transcript_reroutes[session_id] = child_id
+            self._transcript_buffer("_transcript_append_failures")[child_id] = max(
+                previous_failures, self._transcript_buffer("_transcript_append_failures").get(child_id, 0))
+        self._transcript_buffer("_transcript_reroutes")[session_id] = child_id
         return pending
 
     def _publish_transcript_reroute(self, session_id: str, child_id: str) -> None:
         """Repoint every route at the compression child and save (index authoritative again)."""
         with self._lock:
-            for entry in self._entries.values():
-                if entry.session_id == session_id:
+            owner = self._owner_key_for_session_id(session_id)
+            for key, entry in self._entries.items():
+                if entry.session_id == session_id and key == owner:
                     entry.session_id = child_id
             self._save()
         (getattr(self, "_session_owner_hints", None) or {}).pop(child_id, None)
@@ -288,8 +297,8 @@ class SessionTranscriptMixin:
             if pending and pending[0] is msg:
                 pending.pop(0)
             if not pending:
-                self._dirty_transcripts.pop(queue_session_id, None)
-                self._transcript_append_failures.pop(session_id, None)
+                self._transcript_buffer("_dirty_transcripts").pop(queue_session_id, None)
+                self._transcript_buffer("_transcript_append_failures").pop(session_id, None)
                 return True
             return False
 
@@ -355,8 +364,8 @@ class SessionTranscriptMixin:
                             _ack_head()
                         continue
                 with self._transcript_retry_lock:
-                    failures = self._transcript_append_failures.get(session_id, 0) + 1
-                    self._transcript_append_failures[session_id] = failures
+                    failures = self._transcript_buffer("_transcript_append_failures").get(session_id, 0) + 1
+                    self._transcript_buffer("_transcript_append_failures")[session_id] = failures
                 if failures >= self._TRANSCRIPT_APPEND_FAILURE_ESCALATION_THRESHOLD:
                     spooled = self._spool_stalled_backlog(session_id, queue_session_id)
                     logger.error(
@@ -383,7 +392,7 @@ class SessionTranscriptMixin:
         replays it at boot, ``_drain_spooled_drops`` before the next live write. Stops at the first
         spool failure so order holds; whatever stays in memory remains under the cap."""
         with self._transcript_retry_lock:
-            pending = self._dirty_transcripts.get(queue_session_id, [])
+            pending = self._transcript_buffer("_dirty_transcripts").get(queue_session_id, [])
             backlog = list(pending)
         spooled = 0
         for message in backlog:
@@ -392,17 +401,17 @@ class SessionTranscriptMixin:
             spooled += 1
         if spooled:
             with self._transcript_retry_lock:
-                self._lazy("_spooled_drop_sessions", set).add(session_id)
+                self._transcript_buffer("_spooled_drop_sessions", set).add(session_id)
                 del pending[:spooled]
                 if not pending:
-                    self._dirty_transcripts.pop(queue_session_id, None)
+                    self._transcript_buffer("_dirty_transcripts").pop(queue_session_id, None)
         return spooled
 
     def _drain_spooled_drops(self, session_id: str) -> Exception | None:
         """Replay cap-dropped spooled transcript messages after DB recovery; return the replay
         failure while some of them are still on disk, else None. Best-effort: replay failures keep
         the spool files for the next successful flush; nothing here may raise."""
-        spooled_sessions = getattr(self, "_spooled_drop_sessions", None)
+        spooled_sessions = self._transcript_buffer("_spooled_drop_sessions", set)
         if not spooled_sessions or session_id not in spooled_sessions:
             return None
         failures: list[Exception] = []
@@ -419,7 +428,7 @@ class SessionTranscriptMixin:
             # Inside an outage the append that follows logs/escalates the same failure; the
             # replay attempt is only the order-preserving probe, so its failure stays at DEBUG.
             with self._transcript_retry_lock:
-                known_failing = bool(self._transcript_append_failures.get(session_id))
+                known_failing = bool(self._transcript_buffer("_transcript_append_failures").get(session_id))
             _replayed, remaining = drain_transcript_spool(
                 session_id, replay, db_known_failing=known_failing)
             if not remaining:
@@ -438,7 +447,7 @@ class SessionTranscriptMixin:
         if not session_ids:
             return
         with self._transcript_retry_lock:
-            self._lazy("_spooled_drop_sessions", set).update(session_ids)
+            self._transcript_buffer("_spooled_drop_sessions", set).update(session_ids)
 
     def _append_transcript_message(self, session_id: str, message: dict[str, Any]) -> None:
         """Write one transcript row. Caller handles retry queuing."""
@@ -500,8 +509,8 @@ class SessionTranscriptMixin:
     def _clear_dirty_transcript(self, session_id: str) -> None:
         """Drop queued pending messages so a rewrite/rewind doesn't re-insert them."""
         with self._transcript_retry_lock:
-            self._dirty_transcripts.pop(session_id, None)
-            self._transcript_append_failures.pop(session_id, None)
+            self._transcript_buffer("_dirty_transcripts").pop(session_id, None)
+            self._transcript_buffer("_transcript_append_failures").pop(session_id, None)
 
     def has_platform_message_id(self, session_id: str, platform_message_id: str) -> bool:
         """Whether a message with this platform_message_id is persisted (False without a DB).
